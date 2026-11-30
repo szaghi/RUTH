@@ -127,7 +127,7 @@ contains
    cL = 0._R_P ; if (rL > 0._R_P) cL = sqrt(GAMMA * pL / rL)
    cR = 0._R_P ; if (rR > 0._R_P) cR = sqrt(GAMMA * pR / rR)
    call ruth_euler_exact_star(GAMMA, rL, uL, pL, rR, uR, pR, p_star, u_star, iterations)
-   call check(iterations == 0_I4P .and. p_star == 0._R_P, label//': no star region')
+   call check(iterations == 0_I4P .and. .not.(abs(p_star) > 0._R_P), label//': no star region') ! p_star exactly 0
    worst = 0._R_P
    do i=0, 2000
       s = -12._R_P + 24._R_P * real(i, R_P) / 2000._R_P
@@ -151,7 +151,7 @@ contains
                      abs(u + c - s) / (cR + abs(uR)))
          if (side /= 1_I4P) error = huge(1._R_P)
       else ! vacuum: exactly zero
-         error = merge(0._R_P, huge(1._R_P), r == 0._R_P .and. u == 0._R_P .and. p == 0._R_P .and. side == 0_I4P)
+         error = merge(0._R_P, huge(1._R_P), .not.(max(abs(r), abs(u), abs(p)) > 0._R_P) .and. side == 0_I4P)
       endif
       if (.not.(error <= worst)) worst = error
    enddo

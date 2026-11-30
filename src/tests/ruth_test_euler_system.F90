@@ -78,7 +78,7 @@ contains
 
    checks = checks + 1_I4P
    if (.not.(error <= tolerance)) failures = failures + 1_I4P
-   if (error > worst .or. error /= error) worst = error
+   if (.not.(error <= worst)) worst = error ! a NaN error becomes the worst
    endsubroutine record
 
    subroutine check_width(nv)
@@ -105,7 +105,11 @@ contains
          do j=1, nv
             do k=1, nv
                scale = sum(abs(el(k,:) * er(:,j)))
-               error = max(error, abs(sum(el(k,:) * er(:,j)) - merge(1._R_P, 0._R_P, j == k)) / scale)
+               if (scale > 0._R_P) then
+                  error = max(error, abs(sum(el(k,:) * er(:,j)) - merge(1._R_P, 0._R_P, j == k)) / scale)
+               elseif (j == k) then ! no summand: the entry is exactly 0, which is right only off the diagonal
+                  error = huge(1._R_P)
+               endif
             enddo
          enddo
          call record(error=error, tolerance=TOL_EIGEN, worst=worst_identity)
