@@ -39,3 +39,13 @@ main = "ruth_test_kinds.F90"
 name = "ruth_test_euler_system"
 source-dir = "src/tests"
 main = "ruth_test_euler_system.F90"
+
+[[test]]
+name = "ruth_test_exact"
+source-dir = "src/tests"
+main = "ruth_test_exact.F90"
+
+[[test]]
+name = "ruth_vv_riemann"
+source-dir = "src/tests"
+main = "ruth_vv_riemann.F90"

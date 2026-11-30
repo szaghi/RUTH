@@ -5,6 +5,10 @@ export default withMermaid({
   description: 'Riemann solvers and Upwind fluxes for Two-state Hyperbolic problems: exact and approximate Riemann solvers for HPC',
   base: '/RUTH/',
   srcExclude: ['ford.md'],
+  head: [
+    // the theme-aware figures of the verification pages: <img class="light-only"> / <img class="dark-only">
+    ['style', {}, '.dark-only{display:none}.dark .dark-only{display:block}.dark .light-only{display:none}'],
+  ],
 
   markdown: {
     math: true,
@@ -40,6 +44,7 @@ export default withMermaid({
           text: 'Reference',
           items: [
             { text: 'Euler system', link: '/reference/euler' },
+            { text: 'Exact solver', link: '/reference/exact' },
             { text: 'Performance',  link: '/reference/performance' },
           ],
         },
@@ -47,6 +52,7 @@ export default withMermaid({
           text: 'Verification',
           items: [
             { text: "ADAM's kernels, frozen", link: '/verification/adam' },
+            { text: 'The exact solver',       link: '/verification/exact' },
           ],
         },
         {
