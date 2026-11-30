@@ -33,6 +33,7 @@ export default withMermaid({
             { text: 'About',        link: '/guide/' },
             { text: 'Installation', link: '/guide/installation' },
             { text: 'Quick Start',  link: '/guide/quickstart' },
+            { text: 'Sources',      link: '/guide/sources' },
           ],
         },
         {
