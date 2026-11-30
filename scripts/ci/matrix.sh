@@ -5,5 +5,7 @@
 # script runs locally, in `docker run <image>` and in CI.
 set -euo pipefail
 echo "toolchain: $TOOLCHAIN ($TOOLCHAIN_OS, $TOOLCHAIN_FAMILY), FC=$FC"
+# PENF, into src/third_party: the reusable workflow of ci.yml fetches by itself, this script is the project's
+fobis fetch
 fobis build --mode "tests-$TOOLCHAIN_FAMILY"
 bash scripts/run_tests.sh
