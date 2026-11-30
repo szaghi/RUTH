@@ -13,8 +13,8 @@ solver is tested against. It follows the conventions of [SETH](https://github.co
 kernel per solver, no dynamic dispatch where the faces are swept, one source for the CPU and the GPU. It is the
 successor of [FORESEER](https://github.com/szaghi/FORESEER).
 
-**Status.** The repository is seeded: the build, the tests and the CI are in place, and no solver is in the library
-yet. The plan is [issue #1](https://github.com/szaghi/RUTH/issues/1).
+**Status.** The exact Riemann solver and the Euler system layer are in the library; the approximate solvers (LLF,
+HLL, HLLC, FLUME's bit for bit) come next. The plan is [issue #1](https://github.com/szaghi/RUTH/issues/1).
 
 ```bash
 fobis fetch && fobis build --mode tests-gnu && bash scripts/run_tests.sh

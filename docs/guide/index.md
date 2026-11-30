@@ -35,6 +35,8 @@ are listed in [Sources](./sources).
 
 ## Status
 
-No solver is in the library yet. Phase 1 of the [plan](https://github.com/szaghi/RUTH/issues/1) is done: ADAM's
-Riemann code is audited, FLUME's kernels are frozen in the repository as the reference of the port, and their cost per
-face is measured on an RTX 4070 and on one core of a medooza node (see [Performance](../reference/performance)).
+Phase 1 of the [plan](https://github.com/szaghi/RUTH/issues/1) is done: ADAM's Riemann code is audited, FLUME's
+kernels are frozen in the repository as the reference of the port, and their cost per face is measured on an RTX 4070
+and on one core of a medooza node (see [Performance](../reference/performance)). Phase 2 laid the ground every solver
+stands on: the [conventions](./conventions), the [Euler system layer](../reference/euler) (bitwise FLUME's) and the
+[exact Riemann solver](../reference/exact), the reference of the suite. The approximate solvers come with phase 3.
