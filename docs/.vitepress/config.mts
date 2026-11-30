@@ -39,7 +39,8 @@ export default withMermaid({
         {
           text: 'Reference',
           items: [
-            { text: 'Performance', link: '/reference/performance' },
+            { text: 'Euler system', link: '/reference/euler' },
+            { text: 'Performance',  link: '/reference/performance' },
           ],
         },
         {
