@@ -1,0 +1,86 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What RUTH is
+
+Riemann solvers for ADAM (`~/fortran/adam`, app FLUME): two states at a face in, one flux out, with the exact
+solver as the reference every approximate solver is tested against. Sibling of SETH, SELAH and GIDEON
+(`~/fortran/{SETH,SELAH,GIDEON}`), whose conventions it follows; successor of FORESEER, which supplies no code.
+
+The repository is a **seed**: `src/lib/` holds only the kind plumbing, and no solver exists yet.
+
+## The plan lives in GitHub issue #1, not in the repository
+
+`szaghi/RUTH#1` is the only copy of the roadmap: steps, decisions D1–D7, the standing gates, and the status
+table. Update it with the `plan-issue` skill. `gh issue view 1` fails on this repo (Projects-classic GraphQL
+error): read it with `gh api repos/szaghi/RUTH/issues/1 --jq .body`. Read the relevant step **and** §3 Decisions
+before designing a kernel. The decisions that constrain every kernel:
+
+- **D1:** RUTH owns the system layer (physical flux, conversions, eigenvalues and eigenvectors, Roe average,
+  wave speeds), not just the two-state fluxes. Projecting a stencil onto the eigenvectors stays the caller's job.
+- **D2:** the first release reproduces FLUME's arithmetic operation for operation. The regression gate is
+  **bitwise** against frozen copies of FLUME's kernels. Do not "improve" the arithmetic before step 6.4.
+- **D3:** one kernel with an `nv` dummy, its locals sized by a named cap (a device routine may not use
+  automatic arrays). If step 3.6 measures that variant more than 3 % slower, the fallback is per-width kernels
+  generated from one body.
+- **D4:** one `pure`, device-callable run-time dispatcher **per system** (Euler, barotropic Euler, MHD), never
+  one across systems.
+- **D5:** three layers: core kernels on each side's `q`, `p`, `a` and the outer speeds, with no equation of
+  state inside; speed kernels per equation of state; ideal-gas entry points that call the core. The equation
+  of state is never a procedure dummy (a procedure dummy is not device code).
+
+## Commands
+
+The toolchain paths and versions are in the global CLAUDE.md. Fetch PENF once before any build:
+
+```bash
+fobis fetch                                            # PENF into src/third_party/
+fobis build --mode tests-gnu && bash scripts/run_tests.sh
+fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4   # single precision
+fobis build --lmodes                                   # every mode
+./exe/ruth_test_kinds                                  # one test: run its binary directly
+fobis rule --ex makecoverage-analysis                  # what ci.yml runs
+fobis rule --ex makedoc                                # docs: formal API generation + VitePress build
+fobis scaffold status --strict                         # scaffold drift gate
+```
+
+Mode families: `static-*`/`shared-*` (library), `tests-*`, `tests-*-debug`, `-r4` twins, for `gnu`, `nvf`,
+`intel`. GPU: `tests-nvf-oac` (OpenACC), and `tests-nvf-oac-lto` (`-fast` with device LTO, the flags ADAM's
+production build uses). The compute capability defaults to cc89 (the local RTX 4070); select another with
+`--varset cc80|cc89|cc90|iac`, and use `iac` on medooza's A30 nodes (cc80, CUDA 12.9).
+
+**Done** for a step means the standing gates of issue #1 §4 hold. In short, all of these build with no new
+warning and every test passes: `tests-gnu`, `tests-gnu-debug`, `tests-nvf`, `tests-intel`, `tests-gnu-r4`
+and `tests-nvf-oac-lto`, plus the docs build and `scaffold status --strict`. From step 3.2 on, the bitwise
+regression and the performance gate (3 % per kernel) also apply.
+
+## Architecture and conventions
+
+- **One precision per build.** Every kernel computes in PENF's `R_P`, selected at build time by `-D_R_P_IS_R4P`
+  (or nothing, which means R8P). There are no generic interfaces over kinds. PENF is compiled from its
+  sources by the same mode, so the macro reaches both. `ruth_kind_parameters.F90` holds a constant expression
+  (`KIND_CHECK`) that divides by zero if RUTH and PENF disagree on `R_P`. R16P is rejected with `#error`.
+  Kind-dependent literals belong in `ruth_kind_parameters`, one set per kind behind the same macros, never
+  inside a kernel.
+- **`ruth.F90` is the single entry point:** clients `use ruth` only, so each new public module is re-exported
+  from there. The library modes build `target = src/lib/ruth.F90`, so a module that `ruth` does not reach
+  (directly or transitively) is **not in the library**.
+- **Kernels:** one `pure`, device-callable procedure per solver (`!$acc routine seq`, `!$omp declare target`,
+  as in FLUME), and no dynamic dispatch where the faces are swept. One source serves the CPU and the GPU.
+  Device code may not contain `error stop`: an invalid input (for example an unknown solver id) returns a NaN
+  flux.
+- **Tests** are standalone programs in `src/tests/`. `tests-*` modes build every program there into `exe/`
+  (`exe-r4/` for the `-r4` modes). `scripts/run_tests.sh` sorts binaries by name: `*_xfail_*` must exit
+  non-zero, `*mpi*` runs under `mpirun -np N`, and a `<name>.result` file anywhere in the tree turns the
+  test into an exact output comparison. Each new test **also needs a `[[test]]` entry in `fpm.toml`**
+  (`auto-tests = false`).
+- **Files `fobis scaffold` manages:** `.github/workflows/ci.yml` and `matrix.yml`. Change them through the
+  `fobos` `[scaffold]` section and then `fobis scaffold sync`, not by hand. `scripts/ci/matrix.sh` belongs to
+  the project and may be edited; it builds `tests-$TOOLCHAIN_FAMILY` on gnu, nvf and intel.
+- **Docs:** VitePress in `docs/`. `docs/ford.md` is only the project file for the `formal` API generator,
+  which writes `docs/api/`; it is not a page of the site. Per the plan, a step updates its docs pages in the
+  same commit.
+- **Releases:** run `scripts/release.sh --patch|--minor|--major`. It regenerates `CHANGELOG.md` with
+  git-cliff from Conventional Commits, bumps `VERSION` and the `version` in `fpm.toml`, then tags and pushes.
+  Any other file that carries the version needs a `scripts/release_hook.sh`.
