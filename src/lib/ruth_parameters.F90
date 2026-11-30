@@ -1,0 +1,49 @@
+!< RUTH, the state layout every kernel obeys: indices, widths and solver ids.
+module ruth_parameters
+!< RUTH, the state layout every kernel obeys: indices, widths and solver ids.
+!<
+!< A state is FLUME's state (plan #1, step 2.1), so that ADAM passes its arrays to RUTH without a copy:
+!<
+!< * conservative variables `q(nv)`: `rho`, the three momentum components, the total energy per unit volume, then
+!<   `nv - 5` advected components `rho s` (the entropy of the dual-energy model, passive scalars);
+!< * auxiliary variables `qa(nv + 3)`: `rho`, the velocity, the pressure, the temperature, the total specific
+!<   enthalpy, the speed of sound, then the specific values `s` of the advected components.
+!<
+!< The widths FLUME uses are 5, 6, 9 and 10; a kernel takes `nv` as a dummy and works for any `5 <= nv <= RUTH_NV_MAX`.
+!< RUTH_NV_MAX sizes the local arrays of the kernels that need them (a device routine has no automatic arrays): it is
+!< FLUME's widest state, and raising it costs registers in every such kernel. Directions are `d = 1, 2, 3` (x, y, z);
+!< the tangents of direction `d` are taken cyclically, `mod(d, 3) + 1` and `mod(d + 1, 3) + 1`.
+use penf, only : I4P
+implicit none
+private
+public :: RUTH_IQ_R, RUTH_IQ_RU, RUTH_IQ_RV, RUTH_IQ_RW, RUTH_IQ_RE
+public :: RUTH_IA_R, RUTH_IA_U, RUTH_IA_V, RUTH_IA_W, RUTH_IA_P, RUTH_IA_T, RUTH_IA_H, RUTH_IA_A, RUTH_IA_S
+public :: RUTH_NV_EULER, RUTH_NA_EULER, RUTH_NV_MAX, RUTH_NA_MAX
+public :: RUTH_EULER_LLF, RUTH_EULER_HLL, RUTH_EULER_HLLC
+
+! conservative variables
+integer(I4P), parameter :: RUTH_IQ_R  = 1_I4P !< Density.
+integer(I4P), parameter :: RUTH_IQ_RU = 2_I4P !< Momentum, x component.
+integer(I4P), parameter :: RUTH_IQ_RV = 3_I4P !< Momentum, y component.
+integer(I4P), parameter :: RUTH_IQ_RW = 4_I4P !< Momentum, z component.
+integer(I4P), parameter :: RUTH_IQ_RE = 5_I4P !< Total energy per unit volume.
+! auxiliary variables
+integer(I4P), parameter :: RUTH_IA_R = 1_I4P !< Density.
+integer(I4P), parameter :: RUTH_IA_U = 2_I4P !< Velocity, x component.
+integer(I4P), parameter :: RUTH_IA_V = 3_I4P !< Velocity, y component.
+integer(I4P), parameter :: RUTH_IA_W = 4_I4P !< Velocity, z component.
+integer(I4P), parameter :: RUTH_IA_P = 5_I4P !< Pressure.
+integer(I4P), parameter :: RUTH_IA_T = 6_I4P !< Temperature.
+integer(I4P), parameter :: RUTH_IA_H = 7_I4P !< Total specific enthalpy.
+integer(I4P), parameter :: RUTH_IA_A = 8_I4P !< Speed of sound.
+integer(I4P), parameter :: RUTH_IA_S = 9_I4P !< First specific advected component (`s` of `q(RUTH_NV_EULER+1)`).
+! widths
+integer(I4P), parameter :: RUTH_NV_EULER = 5_I4P                         !< Conservative variables of Euler.
+integer(I4P), parameter :: RUTH_NA_EULER = 8_I4P                         !< Auxiliary variables of Euler.
+integer(I4P), parameter :: RUTH_NV_MAX   = 10_I4P                        !< Largest `nv` (FLUME's widest state).
+integer(I4P), parameter :: RUTH_NA_MAX   = RUTH_NV_MAX + RUTH_NA_EULER - RUTH_NV_EULER !< Largest auxiliary width.
+! solver ids of the Euler dispatcher (plan step 3.3)
+integer(I4P), parameter :: RUTH_EULER_LLF  = 1_I4P !< Local Lax-Friedrichs (Rusanov).
+integer(I4P), parameter :: RUTH_EULER_HLL  = 2_I4P !< HLL with Einfeldt's speeds.
+integer(I4P), parameter :: RUTH_EULER_HLLC = 3_I4P !< HLLC with Einfeldt's outer and Batten's contact speeds.
+endmodule ruth_parameters

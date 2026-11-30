@@ -32,5 +32,5 @@ name = "ruth_test_kinds"
 source-dir = "src/tests"
 main = "ruth_test_kinds.F90"
 
-# ruth_test_adam_reference is FoBiS-only: it uses the frozen ADAM modules of src/tests/adam_reference/, a directory
-# fpm does not search for a test's modules
+# ruth_test_adam_reference and ruth_test_layout are FoBiS-only: they use the frozen ADAM modules of
+# src/tests/adam_reference/, a directory fpm does not search for a test's modules

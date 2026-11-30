@@ -275,7 +275,7 @@ preproc = -D_R_P_IS_R4P
 template     = template-r4
 build_dir    = exe-r4/
 exclude_dirs = $EXDIRS src/tests/adam_reference/
-exclude      = src/tests/ruth_test_adam_reference.F90
+exclude      = src/tests/ruth_test_adam_reference.F90 src/tests/ruth_test_layout.F90
 
 [template-tests]
 src       = src/lib/ src/tests/

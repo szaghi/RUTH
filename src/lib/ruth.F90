@@ -2,12 +2,18 @@
 module ruth
 !< RUTH, Riemann solvers and Upwind fluxes for Two-state Hyperbolic problems: the library's entry point.
 !<
-!< Seed of the repository: it re-exports the working kinds, so a client needs `use ruth` only. The Riemann solvers
+!< A client needs `use ruth` only: it re-exports the working kinds, the state layout and every kernel. The Riemann solvers
 !< (the single source of truth for those of ADAM) are added behind this module, each a `pure`, device-callable kernel
 !< that takes the two states at a face and returns the flux between them.
 use penf, only : I4P, I8P, R4P, R8P
 use ruth_kind_parameters
+use ruth_parameters
 implicit none
 private
 public :: I4P, I8P, R4P, R8P, R_P
+! state layout, widths and solver ids (ruth_parameters)
+public :: RUTH_IQ_R, RUTH_IQ_RU, RUTH_IQ_RV, RUTH_IQ_RW, RUTH_IQ_RE
+public :: RUTH_IA_R, RUTH_IA_U, RUTH_IA_V, RUTH_IA_W, RUTH_IA_P, RUTH_IA_T, RUTH_IA_H, RUTH_IA_A, RUTH_IA_S
+public :: RUTH_NV_EULER, RUTH_NA_EULER, RUTH_NV_MAX, RUTH_NA_MAX
+public :: RUTH_EULER_LLF, RUTH_EULER_HLL, RUTH_EULER_HLLC
 endmodule ruth
