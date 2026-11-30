@@ -24,8 +24,8 @@ cannot carry a 3 % gate, and the answer is to fix the method, not the number.
 ```bash
 fobis build --mode bench-nvf-oac-lto            # ADAM's production flags: -fast, device LTO
 CUDA_VISIBLE_DEVICES=1 exe-bench/ruth_bench_euler > run1.txt    # 2^24 faces by default
-fobis build --mode bench-gnu
-taskset -c 2 exe-bench/ruth_bench_euler > core1.txt              # 2^22 faces by default
+# the core: one core of a medooza node, built and run inside the job (bench-gnu and bench-nvf, 3 runs each)
+sbatch notes/bench-runs/2026-11-30/medooza/bench-core.slurm      # copy it to a run directory on /ifs first
 python3 scripts/bench_compare.py spread run1.txt run2.txt run3.txt
 python3 scripts/bench_compare.py baseline run?.txt --machine rtx4070 > notes/bench-baseline-rtx4070.txt
 python3 scripts/bench_compare.py compare --baseline notes/bench-baseline-rtx4070.txt new?.txt
@@ -71,13 +71,39 @@ one run of three, and both were fixed in the method:
 - each width is set up by seconds of host work (random states, a 2-4 GB copy), during which the GPU drops to its idle
   clock; one warm-up pass did not bring it back to boost, five do.
 
-## On a core: no baseline yet
+## Baseline: ADAM's kernels on one core of a medooza node
 
-The plan asks for the same baseline on one pinned core (`taskset -c 2`, spread at most 10 %). On this machine, an
-i9-13900KF under WSL 2, it could not be taken: three runs of `bench-gnu` spread up to 52 % and of `bench-nvf` up to
-37 %, and even the fastest pass of a kernel differs by 25 % between runs. Whole stretches of a run execute slower,
-which no statistic inside the program removes. The likely cause is that `taskset` pins a virtual CPU, which Windows
-schedules over the processor's performance and efficiency cores. The rejected runs are kept in
-`notes/bench-runs/2026-11-30/rejected-host/`, and the indicative medians are 13-19 (LLF), 22-29 (HLL) and 36-43 (HLLC)
-ns per face at `nv` = 5 with gfortran `-O3`. Where the core baseline is taken instead is an open question of the plan
-([issue #1](https://github.com/szaghi/RUTH/issues/1)).
+One core of a Xeon Gold 6338 (2.0 GHz; medooza, gnode25), allocated by Slurm (`sbatch -c 1`: one thread per core
+on these nodes, bound by cgroup), 2^22 faces, 20 timed passes after one warm-up, both builds made inside the job.
+ns per face and direction, the median of three whole-program runs, 2026-11-30 (job 1370996; the script is
+`notes/bench-runs/2026-11-30/medooza/bench-core.slurm`).
+
+`bench-gnu` (gfortran 16.2.0, `-O3 -funroll-loops`), largest spread 0.36 %:
+
+| `nv` | LLF | HLL | HLLC |
+|---|---|---|---|
+| 5 | 25.80 | 38.98 | 63.97 |
+| 6 | 25.00 | 46.56 | 66.56 |
+| 9 | 32.94 | 59.23 | 79.71 |
+| 10 | 30.52 | 58.00 | 77.57 |
+
+`bench-nvf` (nvfortran 26.9, `-O4 -fast`), largest spread 1.06 %:
+
+| `nv` | LLF | HLL | HLLC |
+|---|---|---|---|
+| 5 | 22.41 | 42.34 | 54.71 |
+| 6 | 24.82 | 43.96 | 60.62 |
+| 9 | 29.61 | 51.20 | 63.83 |
+| 10 | 33.79 | 54.58 | 73.81 |
+
+The files: `notes/bench-baseline-medooza-xeon6338-gnu.txt`, `notes/bench-baseline-medooza-xeon6338-nvf.txt`, and the
+runs in `notes/bench-runs/2026-11-30/medooza/`. Within a run the passes of a kernel agree to about 0.3 %.
+
+### Why not the workstation's core
+
+The plan first asked for the core baseline on the workstation (`taskset -c 2`), an i9-13900KF under WSL 2. There
+three runs of `bench-gnu` spread up to 52 % and of `bench-nvf` up to 37 %, and even the fastest pass of a kernel
+differed by 25 % between runs: whole stretches of a run executed slower, which no statistic inside the program
+removes. The likely cause is that `taskset` pins a virtual CPU, which Windows schedules over the processor's
+performance and efficiency cores. The rejected runs are kept in `notes/bench-runs/2026-11-30/rejected-host/`. The
+workstation's GPU is unaffected: its baselines above stand.

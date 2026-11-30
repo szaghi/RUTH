@@ -1,0 +1,11 @@
+job 1370996 on gnode25.e4-cluster.lan, cpus 4, Intel(R) Xeon(R) Gold 6338 CPU @ 2.00GHz
+Mon Nov 30 17:55:28 CET 2026
+built bench-gnu: gfortran -O3 -funroll-loops -c -std=f2018
+built bench-nvf: nvfortran -O4 -fast -c -module
+bench-gnu 1 exit 0 17:58:42
+bench-nvf 1 exit 0 18:01:13
+bench-gnu 2 exit 0 18:03:58
+bench-nvf 2 exit 0 18:06:30
+bench-gnu 3 exit 0 18:09:15
+bench-nvf 3 exit 0 18:11:46
+Mon Nov 30 18:11:46 CET 2026

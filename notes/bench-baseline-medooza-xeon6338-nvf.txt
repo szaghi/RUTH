@@ -1,0 +1,15 @@
+# baseline of ruth_bench_euler on medooza gnode25, one core of a Xeon Gold 6338 (sbatch -c 1, job 1370996), nvfortran 26.9 -O4 -fast, bench-nvf, 3 whole-program runs
+# run 1 header: ruth_bench_euler: host, 4194304 faces, 20 passes after 1 warm-up, ns per face and direction
+# kernel nv median_ns spread
+hll 5 42.3435 0.0001
+hllc 5 54.7144 0.0022
+llf 5 22.4111 0.0001
+hll 6 43.9595 0.0000
+hllc 6 60.6203 0.0012
+llf 6 24.8175 0.0004
+hll 9 51.1982 0.0003
+hllc 9 63.8297 0.0106
+llf 9 29.6102 0.0023
+hll 10 54.5847 0.0005
+hllc 10 73.8134 0.0044
+llf 10 33.7907 0.0013

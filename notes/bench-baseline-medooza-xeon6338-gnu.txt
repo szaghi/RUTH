@@ -1,0 +1,15 @@
+# baseline of ruth_bench_euler on medooza gnode25, one core of a Xeon Gold 6338 (sbatch -c 1, job 1370996), gfortran 16.2.0 -O3 -funroll-loops, bench-gnu, 3 whole-program runs
+# run 1 header: ruth_bench_euler: host, 4194304 faces, 20 passes after 1 warm-up, ns per face and direction
+# kernel nv median_ns spread
+hll 5 38.9812 0.0005
+hllc 5 63.9678 0.0002
+llf 5 25.8050 0.0006
+hll 6 46.5575 0.0010
+hllc 6 66.5632 0.0013
+llf 6 24.9989 0.0012
+hll 9 59.2281 0.0012
+hllc 9 79.7141 0.0016
+llf 9 32.9445 0.0013
+hll 10 57.9956 0.0011
+hllc 10 77.5659 0.0006
+llf 10 30.5245 0.0036

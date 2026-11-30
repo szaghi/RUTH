@@ -35,7 +35,6 @@ are listed in [Sources](./sources).
 
 ## Status
 
-No solver is in the library yet. Phase 1 of the [plan](https://github.com/szaghi/RUTH/issues/1) is nearly done:
-ADAM's Riemann code is audited, FLUME's kernels are frozen in the repository as the reference of the port, and their
-cost per face is measured on the GPU (see [Performance](../reference/performance)); the baseline on a CPU core is
-still to be taken.
+No solver is in the library yet. Phase 1 of the [plan](https://github.com/szaghi/RUTH/issues/1) is done: ADAM's
+Riemann code is audited, FLUME's kernels are frozen in the repository as the reference of the port, and their cost per
+face is measured on an RTX 4070 and on one core of a medooza node (see [Performance](../reference/performance)).
