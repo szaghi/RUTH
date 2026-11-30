@@ -74,7 +74,11 @@ regression and the performance gate (3 % per kernel) also apply.
   (`exe-r4/` for the `-r4` modes). `scripts/run_tests.sh` sorts binaries by name: `*_xfail_*` must exit
   non-zero, `*mpi*` runs under `mpirun -np N`, and a `<name>.result` file anywhere in the tree turns the
   test into an exact output comparison. Each new test **also needs a `[[test]]` entry in `fpm.toml`**
-  (`auto-tests = false`).
+  (`auto-tests = false`), except one that uses the frozen ADAM modules: fpm does not search
+  `src/tests/adam_reference/` for a test's modules.
+- **The frozen ADAM reference:** `notes/adam-reference/` and `src/tests/adam_reference/` hold FLUME's kernels byte for
+  byte from one ADAM commit (`ADAM_COMMIT`, `SHA256SUMS`), the reference of the bitwise gates. Never edit them; a
+  refresh is a commit of its own. They are R8P, so the `-r4` modes exclude them (and every test that uses them).
 - **Files `fobis scaffold` manages:** `.github/workflows/ci.yml` and `matrix.yml`. Change them through the
   `fobos` `[scaffold]` section and then `fobis scaffold sync`, not by hand. `scripts/ci/matrix.sh` belongs to
   the project and may be edited; it builds `tests-$TOOLCHAIN_FAMILY` on gnu, nvf and intel.

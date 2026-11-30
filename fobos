@@ -247,9 +247,12 @@ output    = libruth.so
 [template-r4]
 preproc = -D_R_P_IS_R4P
 
+# the frozen FLUME kernels are R8P by construction (ADAM's own kinds): the R4P test modes leave them out
 [template-r4-tests]
-template  = template-r4
-build_dir = exe-r4/
+template     = template-r4
+build_dir    = exe-r4/
+exclude_dirs = $EXDIRS src/tests/adam_reference/
+exclude      = src/tests/ruth_test_adam_reference.F90
 
 [template-tests]
 src       = src/lib/ src/tests/

@@ -25,8 +25,7 @@ export default withMermaid({
     ],
 
     // Add your guide pages here.
-    sidebar: {
-      '/guide/': [
+    sidebar: [
         {
           text: 'Introduction',
           items: [
@@ -37,14 +36,19 @@ export default withMermaid({
           ],
         },
         {
+          text: 'Verification',
+          items: [
+            { text: "ADAM's kernels, frozen", link: '/verification/adam' },
+          ],
+        },
+        {
           text: 'Project',
           items: [
             { text: 'Contributing', link: '/guide/contributing' },
             { text: 'Changelog',    link: '/guide/changelog' },
           ],
         },
-      ],
-    },
+    ],
 
     socialLinks: [
       { icon: 'github', link: 'https://github.com/szaghi/RUTH' },
