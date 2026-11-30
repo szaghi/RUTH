@@ -1,0 +1,33 @@
+name = "RUTH"
+version = "0.0.0"
+license = "GPL-3.0-or-later OR BSD-2-Clause OR BSD-3-Clause OR MIT"
+author = "Stefano Zaghi"
+maintainer = "stefano.zaghi@gmail.com"
+copyright = "Copyright 2026 Stefano Zaghi"
+homepage = "https://github.com/szaghi/RUTH"
+description = "Riemann solvers and Upwind fluxes for Two-state Hyperbolic problems: exact and approximate Riemann solvers for HPC"
+
+[dependencies]
+PENF = { git="https://github.com/szaghi/PENF.git", branch="master" }
+
+[library]
+source-dir = "src/lib"
+
+[build]
+auto-executables = false
+auto-tests = false
+auto-examples = false
+
+
+[fortran]
+implicit-typing = false
+implicit-external = false
+source-form = "free"
+
+[install]
+library = true
+
+[[test]]
+name = "ruth_test_kinds"
+source-dir = "src/tests"
+main = "ruth_test_kinds.F90"
