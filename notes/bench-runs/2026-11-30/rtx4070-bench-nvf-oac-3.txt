@@ -1,0 +1,15 @@
+# ruth_bench_euler: OpenACC, 16777216 faces, 50 passes after 5 warm-up, ns per face and direction
+# kernel nv median_ns min_ns max_ns
+llf 5     0.6802     0.6779     0.6850
+hll 5     1.2169     1.2115     1.2200
+hllc 5     1.3643     1.3624     1.4369
+llf 6     0.7702     0.7668     0.7888
+hll 6     1.3204     1.3116     1.3242
+hllc 6     1.5658     1.5634    59.8581
+llf 9     1.0558     1.0500     1.0627
+hll 9     1.8066     1.8030     1.8111
+hllc 9     2.1139     2.1119     2.1168
+llf 10     1.1660     1.1610     1.1676
+hll 10     1.9236     1.9193     1.9293
+hllc 10     2.2963     2.2951    60.5396
+# checksum   9.5000423028645825E+08

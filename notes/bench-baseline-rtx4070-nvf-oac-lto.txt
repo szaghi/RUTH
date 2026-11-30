@@ -1,0 +1,15 @@
+# baseline of ruth_bench_euler on RTX 4070 (device 1, idle), nvfortran 26.9 -O4 -fast -acc -gpu=cc89,lto, bench-nvf-oac-lto, 3 whole-program runs
+# run 1 header: ruth_bench_euler: OpenACC, 16777216 faces, 50 passes after 5 warm-up, ns per face and direction
+# kernel nv median_ns spread
+hll 5 1.1085 0.0087
+hllc 5 1.2908 0.0088
+llf 5 0.6704 0.0055
+hll 6 1.2402 0.0064
+hllc 6 1.4797 0.0055
+llf 6 0.7685 0.0092
+hll 9 1.6677 0.0038
+hllc 9 2.0255 0.0041
+llf 9 1.0420 0.0041
+hll 10 1.8115 0.0043
+hllc 10 2.2092 0.0042
+llf 10 1.1405 0.0035

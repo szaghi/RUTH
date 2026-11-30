@@ -36,6 +36,7 @@ modes = static-gnu shared-gnu
         tests-intel tests-intel-debug
         static-gnu-r4 shared-gnu-r4 static-nvf-r4 shared-nvf-r4 static-intel-r4 shared-intel-r4
         tests-gnu-r4 tests-gnu-debug-r4 tests-nvf-r4 tests-nvf-oac-r4 tests-intel-r4
+        bench-gnu bench-nvf bench-nvf-oac bench-nvf-oac-lto
 
 [common-variables]
 $EXDIRS = PENF/src/tests/ PENF/src/third_party/ PENF/scripts/ PENF/docs/
@@ -198,6 +199,28 @@ lflags    = -acc -gpu=$GPU_CC
 help      = Tests, ifx, optimised, single precision (R_P = R4P)
 template  = template-r4-tests template-tests template-intel-release template-intel
 
+# ── benchmark modes: the Euler kernels per face, ADAM's frozen ones next to RUTH's (exe-bench/ruth_bench_euler) ──
+# The host modes run on one core (pin it: taskset -c 2); the OpenACC ones on the GPU of $GPU_CC. R8P only.
+[bench-gnu]
+help      = Benchmark, gfortran, optimised, one core
+template  = template-bench template-gnu template-release
+
+[bench-nvf]
+help      = Benchmark, nvfortran, optimised, one core
+template  = template-bench template-nvf template-release
+
+[bench-nvf-oac]
+help      = Benchmark, nvfortran, OpenACC on the GPU of compute capability $GPU_CC
+template  = template-bench template-nvf template-release
+cflags    = -c -acc -gpu=$GPU_CC -Minfo=accel
+lflags    = -acc -gpu=$GPU_CC
+
+[bench-nvf-oac-lto]
+help      = Benchmark, nvfortran, OpenACC with -fast and device LTO (ADAM's FNL flags)
+template  = template-bench template-nvf template-release
+cflags    = -c -acc -gpu=$GPU_CC,lto -fast -Minfo=accel
+lflags    = -acc -gpu=$GPU_CC,lto -fast
+
 # ── templates: left wins when a mode lists several, so the role template (lib, tests) comes first ──
 [template-base]
 src             = src/lib/
@@ -258,6 +281,10 @@ exclude      = src/tests/ruth_test_adam_reference.F90
 src       = src/lib/ src/tests/
 build_dir = exe/
 
+[template-bench]
+src       = src/lib/ src/tests/adam_reference/ src/bench/
+build_dir = exe-bench/
+
 # ── rules ────────────────────────────────────────────────────────────────────
 [rule-makecoverage]
 help   = Build the tests with coverage instrumentation and run them
@@ -276,4 +303,4 @@ rule_1 = cd docs && npm install --no-audit --no-fund && npm run docs:build
 
 [rule-clean]
 help = Remove build products and documentation artefacts
-rule = rm -rf exe/ exe-r4/ lib/ obj/ mod/ docs/api/ docs/.vitepress/dist/ docs/.vitepress/cache/ docs/public/coverage.json
+rule = rm -rf exe/ exe-r4/ exe-bench/ lib/ obj/ mod/ docs/api/ docs/.vitepress/dist/ docs/.vitepress/cache/ docs/public/coverage.json

@@ -36,6 +36,12 @@ export default withMermaid({
           ],
         },
         {
+          text: 'Reference',
+          items: [
+            { text: 'Performance', link: '/reference/performance' },
+          ],
+        },
+        {
           text: 'Verification',
           items: [
             { text: "ADAM's kernels, frozen", link: '/verification/adam' },
