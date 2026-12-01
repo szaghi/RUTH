@@ -59,3 +59,8 @@ main = "ruth_test_euler_fluxes.F90"
 name = "ruth_test_speeds"
 source-dir = "src/tests"
 main = "ruth_test_speeds.F90"
+
+[[test]]
+name = "ruth_test_dispatch"
+source-dir = "src/tests"
+main = "ruth_test_dispatch.F90"

@@ -51,6 +51,12 @@ export default withMermaid({
           ],
         },
         {
+          text: 'Cookbook',
+          items: [
+            { text: 'Choosing the solver at run time', link: '/cookbook/run-time-solver' },
+          ],
+        },
+        {
           text: 'Verification',
           items: [
             { text: "ADAM's kernels, frozen", link: '/verification/adam' },

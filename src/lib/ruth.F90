@@ -7,10 +7,11 @@ module ruth
 !< that takes the two states at a face and returns the flux between them.
 use penf, only : I4P, I8P, R4P, R8P
 use ruth_euler
+use ruth_euler_dispatch
 use ruth_euler_exact
 use ruth_euler_solvers
 use ruth_euler_speeds
-use ruth_kind_parameters, only : R_P, RUTH_EXACT_TOLERANCE
+use ruth_kind_parameters, only : R_P, RUTH_EXACT_TOLERANCE, RUTH_NAN
 use ruth_parameters
 implicit none
 private
@@ -20,7 +21,7 @@ public :: RUTH_IQ_R, RUTH_IQ_RU, RUTH_IQ_RV, RUTH_IQ_RW, RUTH_IQ_RE
 public :: RUTH_IA_R, RUTH_IA_U, RUTH_IA_V, RUTH_IA_W, RUTH_IA_P, RUTH_IA_T, RUTH_IA_H, RUTH_IA_A, RUTH_IA_S
 public :: RUTH_NV_EULER, RUTH_NA_EULER, RUTH_NV_MAX, RUTH_NA_MAX
 public :: RUTH_EULER_SOLVER_LLF, RUTH_EULER_SOLVER_HLL, RUTH_EULER_SOLVER_HLLC
-public :: RUTH_EXACT_ITERATIONS_MAX, RUTH_EXACT_TOLERANCE
+public :: RUTH_EXACT_ITERATIONS_MAX, RUTH_EXACT_TOLERANCE, RUTH_NAN
 ! the Euler system layer (ruth_euler)
 public :: ruth_euler_conservative_to_auxiliary, ruth_euler_primitive_to_conservative, ruth_euler_flux
 public :: ruth_euler_eigenvalues, ruth_euler_eigenvectors, ruth_euler_roe_average, ruth_euler_flux_p
@@ -32,4 +33,6 @@ public :: ruth_euler_speeds_einfeldt, ruth_euler_speeds_davis, ruth_euler_speed_
 public :: ruth_euler_llf, ruth_euler_llf_speeds, ruth_euler_llf_waves
 public :: ruth_euler_hll, ruth_euler_hll_speeds, ruth_euler_hll_waves
 public :: ruth_euler_hllc, ruth_euler_hllc_speeds, ruth_euler_hllc_waves
+! the run-time dispatcher (ruth_euler_dispatch)
+public :: ruth_euler_riemann
 endmodule ruth
