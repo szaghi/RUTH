@@ -1,0 +1,105 @@
+!< RUTH test: every kernel computes the same on the device as on the host (plan #1, step 3.4).
+program ruth_test_device
+!< RUTH test: every kernel computes the same on the device as on the host (plan #1, step 3.4).
+!<
+!< 100,000 random pairs, nv = 10, three directions: each kernel (the conversions, the physical flux, the eigenvectors,
+!< Einfeldt's speeds, LLF, HLL, HLLC, the dispatcher, the exact solver's Godunov flux) called in an `!$acc parallel loop`
+!< and in a host loop over the same inputs. Built with `--varset nofma` (FMA contraction off on the host and the device,
+!< `-DRUTH_NOFMA`) the two must agree bitwise, except the exact solver's flux: its powers with real exponents come from
+!< the device's and the host's math libraries, which are not correctly rounded and differ in the last bits, and Newton
+!< amplifies that to a few units of its own tolerance (measured 3.3e-14 of the flux, RTX 4070, 2026-11-30); it agrees to
+!< 1e-13. Without `nofma` every kernel agrees to 1e-13 of the size of its output. In a host build the parallel loop runs
+!< on the host and the check is trivial.
+use penf, only : I4P, I8P
+use ruth, only : R_P, RUTH_EULER_SOLVER_HLLC, ruth_euler_conservative_to_auxiliary, ruth_euler_eigenvectors,         &
+                 ruth_euler_exact_flux, ruth_euler_flux, ruth_euler_hll, ruth_euler_hllc, ruth_euler_llf,           &
+                 ruth_euler_riemann, ruth_euler_speeds_einfeldt
+implicit none
+
+integer(I4P), parameter :: N = 100000_I4P  !< Pairs.
+integer(I4P), parameter :: NV = 10_I4P     !< Conservative variables.
+integer(I4P), parameter :: NK = 9_I4P      !< Kernels.
+integer(I4P), parameter :: NOUT = NV*NV    !< Values per kernel and pair (the largest: the eigenvectors).
+character(12), parameter :: NAMES(NK) = ['c2a         ', 'flux        ', 'eigenvectors', 'einfeldt    ', 'llf         ', &
+                                         'hll         ', 'hllc        ', 'dispatcher  ', 'exact       ']
+real(R_P), allocatable  :: qL(:,:), qR(:,:), host(:,:,:), dev(:,:,:) !< Inputs, outputs (pair last: contiguous).
+real(R_P)               :: x(20), r, p                     !< Deviates, primitives.
+integer(I8P)            :: differing(NK)                   !< Values differing bitwise, per kernel.
+real(R_P)               :: worst(NK)                       !< Largest relative difference, per kernel.
+integer(I4P)            :: i, d, k, j                      !< Counters.
+
+allocate(qL(NV,N), qR(NV,N), host(NOUT,NK,N), dev(NOUT,NK,N))
+do i=1, N
+   call random_number(x)
+   r = 10._R_P**(2._R_P * x(1) - 1._R_P) ; p = 10._R_P**(2._R_P * x(2) - 1._R_P)
+   qL(1:5,i) = [r, r * (4._R_P * x(3) - 2._R_P), r * (4._R_P * x(4) - 2._R_P), r * (4._R_P * x(5) - 2._R_P), 0._R_P]
+   qL(5,i) = p / 0.4_R_P + 0.5_R_P * (qL(2,i)**2 + qL(3,i)**2 + qL(4,i)**2) / r
+   qL(6:10,i) = r * (0.1_R_P + 0.9_R_P * x(6:10))
+   r = 10._R_P**(2._R_P * x(11) - 1._R_P) ; p = 10._R_P**(2._R_P * x(12) - 1._R_P)
+   qR(1:5,i) = [r, r * (4._R_P * x(13) - 2._R_P), r * (4._R_P * x(14) - 2._R_P), r * (4._R_P * x(15) - 2._R_P), 0._R_P]
+   qR(5,i) = p / 0.4_R_P + 0.5_R_P * (qR(2,i)**2 + qR(3,i)**2 + qR(4,i)**2) / r
+   qR(6:10,i) = r * (0.1_R_P + 0.9_R_P * x(16:20))
+enddo
+differing = 0_I8P
+worst = 0._R_P
+do d=1, 3
+   host = 0._R_P
+   dev = 0._R_P
+   do i=1, N
+      call kernels(d, qL(:,i), qR(:,i), host(:,:,i))
+   enddo
+   !$acc parallel loop gang vector copyin(qL, qR) copy(dev)
+   do i=1, N
+      call kernels(d, qL(:,i), qR(:,i), dev(:,:,i)) ! a contiguous block: no temporary on the device
+   enddo
+   do k=1, NK ! loops, not whole-array expressions: ifx puts their temporaries (80 MB here) on the stack
+      do i=1, N
+         do j=1, NOUT
+            if (transfer(dev(j,k,i), 0_I8P) /= transfer(host(j,k,i), 0_I8P)) differing(k) = differing(k) + 1_I8P
+         enddo
+         ! relative to the size of the kernel's output for that pair
+         worst(k) = max(worst(k), maxval(abs(dev(:,k,i) - host(:,k,i))) / max(maxval(abs(host(:,k,i))), tiny(1._R_P)))
+      enddo
+   enddo
+enddo
+do k=1, NK
+   print '(A,A,A,I0,A,ES10.2)', '# ', NAMES(k), ': differing bitwise ', differing(k), ', largest relative ', worst(k)
+enddo
+#if defined RUTH_NOFMA || !defined _OPENACC
+if (any(differing(1:NK-1) > 0_I8P)) error stop 'ruth_test_device: host and device differ bitwise'
+if (worst(NK) > 1.e-13_R_P) error stop 'ruth_test_device: the exact flux differs by more than 1e-13'
+print '(A)', 'ruth_test_device: ok (bitwise; the exact flux to 1e-13)'
+#else
+if (any(worst > 1.e-13_R_P)) error stop 'ruth_test_device: host and device differ by more than 1e-13'
+print '(A)', 'ruth_test_device: ok (to 1e-13; build with --varset nofma for bitwise)'
+#endif
+
+contains
+   subroutine kernels(d, qL, qR, out)
+   !< Every kernel on one pair; the results packed in the columns of `out`, zeros elsewhere.
+   !$acc routine seq
+   integer(I4P), intent(in)  :: d                     !< Direction.
+   real(R_P),    intent(in)  :: qL(NV), qR(NV)        !< States.
+   real(R_P),    intent(out) :: out(NOUT,NK)          !< Results.
+   real(R_P)                 :: qaL(NV+3), qaR(NV+3), el(NV,NV), er(NV,NV) !< Auxiliary states, eigenvectors.
+   integer(I4P)              :: j                     !< Counter.
+
+   do j=1, NK
+      out(:,j) = 0._R_P
+   enddo
+   call ruth_euler_conservative_to_auxiliary(NV, 1.4_R_P, 1._R_P, qL, qaL)
+   call ruth_euler_conservative_to_auxiliary(NV, 1.4_R_P, 1._R_P, qR, qaR)
+   out(1:NV+3,1) = qaL
+   call ruth_euler_flux(NV, d, qL, qaL, out(1:NV,2))
+   call ruth_euler_eigenvectors(NV, 1.4_R_P, d, qaL, el, er)
+   do j=1, NV ! no reshape: an array temporary in device code comes from the device heap
+      out((j-1)*NV+1:j*NV,3) = el(:,j)
+   enddo
+   call ruth_euler_speeds_einfeldt(NV, 1.4_R_P, d, qaL, qaR, out(1,4), out(2,4))
+   call ruth_euler_llf(NV, 1.4_R_P, d, qL, qR, out(1:NV,5))
+   call ruth_euler_hll(NV, 1.4_R_P, d, qL, qR, out(1:NV,6))
+   call ruth_euler_hllc(NV, 1.4_R_P, d, qL, qR, out(1:NV,7))
+   call ruth_euler_riemann(RUTH_EULER_SOLVER_HLLC, NV, 1.4_R_P, d, qL, qR, out(1:NV,8))
+   call ruth_euler_exact_flux(NV, 1.4_R_P, d, qL, qR, out(1:NV,9))
+   endsubroutine kernels
+endprogram ruth_test_device

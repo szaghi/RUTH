@@ -64,3 +64,13 @@ main = "ruth_test_speeds.F90"
 name = "ruth_test_dispatch"
 source-dir = "src/tests"
 main = "ruth_test_dispatch.F90"
+
+[[test]]
+name = "ruth_test_device"
+source-dir = "src/tests"
+main = "ruth_test_device.F90"
+
+[[test]]
+name = "ruth_test_golden"
+source-dir = "src/tests"
+main = "ruth_test_golden.F90"

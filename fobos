@@ -62,6 +62,14 @@ $STD_GNU = -std=f2018
 $STD_INT = -standard-semantics -std18
 # NVIDIA compute capability of the OpenACC modes; override with --varset (e.g. --varset cc90)
 $GPU_CC = cc89
+# FMA contraction of the OpenACC modes: empty (on, the default); --varset nofma turns it off on the host and the device
+# and defines RUTH_NOFMA, for the bitwise host-device check of ruth_test_device (plan step 3.4; SETH's varset)
+$NVF_NOFMA =
+$MNOFMA =
+
+[varset:nofma]
+$NVF_NOFMA = ,nofma
+$MNOFMA = -Mnofma -DRUTH_NOFMA
 
 [varset:cc80]
 $GPU_CC = cc80
@@ -144,8 +152,8 @@ exclude_dirs = $EXDIRS $DEPS_TESTONLY
 [tests-nvf-oac-lto]
 help      = Tests, nvfortran, OpenACC on the GPU of compute capability $GPU_CC with -fast and device LTO (ADAM's FNL flags)
 template  = template-tests template-nvf template-release
-cflags    = -c -acc -gpu=$GPU_CC,lto -fast -Minfo=accel
-lflags    = -acc -gpu=$GPU_CC,lto -fast
+cflags    = -c -acc -gpu=$GPU_CC,lto$NVF_NOFMA -fast -Minfo=accel $MNOFMA
+lflags    = -acc -gpu=$GPU_CC,lto$NVF_NOFMA -fast $MNOFMA
 exclude_dirs = $EXDIRS $DEPS_TESTONLY
 
 [tests-intel]

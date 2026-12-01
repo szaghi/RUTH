@@ -11,7 +11,7 @@ implicit none
 private
 public :: TOL_EIGEN, TOL_JACOBIAN, TOL_EXACT_RESIDUAL, TOL_EXACT_CROSS, TOL_EXACT_VACUUM, TOL_EXACT_FLUX
 public :: TOL_ROE_SHOCK, ULPS_EQUAL_STATES
-public :: BUDGET_TORO_LLF, BUDGET_TORO_HLL, BUDGET_TORO_HLLC
+public :: BUDGET_TORO_LLF, BUDGET_TORO_HLL, BUDGET_TORO_HLLC, TOL_GOLDEN
 
 ! Units of roundoff within which the Einfeldt speeds and Batten's contact speed of two equal states are u_n -+ a and
 ! u_n. The Roe-average sound speed sqrt((gamma-1)(H - |u|^2/2)) and sqrt(gamma p/rho) agree only to the roundoff of the
@@ -41,6 +41,8 @@ real(R_P), parameter :: TOL_EXACT_CROSS    = 1.e-3_R_P !< Exact solver against t
 real(R_P), parameter :: TOL_EXACT_VACUUM   = 5.e-4_R_P !< Vacuum states against their closed form.
 real(R_P), parameter :: TOL_EXACT_FLUX     = 5.e-4_R_P !< Godunov's flux against the flux it must equal.
 real(R_P), parameter :: TOL_ROE_SHOCK      = 5.e-4_R_P !< Roe's property: the Roe speed of a shock is its speed.
+real(R_P), parameter :: TOL_GOLDEN         = 1.e-4_R_P !< The R8P golden values recomputed in R4P (and its exact
+                                                       !< solver's Newton tolerance of 1e-5).
 #else
 real(R_P), parameter :: TOL_EIGEN          = 1.e-12_R_P !< L R = I and L F = Lambda L q, relative to the summands.
 real(R_P), parameter :: TOL_JACOBIAN       = 1.e-6_R_P  !< Flux Jacobian R Lambda L against central differences.
@@ -49,5 +51,6 @@ real(R_P), parameter :: TOL_EXACT_CROSS    = 1.e-10_R_P !< Exact solver against 
 real(R_P), parameter :: TOL_EXACT_VACUUM   = 1.e-12_R_P !< Vacuum states against their closed form.
 real(R_P), parameter :: TOL_EXACT_FLUX     = 1.e-12_R_P !< Godunov's flux against the flux it must equal.
 real(R_P), parameter :: TOL_ROE_SHOCK      = 1.e-12_R_P !< Roe's property: the Roe speed of a shock is its speed.
+real(R_P), parameter :: TOL_GOLDEN         = 1.e-13_R_P !< The golden values, any compiler, of the flux's size.
 #endif
 endmodule ruth_test_parameters
