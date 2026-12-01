@@ -26,8 +26,8 @@ before designing a kernel. The decisions that constrain every kernel:
   generated from one body.
 - **D4:** one `pure`, device-callable run-time dispatcher **per system** (Euler, barotropic Euler, MHD), never
   one across systems.
-- **D5:** three layers: core kernels on each side's `q`, `p`, `a` and the outer speeds, with no equation of
-  state inside; speed kernels per equation of state; ideal-gas entry points that call the core. The equation
+- **D5:** three layers: core kernels on each side's `q`, its auxiliary state `qa` (velocities and pressure read, as
+  FLUME's kernels read them: D3 amended, A+, step 3.7) and the outer speeds, with no equation of state inside; speed kernels per equation of state; ideal-gas entry points that call the core. The equation
   of state is never a procedure dummy (a procedure dummy is not device code).
 
 ## Commands

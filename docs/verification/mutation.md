@@ -54,3 +54,10 @@ static call.
 The run first planted the six star-flux mutants in a form of the star flux without the star-state array, an experiment
 of step 3.6 that was not adopted ([performance](../reference/performance)); they were rewritten for the array form the
 code keeps and rerun: **6 of 6** killed, check 6 among the killers of the two on the advected components.
+
+## Step 3.7: the core kernels on the auxiliary state
+
+The mutants follow the code: the three of `ruth_euler_flux_p` went with it, two are new (the core's and the star flux's
+normal velocity read from the wrong component of `qa`), five were rewritten for the auxiliary state. 26 mutants in the
+solvers, gfortran 16.2, 2026-12-01: **26 of 26** killed (`notes/mutation-run-2026-12-01-aplus.txt`); with the speeds
+and the dispatcher, 41 mutants in the groups of step 3.5.

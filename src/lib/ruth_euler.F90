@@ -31,7 +31,6 @@ public :: ruth_euler_conservative_to_auxiliary
 public :: ruth_euler_eigenvalues
 public :: ruth_euler_eigenvectors
 public :: ruth_euler_flux
-public :: ruth_euler_flux_p
 public :: ruth_euler_primitive_to_conservative
 public :: ruth_euler_roe_average
 
@@ -179,32 +178,6 @@ contains
       f(v) = q(v) * un
    enddo
    endsubroutine ruth_euler_flux
-
-   pure subroutine ruth_euler_flux_p(nv, d, q, p, f)
-   !< The physical flux in direction `d` from the conservative state and its pressure, no equation of state (decision
-   !< D5, layer 1): the operations of `ruth_euler_flux`, the normal velocity computed as `q(1+d)/q(1)` (its value in
-   !< `qa`), so the two agree bit for bit.
-   integer(I4P), intent(in)  :: nv        !< Conservative variables.
-   integer(I4P), intent(in)  :: d         !< Direction, 1=x, 2=y, 3=z.
-   real(R_P),    intent(in)  :: q(nv)     !< Conservative variables.
-   real(R_P),    intent(in)  :: p         !< Pressure.
-   real(R_P),    intent(out) :: f(nv)     !< Physical flux.
-   real(R_P)                 :: un        !< Normal velocity.
-   integer(I4P)              :: v         !< Counter.
-   !$acc routine seq
-   !$omp declare target
-
-   un = q(RUTH_IQ_RU+d-1) / q(RUTH_IQ_R)
-   f(RUTH_IQ_R)  = q(RUTH_IQ_R)  * un
-   f(RUTH_IQ_RU) = q(RUTH_IQ_RU) * un
-   f(RUTH_IQ_RV) = q(RUTH_IQ_RV) * un
-   f(RUTH_IQ_RW) = q(RUTH_IQ_RW) * un
-   f(RUTH_IQ_RU+d-1) = f(RUTH_IQ_RU+d-1) + p
-   f(RUTH_IQ_RE) = (q(RUTH_IQ_RE) + p) * un
-   do v=RUTH_NV_EULER+1, nv ! advected components
-      f(v) = q(v) * un
-   enddo
-   endsubroutine ruth_euler_flux_p
 
    pure subroutine ruth_euler_primitive_to_conservative(nv, gamma, r, u, v, w, p, q)
    !< The Euler components of the conservative variables from the primitive ones; the advected components `q(6:nv)`

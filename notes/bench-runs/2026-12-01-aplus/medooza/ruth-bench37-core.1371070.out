@@ -1,0 +1,9 @@
+job 1371070 on gnode25.e4-cluster.lan, cpus 8
+built bench-gnu
+built bench-nvf
+core bench-gnu 1 exit 0 06:27:06
+core bench-nvf 1 exit 0 06:34:08
+core bench-gnu 2 exit 0 06:41:25
+core bench-nvf 2 exit 0 06:48:27
+core bench-gnu 3 exit 0 06:55:44
+core bench-nvf 3 exit 0 07:02:46

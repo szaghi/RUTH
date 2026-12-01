@@ -5,13 +5,16 @@
 
 | Layer | Routines | Takes | Equation of state |
 |---|---|---|---|
-| core kernels | `ruth_euler_llf_speeds(nv, d, qL, pL, qR, pR, s, f)`, `ruth_euler_hll_speeds(nv, d, qL, pL, qR, pR, sL, sR, f)`, `ruth_euler_hllc_speeds(nv, d, qL, pL, qR, pR, sL, sR, f, sM)` | the two conservative states, each side's pressure, the wave speeds | none: any gas whose caller supplies $p$ and the speeds |
+| core kernels | `ruth_euler_llf_speeds(nv, d, qL, qaL, qR, qaR, s, f)`, `ruth_euler_hll_speeds(nv, d, qL, qaL, qR, qaR, sL, sR, f)`, `ruth_euler_hllc_speeds(nv, d, qL, qaL, qR, qaR, sL, sR, f, sM)` | the two conservative states, each side's auxiliary state (`nv + 3` values: the velocities and the pressure are read), the wave speeds | none: any gas whose caller fills `qa` and supplies the speeds |
 | speeds | `ruth_euler_speeds_einfeldt`, `_davis`, `ruth_euler_speed_contact` ([Wave speeds](./speeds)) | | Einfeldt's: the ideal gas |
 | entry points | `ruth_euler_llf(nv, gamma, d, qL, qR, f)`, `ruth_euler_hll(...)`, `ruth_euler_hllc(...)` and their `_waves` twins, which also return the speeds they used | two conservative states | the ideal gas |
 
 The entry points compute $p$ and $a$ with `ruth_euler_conservative_to_auxiliary` and the speeds with FLUME's
-operations (Einfeldt's on the Roe average for HLL and HLLC, Rusanov's for LLF), then call the core. The physical flux of
-each side comes from `ruth_euler_flux_p`, the flux of a state and its pressure. Every routine is `pure`,
+operations (Einfeldt's on the Roe average for HLL and HLLC, Rusanov's for LLF), then call the core. The core reads each
+side's velocities and pressure from its auxiliary state, as FLUME's kernels do: the physical flux is `ruth_euler_flux`
+on `(q, qa)`, and HLLC's normal velocities and star state take their velocities from `qa`, so no core kernel divides a
+momentum by the density again (decision D3 amended, A+, step 3.7; until then the core took each side's pressure and
+recomputed `q(1+d)/q(1)` on each side; [performance](./performance) has the measurements before and after). Every routine is `pure`,
 `!$acc routine seq` and `!$omp declare target`; local states are sized by `RUTH_NV_MAX`.
 
 ## As coded

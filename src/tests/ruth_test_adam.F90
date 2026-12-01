@@ -99,7 +99,7 @@ contains
          endselect
          call compare(f, ff)
          call ruth_euler_llf_waves(nv, GAMMA, d, qL, qR, fw, s)
-         call ruth_euler_llf_speeds(nv, d, qL, qaL(5), qR, qaR(5), s, fs)
+         call ruth_euler_llf_speeds(nv, d, qL, qaL, qR, qaR, s, fs)
          call compare(fw, f) ; call compare(fs, f)
          ! HLL
          call ruth_euler_hll(nv, GAMMA, d, qL, qR, f)
@@ -111,7 +111,7 @@ contains
          endselect
          call compare(f, ff)
          call ruth_euler_hll_waves(nv, GAMMA, d, qL, qR, fw, sL, sR)
-         call ruth_euler_hll_speeds(nv, d, qL, qaL(5), qR, qaR(5), sL, sR, fs)
+         call ruth_euler_hll_speeds(nv, d, qL, qaL, qR, qaR, sL, sR, fs)
          call compare(fw, f) ; call compare(fs, f)
          ! HLLC
          call ruth_euler_hllc(nv, GAMMA, d, qL, qR, f)
@@ -123,7 +123,7 @@ contains
          endselect
          call compare(f, ff)
          call ruth_euler_hllc_waves(nv, GAMMA, d, qL, qR, fw, sL, sR, sM)
-         call ruth_euler_hllc_speeds(nv, d, qL, qaL(5), qR, qaR(5), sL, sR, fs, sMc)
+         call ruth_euler_hllc_speeds(nv, d, qL, qaL, qR, qaR, sL, sR, fs, sMc)
          call compare(fw, f) ; call compare(fs, f) ; call compare([sMc], [sM])
       enddo
    enddo

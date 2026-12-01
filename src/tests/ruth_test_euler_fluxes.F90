@@ -34,7 +34,7 @@ program ruth_test_euler_fluxes
 use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
 use penf,                 only : I4P, I8P
 use ruth,                 only : R_P, ruth_euler_conservative_to_auxiliary, ruth_euler_exact_flux, ruth_euler_flux,  &
-                                 ruth_euler_flux_p, ruth_euler_hll, ruth_euler_hll_waves, ruth_euler_hllc,              &
+                                 ruth_euler_hll, ruth_euler_hll_waves, ruth_euler_hllc,              &
                                  ruth_euler_hllc_waves, ruth_euler_llf, ruth_euler_llf_waves
 use ruth_test_parameters, only : BUDGET_TORO_HLL, BUDGET_TORO_HLLC, BUDGET_TORO_LLF, TOL_EXACT_FLUX
 implicit none
@@ -251,7 +251,7 @@ contains
       1._R_P,       0._R_P,      0.01_R_P,   1._R_P,      0._R_P,     100._R_P,      &
       5.99924_R_P, 19.5975_R_P, 460.894_R_P, 5.99242_R_P, -6.19633_R_P, 46.0950_R_P], [6, 5]) !< rL uL pL rR uR pR.
    real(R_P)    :: qL(5), qR(5), f(5), g(5), worst(3), budget(3) !< States, fluxes, errors, budgets.
-   real(R_P)    :: fdl(5), fdr(5), scale                          !< The data fluxes, the normalisation.
+   real(R_P)    :: fdl(5), fdr(5), scale, qaL(8), qaR(8)          !< The data fluxes, the normalisation, auxiliary.
    integer(I4P) :: t, k                                           !< Counters.
 
    worst = 0._R_P
@@ -260,8 +260,10 @@ contains
       qL = [DATA(1,t), DATA(1,t) * DATA(2,t), 0._R_P, 0._R_P, DATA(3,t) / (GAMMA - 1._R_P) + 0.5_R_P * DATA(1,t) * DATA(2,t)**2]
       qR = [DATA(4,t), DATA(4,t) * DATA(5,t), 0._R_P, 0._R_P, DATA(6,t) / (GAMMA - 1._R_P) + 0.5_R_P * DATA(4,t) * DATA(5,t)**2]
       call ruth_euler_exact_flux(5_I4P, GAMMA, 1_I4P, qL, qR, g)
-      call ruth_euler_flux_p(5_I4P, 1_I4P, qL, DATA(3,t), fdl)
-      call ruth_euler_flux_p(5_I4P, 1_I4P, qR, DATA(6,t), fdr)
+      call ruth_euler_conservative_to_auxiliary(5_I4P, GAMMA, 1._R_P, qL, qaL)
+      call ruth_euler_conservative_to_auxiliary(5_I4P, GAMMA, 1._R_P, qR, qaR)
+      call ruth_euler_flux(5_I4P, 1_I4P, qL, qaL, fdl)
+      call ruth_euler_flux(5_I4P, 1_I4P, qR, qaR, fdr)
       scale = max(maxval(abs(g)), maxval(abs(fdl)), maxval(abs(fdr)))
       do k=1, 3
          call solve(k, 5_I4P, 1_I4P, qL, qR, f)

@@ -24,7 +24,7 @@ public :: RUTH_EULER_SOLVER_LLF, RUTH_EULER_SOLVER_HLL, RUTH_EULER_SOLVER_HLLC
 public :: RUTH_EXACT_ITERATIONS_MAX, RUTH_EXACT_TOLERANCE, RUTH_NAN
 ! the Euler system layer (ruth_euler)
 public :: ruth_euler_conservative_to_auxiliary, ruth_euler_primitive_to_conservative, ruth_euler_flux
-public :: ruth_euler_eigenvalues, ruth_euler_eigenvectors, ruth_euler_roe_average, ruth_euler_flux_p
+public :: ruth_euler_eigenvalues, ruth_euler_eigenvectors, ruth_euler_roe_average
 ! the exact Riemann solver (ruth_euler_exact)
 public :: ruth_euler_exact_star, ruth_euler_exact_sample, ruth_euler_exact_flux
 ! the wave-speed estimates (ruth_euler_speeds)

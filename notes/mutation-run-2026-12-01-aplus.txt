@@ -1,0 +1,32 @@
+# RUTH mutation run, step 3.7 (plan #1, D3 amended: the core kernels on the auxiliary state), 2026-12-01
+# python3 scripts/mutation_test.py --names <the 26 solver mutants> in three workers (gfortran 16.2, tests-gnu,
+# --force-compile per mutant). The mutants follow the code: the three flux-p mutants went with ruth_euler_flux_p,
+# hllc-core-normal-velocity and star-normal-velocity are new, five were rewritten for the auxiliary state.
+  llf-dissipation-factor       killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d
+  llf-speed-no-abs             killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden
+  hll-right-branch             killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d
+  hll-right-pressure           killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  hllc-right-branch            killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden
+  hllc-contact-pressures       killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  star-density                 killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  star-tangential              killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler2d
+  star-normal-velocity         killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  llf-average                  killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d
+  llf-left-pressure            killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden
+  hll-jump-sign                killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  hll-speeds-sides             killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d
+  hllc-left-star-speed         killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  hllc-entry-auxiliary         killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  star-normal-momentum         killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  star-scalar                  killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden
+  llf-entry-gamma              killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  llf-speed-one-side           killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d
+  hll-left-branch              killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  hll-fluxes-swapped           killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  hllc-contact-branch          killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden
+  hllc-right-star-pressure     killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d
+  hllc-core-normal-velocity    killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler2d
+  star-energy-sign             killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  star-flux-sign               killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden
+#
+# result: 26 of 26 killed; with speeds (9) and the dispatcher (6), 41 mutants in the groups of step 3.5.

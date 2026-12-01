@@ -165,5 +165,31 @@ as much). Two differences from FLUME's kernels remain besides the run-time width
 unrolled at compile time, and the equation-of-state-free core layer of D5 recomputes each side's normal velocity,
 `q(1+d)/q(1)`, a division FLUME reads from the auxiliary state it already has; a division costs far more on a core than
 on a data-centre GPU. The RTX 4070 agrees: there FP64 is scarce, as on a core, and every kernel fails at the narrow
-widths, the cheapest (LLF), where the extra divisions weigh most, by the most. By the plan a failure here changes the design, not the gate: the choice between D3's fallback (per-width
+widths, the cheapest (LLF), where the extra divisions weigh most, by the most (step 3.7 removed the divisions and
+measured no change: the hypothesis is refuted below). By the plan a failure here changes the design, not the gate: the choice between D3's fallback (per-width
 instances) and a core layer that takes the auxiliary state is the owner's.
+
+## The core on the auxiliary state (plan step 3.7)
+
+The owner chose the core layer that takes the auxiliary state first, per-width instances only if it failed (decision
+D3 amended, 2026-12-01). The core kernels now read each side's velocities and pressure from `qa`, as FLUME's do, and no
+longer divide a momentum by the density; the arithmetic is FLUME's operation for operation (`ruth_test_adam`: 0 of
+822,000,000 values differ under gfortran and nvfortran `-fast`). Re-measured with the bench of step 3.6, three
+whole-program runs each (`notes/bench-runs/2026-12-01-aplus/`):
+
+| ratio | machine | nv = 5 | 6 | 9 | 10 |
+|---|---|---|---|---|---|
+| `ruth_llf / llf` | A30 (job 1371071, spread 4.6 %) | 0.93 | 1.01 | 1.02 | 1.00 |
+| `ruth_hll / hll` | A30 | 1.01 | 1.00 | 0.99 | 0.98 |
+| `ruth_hllc / hllc` | A30 | 0.95 | 0.98 | **1.12** | **1.17** |
+| `ruth_llf / llf` | one core, gfortran (job 1371070, spread 0.7 %) | **1.12** | **1.24** | **1.12** | **1.34** |
+| `ruth_hll / hll` | one core, gfortran | **1.33** | **1.17** | **1.15** | **1.26** |
+| `ruth_hllc / hllc` | one core, gfortran | **1.10** | **1.12** | **1.05** | **1.15** |
+| `ruth_llf / llf` | one core, nvfortran (job 1371070, spread 0.7 %) | **1.21** | **1.20** | **1.13** | **1.09** |
+| `ruth_hll / hll` | one core, nvfortran | **1.34** | **1.36** | **1.30** | **1.29** |
+| `ruth_hllc / hllc` | one core, nvfortran | **1.37** | **1.27** | **1.27** | **1.18** |
+
+**What it says.** Nothing material changed: on the core the ratios are those of step 3.6 within a few hundredths, and
+the A30's HLLC still fails at the wide states. The recomputed divisions were not the cost; the hypothesis of step 3.6
+is refuted. What remains is the run-time width itself: loops that cannot be unrolled, locals that a compiler cannot keep
+in registers. By the amended plan the failure sends the work to step 3.8, the per-width instances.
