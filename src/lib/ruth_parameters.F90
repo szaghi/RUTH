@@ -19,7 +19,7 @@ private
 public :: RUTH_IQ_R, RUTH_IQ_RU, RUTH_IQ_RV, RUTH_IQ_RW, RUTH_IQ_RE
 public :: RUTH_IA_R, RUTH_IA_U, RUTH_IA_V, RUTH_IA_W, RUTH_IA_P, RUTH_IA_T, RUTH_IA_H, RUTH_IA_A, RUTH_IA_S
 public :: RUTH_NV_EULER, RUTH_NA_EULER, RUTH_NV_MAX, RUTH_NA_MAX
-public :: RUTH_EULER_LLF, RUTH_EULER_HLL, RUTH_EULER_HLLC
+public :: RUTH_EULER_SOLVER_LLF, RUTH_EULER_SOLVER_HLL, RUTH_EULER_SOLVER_HLLC
 public :: RUTH_EXACT_ITERATIONS_MAX
 
 ! conservative variables
@@ -44,9 +44,9 @@ integer(I4P), parameter :: RUTH_NA_EULER = 8_I4P                         !< Auxi
 integer(I4P), parameter :: RUTH_NV_MAX   = 10_I4P                        !< Largest `nv` (FLUME's widest state).
 integer(I4P), parameter :: RUTH_NA_MAX   = RUTH_NV_MAX + RUTH_NA_EULER - RUTH_NV_EULER !< Largest auxiliary width.
 ! solver ids of the Euler dispatcher (plan step 3.3)
-integer(I4P), parameter :: RUTH_EULER_LLF  = 1_I4P !< Local Lax-Friedrichs (Rusanov).
-integer(I4P), parameter :: RUTH_EULER_HLL  = 2_I4P !< HLL with Einfeldt's speeds.
-integer(I4P), parameter :: RUTH_EULER_HLLC = 3_I4P !< HLLC with Einfeldt's outer and Batten's contact speeds.
+integer(I4P), parameter :: RUTH_EULER_SOLVER_LLF  = 1_I4P !< Local Lax-Friedrichs (Rusanov).
+integer(I4P), parameter :: RUTH_EULER_SOLVER_HLL  = 2_I4P !< HLL with Einfeldt's speeds.
+integer(I4P), parameter :: RUTH_EULER_SOLVER_HLLC = 3_I4P !< HLLC with Einfeldt's outer and Batten's contact speeds.
 ! exact Riemann solver (plan step 2.3)
 integer(I4P), parameter :: RUTH_EXACT_ITERATIONS_MAX = 50_I4P !< Cap on the Newton iterations of the star pressure: a
                                                               !< device routine needs a bound; from Toro's guess the

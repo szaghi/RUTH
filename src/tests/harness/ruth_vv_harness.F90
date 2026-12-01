@@ -16,15 +16,16 @@ module ruth_vv_harness
 !<   2013, `seth_positivity_euler`). Finite differences, not finite volumes: a dimension-by-dimension finite-volume
 !<   scheme is second order in 2D, this one is fifth.
 !< * **Time** (SELAH): SSP-RK(3,3) in the two-register Shu-Osher form, `stepper` over the whole field.
-!< * **Flux** (RUTH): the solver chosen by `flux_id`, here the exact solver's Godunov flux (step 2.3); the approximate
-!<   solvers join with step 3.2.
+!< * **Flux** (RUTH): the solver chosen by `flux_id`: the exact solver's Godunov flux (step 2.3, FLUX_EXACT), LLF, HLL
+!<   and HLLC (step 3.2, RUTH's solver ids).
 !<
 !< Test harness, not library API: R8P, host memory, one face at a time.
 use gideon, only : gideon_fd_face_d2_c4, gideon_fd_face_d4_c2
 use penf,   only : I4P, R_P
-use ruth,   only : RUTH_IA_A, RUTH_IA_P, RUTH_IA_U, RUTH_IQ_R, RUTH_IQ_RE, RUTH_IQ_RU,                        &
-                   ruth_euler_conservative_to_auxiliary, ruth_euler_eigenvectors, ruth_euler_exact_flux,        &
-                   ruth_euler_flux, ruth_euler_roe_average
+use ruth,   only : RUTH_EULER_SOLVER_HLL, RUTH_EULER_SOLVER_HLLC, RUTH_EULER_SOLVER_LLF, RUTH_IA_A, RUTH_IA_P,    &
+                   RUTH_IA_U, RUTH_IQ_R, RUTH_IQ_RE, RUTH_IQ_RU, ruth_euler_conservative_to_auxiliary,           &
+                   ruth_euler_eigenvectors, ruth_euler_exact_flux, ruth_euler_flux, ruth_euler_hll,             &
+                   ruth_euler_hllc, ruth_euler_llf, ruth_euler_roe_average
 use selah,  only : box, box_interior, stepper, FORM_SHU_OSHER_2R, SCHEME_SSP_33
 use seth,   only : SETH_WENO_JS_EPS, seth_positivity_euler, seth_weno5_js_interp
 implicit none
@@ -69,6 +70,12 @@ contains
    select case(flux_id)
    case(FLUX_EXACT)
       call ruth_euler_exact_flux(nv=NV, gamma=GAMMA, d=d, qL=qL, qR=qR, f=f)
+   case(RUTH_EULER_SOLVER_LLF)
+      call ruth_euler_llf(nv=NV, gamma=GAMMA, d=d, qL=qL, qR=qR, f=f)
+   case(RUTH_EULER_SOLVER_HLL)
+      call ruth_euler_hll(nv=NV, gamma=GAMMA, d=d, qL=qL, qR=qR, f=f)
+   case(RUTH_EULER_SOLVER_HLLC)
+      call ruth_euler_hllc(nv=NV, gamma=GAMMA, d=d, qL=qL, qR=qR, f=f)
    case default
       f = huge(1._R_P)
    endselect

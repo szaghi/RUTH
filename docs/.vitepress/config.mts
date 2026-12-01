@@ -46,6 +46,7 @@ export default withMermaid({
             { text: 'Euler system', link: '/reference/euler' },
             { text: 'Exact solver', link: '/reference/exact' },
             { text: 'Wave speeds',  link: '/reference/speeds' },
+            { text: 'LLF, HLL, HLLC', link: '/reference/hll' },
             { text: 'Performance',  link: '/reference/performance' },
           ],
         },

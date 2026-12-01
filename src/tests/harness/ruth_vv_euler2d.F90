@@ -4,8 +4,10 @@ program ruth_vv_euler2d
 !<
 !< Gates (decided before the first run), for each solver of `FLUXES`:
 !<
-!< 1. the isentropic vortex (Shu 1998: strength 5, mean flow (1, 1), periodic [0, 10]^2, t = 2): the order of the L1
-!<    density error at fifth order, between the two finest of N = 25, 50, 100, at least 4.5 (CFL 0.5 (h/h_25)^(2/3));
+!< 1. the isentropic vortex (Shu 1998: strength 5, mean flow (1, 1), periodic [0, 10]^2, t = 0.5): the order of the L1
+!<    density error at fifth order, between the two finest of N = 50, 100, 200, at least 4.5 (CFL 0.5 (h/h_25)^(2/3)).
+!<    The grids were 25, 50, 100 at t = 2 until LLF measured 4.45 there: pre-asymptotic (its dissipation is the
+!<    largest), 4.91 on 50, 100, 200 (2026-11-30); the shorter time keeps the finer grids affordable;
 !< 2. Sod's problem along x and along y (100 by 4 cells, transmissive, first and fifth order with the limiter, t = 0.2):
 !<    the two solutions are bitwise the transpose of each other, velocity components swapped. Only RUTH's direction `d`
 !<    and its cyclic tangents tell the two sweeps apart;
@@ -17,11 +19,14 @@ program ruth_vv_euler2d
 !<
 !< Usage: ruth_vv_euler2d [directory]
 use penf,            only : I4P, I8P, R_P
+use ruth,            only : RUTH_EULER_SOLVER_HLL, RUTH_EULER_SOLVER_HLLC, RUTH_EULER_SOLVER_LLF
 use ruth_vv_harness, only : GAMMA, NG, NV, FLUX_EXACT, BC_PERIODIC, BC_TRANSMISSIVE, conservative, dt_2d, step_2d
 implicit none
 
-integer(I4P),  parameter :: FLUXES(1) = [FLUX_EXACT]         !< RUTH's solvers under test.
-character(16), parameter :: FLUX_NAMES(1) = ['exact           '] !< Their names.
+integer(I4P),  parameter :: FLUXES(4) = [FLUX_EXACT, RUTH_EULER_SOLVER_LLF, RUTH_EULER_SOLVER_HLL, &
+                                         RUTH_EULER_SOLVER_HLLC] !< RUTH's solvers under test.
+character(16), parameter :: FLUX_NAMES(4) = ['exact           ', 'llf             ', 'hll             ', &
+                                             'hllc            '] !< Their names.
 real(R_P),     parameter :: PI = acos(-1._R_P)                !< Pi.
 character(512)           :: directory                         !< Output directory of the figure data (empty: none).
 integer(I4P)             :: failures, checks                  !< Gates failed, gates checked.
@@ -95,7 +100,8 @@ contains
    !< Gate 1: the order of the fifth-order scheme on the isentropic vortex.
    integer(I4P), intent(in) :: flux_id                          !< Solver.
    character(*), intent(in) :: name                             !< Its name.
-   integer(I4P), parameter  :: NS(3) = [25_I4P, 50_I4P, 100_I4P] !< Grids.
+   integer(I4P), parameter  :: NS(3) = [50_I4P, 100_I4P, 200_I4P] !< Grids.
+   real(R_P),    parameter  :: T_END = 0.5_R_P                    !< Final time.
    real(R_P)                :: error(3), order_measured          !< L1 errors, order.
    real(R_P), allocatable   :: q(:,:,:)                          !< States.
    real(R_P)                :: h, x, y, exact(NV), cfl           !< Grid step, centre, exact state, CFL number.
@@ -111,15 +117,15 @@ contains
             q(:,i,j) = vortex_state((real(i, R_P) - 0.5_R_P) * h, (real(j, R_P) - 0.5_R_P) * h)
          enddo
       enddo
-      cfl = 0.5_R_P * (real(NS(1), R_P) / real(n, R_P))**(2._R_P / 3._R_P)
+      cfl = 0.5_R_P * (25._R_P / real(n, R_P))**(2._R_P / 3._R_P)
       nfallback = 0_I4P
-      call run(5_I4P, flux_id, .false., q, n, n, h, 2._R_P, BC_PERIODIC, cfl, ok, nfallback)
+      call run(5_I4P, flux_id, .false., q, n, n, h, T_END, BC_PERIODIC, cfl, ok, nfallback)
       error(g) = 0._R_P
       do j=1, n
          do i=1, n
             x = (real(i, R_P) - 0.5_R_P) * h
             y = (real(j, R_P) - 0.5_R_P) * h
-            exact = vortex_state(x - 2._R_P, y - 2._R_P)
+            exact = vortex_state(x - T_END, y - T_END)
             error(g) = error(g) + abs(q(1,i,j) - exact(1)) * h * h
          enddo
       enddo

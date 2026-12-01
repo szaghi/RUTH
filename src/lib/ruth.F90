@@ -8,6 +8,7 @@ module ruth
 use penf, only : I4P, I8P, R4P, R8P
 use ruth_euler
 use ruth_euler_exact
+use ruth_euler_solvers
 use ruth_euler_speeds
 use ruth_kind_parameters, only : R_P, RUTH_EXACT_TOLERANCE
 use ruth_parameters
@@ -18,13 +19,17 @@ public :: I4P, I8P, R4P, R8P, R_P
 public :: RUTH_IQ_R, RUTH_IQ_RU, RUTH_IQ_RV, RUTH_IQ_RW, RUTH_IQ_RE
 public :: RUTH_IA_R, RUTH_IA_U, RUTH_IA_V, RUTH_IA_W, RUTH_IA_P, RUTH_IA_T, RUTH_IA_H, RUTH_IA_A, RUTH_IA_S
 public :: RUTH_NV_EULER, RUTH_NA_EULER, RUTH_NV_MAX, RUTH_NA_MAX
-public :: RUTH_EULER_LLF, RUTH_EULER_HLL, RUTH_EULER_HLLC
+public :: RUTH_EULER_SOLVER_LLF, RUTH_EULER_SOLVER_HLL, RUTH_EULER_SOLVER_HLLC
 public :: RUTH_EXACT_ITERATIONS_MAX, RUTH_EXACT_TOLERANCE
 ! the Euler system layer (ruth_euler)
 public :: ruth_euler_conservative_to_auxiliary, ruth_euler_primitive_to_conservative, ruth_euler_flux
-public :: ruth_euler_eigenvalues, ruth_euler_eigenvectors, ruth_euler_roe_average
+public :: ruth_euler_eigenvalues, ruth_euler_eigenvectors, ruth_euler_roe_average, ruth_euler_flux_p
 ! the exact Riemann solver (ruth_euler_exact)
 public :: ruth_euler_exact_star, ruth_euler_exact_sample, ruth_euler_exact_flux
 ! the wave-speed estimates (ruth_euler_speeds)
 public :: ruth_euler_speeds_einfeldt, ruth_euler_speeds_davis, ruth_euler_speed_contact
+! LLF, HLL and HLLC (ruth_euler_solvers): entry points, core kernels (_speeds), wave-returning twins (_waves)
+public :: ruth_euler_llf, ruth_euler_llf_speeds, ruth_euler_llf_waves
+public :: ruth_euler_hll, ruth_euler_hll_speeds, ruth_euler_hll_waves
+public :: ruth_euler_hllc, ruth_euler_hllc_speeds, ruth_euler_hllc_waves
 endmodule ruth

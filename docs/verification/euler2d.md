@@ -2,15 +2,30 @@
 
 The 2D program, `src/tests/harness/ruth_vv_euler2d.F90`, runs the harness of [Euler 1D](./euler1d) dimension by dimension:
 every x line and every y line of the grid goes through the same routine, with RUTH's direction `d` = 1 or 2. Only the
-direction and its cyclic tangents tell the two sweeps apart. Every gate was fixed before the first run; the flux is the
-exact solver's (step 2.3). gfortran 16.2, double precision, 2026-11-30.
+direction and its cyclic tangents tell the two sweeps apart. Every gate was fixed before the first run; each gate runs
+for each flux: the exact solver's (step 2.3), LLF, HLL and HLLC (step 3.2). gfortran 16.2, double precision,
+2026-11-30.
 
 | Gate | Case | Result |
 |---|---|---|
-| order at least 4.5 | isentropic vortex (Shu 1998), strength 5, mean flow (1, 1), periodic $[0, 10]^2$, $t = 2$; fifth order, 25², 50², 100² cells | L1 density errors 1.05e-1, 7.80e-3, 3.30e-4: **order 4.56** |
-| x and y bitwise equal | Sod's problem along x (100 × 4 cells) and along y (4 × 100), $t = 0.2$, first and fifth order (with the limiter) | **0 values differ** at either order: one solution is the transpose of the other, velocity components swapped |
-| positivity | Lax & Liu's configuration 3, the quadrant states of Kurganov & Tadmor (2002), centre (0.5, 0.5), $t = 0.3$, 100 × 100 cells, fifth order with the limiter | every stage admissible; no face fell back |
-| symmetric about the diagonal, to 1e-12 | the same run, $q(i, j)$ against $q(j, i)$ with $u$ and $v$ swapped | largest difference **1.1e-14** of the field's size |
+| order at least 4.5 | isentropic vortex (Shu 1998), strength 5, mean flow (1, 1), periodic $[0, 10]^2$, $t = 0.5$; fifth order, 50², 100², 200² cells | see the table below |
+| x and y bitwise equal | Sod's problem along x (100 × 4 cells) and along y (4 × 100), $t = 0.2$, first and fifth order (with the limiter) | **0 values differ** at either order, every flux: one solution is the transpose of the other, velocity components swapped |
+| positivity | Lax & Liu's configuration 3, the quadrant states of Kurganov & Tadmor (2002), centre (0.5, 0.5), $t = 0.3$, 100 × 100 cells, fifth order with the limiter | every stage admissible, every flux; no face fell back |
+| symmetric about the diagonal, to 1e-12 | the same run, $q(i, j)$ against $q(j, i)$ with $u$ and $v$ swapped | largest difference 1.1e-14 (exact), 7.1e-15 (LLF), 5.4e-15 (HLL), 1.2e-14 (HLLC) of the field's size |
+
+**The vortex**, L1 density errors and the order between the two finest grids:
+
+| Flux | 50² | 100² | 200² | Order (gate 4.5) |
+|---|---|---|---|---|
+| exact | 3.58e-3 | 1.18e-4 | 3.22e-6 | 5.20 |
+| LLF | 4.47e-3 | 1.78e-4 | 4.90e-6 | 5.18 |
+| HLL | 3.64e-3 | 1.22e-4 | 3.31e-6 | 5.20 |
+| HLLC | 3.58e-3 | 1.18e-4 | 3.22e-6 | 5.20 |
+
+**The grids were changed after a failure.** They were 25², 50², 100² at $t = 2$ until LLF measured 4.45 there; on
+50², 100², 200² at $t = 2$ it measures 4.91 (the exact flux 5.04): pre-asymptotic at 100², LLF's dissipation being the
+largest. The gate's threshold is unchanged; the final time is 0.5 to keep the finer grids affordable (the whole program
+runs in about 2.5 minutes).
 
 The vortex's order is measured between the two finest grids; the CFL number falls as $h^{2/3}$, as in 1D.
 

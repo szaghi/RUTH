@@ -28,8 +28,9 @@ is fifth (see [Euler 2D](./euler2d)). First order is the face flux of the two ce
 
 ## Gates and results
 
-Every gate was fixed before the first run. The flux is the exact solver's Godunov flux (step 2.3); the approximate
-solvers of phase 3 pass the same gates. gfortran 16.2, double precision, 2026-11-30.
+Every gate was fixed before the first run, and runs for each flux: the exact solver's Godunov flux (step 2.3), LLF,
+HLL and HLLC (step 3.2): **96 of 96 gates**. The tables give the exact flux's numbers; the others' follow them. gfortran
+16.2, double precision, 2026-11-30.
 
 **Smooth density wave**, $\rho = 1 + 0.2\sin 2\pi x$, $u = p = 1$, periodic, one period:
 
@@ -39,6 +40,8 @@ solvers of phase 3 pass the same gates. gfortran 16.2, double precision, 2026-11
 | fifth order, CFL 0.5 (h/h₂₀)^(2/3) | 20, 40, 80 | 3.23e-4, 1.02e-5, 3.17e-7 | 5.004 (≥ 4.5) | 5.5e-14 (1e-12) |
 
 The CFL number of the fifth-order runs falls as $h^{2/3}$, so the time error of RK3 falls as $h^5$ with the space error.
+The other fluxes: first order 0.925 (LLF), 0.958 (HLL), 0.965 (HLLC, equal to the exact flux on this pure contact
+wave); fifth order 4.999, 5.004, 5.004; conservation drift at most 1.1e-13.
 
 **Toro's five tests** (Table 4.1, $x_0 = 0.5$, transmissive boundaries, the book's output times, CFL 0.5): the L1
 density error against the exact solution falls from 100 to 200 to 400 cells at both orders (fifth with the limiter),
@@ -53,7 +56,11 @@ and no stage of any run has a cell with $\rho \le 0$ or $p \le 0$:
 | 5 shock collision | 1.12, 7.05e-1, 4.68e-1 | 3.89e-1, 2.32e-1, 1.35e-1 | 586 |
 
 A fifth-order face state with $\rho \le 0$ or $p \le 0$ falls back to the two cell states; the count is over all
-stages of the three runs. The positivity limiter then keeps every update admissible.
+stages of the three runs. The positivity limiter then keeps every update admissible. LLF, HLL and HLLC pass the same
+gates on all five tests: every error falls with the resolution, every stage is admissible. At first order and 400
+cells, on tests 1, 3, 4 and 5 LLF's errors are the largest and HLLC's the smallest of the three (test 1: 1.30e-2,
+9.51e-3, 9.10e-3, the exact flux 8.92e-3); on test 2, two rarefactions and no contact, the order reverses (1.91e-2,
+1.99e-2, 2.00e-2).
 
 ```bash
 fobis fetch && fobis build --mode tests-gnu && exe/ruth_vv_euler1d

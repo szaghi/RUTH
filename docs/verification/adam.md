@@ -50,3 +50,14 @@ ADAM changes these files from time to time (`plan-issue stale` on the plan issue
 commit of its own: copy the files from the new commit, regenerate `SHA256SUMS` and `ADAM_COMMIT`, mirror them into
 `src/tests/adam_reference/`, and rerun every bitwise gate. A port is never compared against a reference that changed
 in the same commit.
+
+## The equivalence, kernel by kernel
+
+What RUTH has ported so far, and how each port is held to its frozen original (gfortran, double precision; nvfortran
+`-fast` and ifx give the same counts):
+
+| RUTH | FLUME (frozen) | Program | Values compared | Differing bitwise |
+|---|---|---|---|---|
+| `ruth_euler_conservative_to_auxiliary`, `_primitive_to_conservative`, `_flux`, `_eigenvalues`, `_eigenvectors`, `_roe_average` | the same routines of the Euler body, widths 5, 6, 9, 10 | `ruth_test_adam_euler_system` | 31,880,000 | 0 |
+| `ruth_euler_speeds_einfeldt` | `compute_einfeldt_speeds` (private: opened by a test wrapper around the unchanged body), widths 5 and 10 | `ruth_test_adam_speeds` | 12,000,000 | 0 |
+| `ruth_euler_llf`, `_hll`, `_hllc`, their `_waves` twins and `_speeds` cores | `compute_riemann_llf`, `_hll`, `_hllc`, widths 5, 6, 9, 10 | `ruth_test_adam` | 822,000,000 | 0 |
