@@ -7,8 +7,9 @@ rebuilt (--force-compile) and run with scripts/run_tests.sh, and the mutant is *
 the integration harness of step 2.4 included. A surviving mutant is a defect the suite cannot see: the report lists
 them. A mutant that does not build, or whose text is not found, counts as a survivor: it proves nothing.
 
-Mutants are grouped by the module they plant a defect in (`euler`: ruth_euler; `exact`: ruth_euler_exact; later
-groups with the solvers of phase 3); `--only` takes group names, `--names` mutant names.
+Mutants are grouped by the module they plant a defect in (`euler`: ruth_euler; `exact`: ruth_euler_exact; `speeds`:
+ruth_euler_speeds; `solvers`: ruth_euler_solvers and the EOS-free flux; `dispatch`: ruth_euler_dispatch); `--only`
+takes group names, `--names` mutant names.
 
 Usage (from the repository root, with fobis and the compilers of the mode on PATH, the dependencies fetched):
 
@@ -29,6 +30,9 @@ from pathlib import Path
 
 EULER = 'src/lib/ruth_euler.F90'
 EXACT = 'src/lib/ruth_euler_exact.F90'
+SPEEDS = 'src/lib/ruth_euler_speeds.F90'
+SOLVERS = 'src/lib/ruth_euler_solvers.F90'
+DISPATCH = 'src/lib/ruth_euler_dispatch.F90'
 
 # (group, name, file, anchor, old, new): replace the first `old` at or after `anchor`. Anchors in code, never in a
 # comment: a mutated comment is an equivalent mutant. No mutant only slows a convergence (a wrong Newton derivative, a
@@ -65,6 +69,51 @@ MUTANTS = [
     ('exact', 'flux-energy-transverse', EXACT, 'e = p / (gamma - 1._R_P)', '(un**2 + ut1**2 + ut2**2)', '(un**2)'),
     ('exact', 'flux-scalar-side', EXACT, 'f(v) = r * un * qL(v)', 'qL(v) / qL(RUTH_IQ_R)', 'qR(v) / qR(RUTH_IQ_R)'),
     ('exact', 'flux-vacuum', EXACT, 'if (side == 0_I4P) return ! vacuum', 'if (side == 0_I4P) return ! vacuum', 'if (.false.) return ! vacuum'),
+    # the wave speeds (step 3.5)
+    ('speeds', 'einfeldt-left-max', SPEEDS, 'sL = min(qaL(', 'sL = min(', 'sL = max('),
+    ('speeds', 'einfeldt-right-roe-sign', SPEEDS, 'sR = max(qaR(', 'roe(RUTH_IA_U+d-1) + roe(RUTH_IA_A))', 'roe(RUTH_IA_U+d-1) - roe(RUTH_IA_A))'),
+    ('speeds', 'einfeldt-left-side', SPEEDS, 'sL = min(qaL(', 'qaL(RUTH_IA_U+d-1) - qaL(RUTH_IA_A)', 'qaR(RUTH_IA_U+d-1) - qaR(RUTH_IA_A)'),
+    ('speeds', 'einfeldt-roe-direction', SPEEDS, 'sL = min(qaL(', 'roe(RUTH_IA_U+d-1) - roe(RUTH_IA_A))', 'roe(RUTH_IA_U) - roe(RUTH_IA_A))'),
+    ('speeds', 'davis-left', SPEEDS, 'sL = min(unL - aL, unR - aR)', 'unR - aR)', 'unR + aR)'),
+    ('speeds', 'davis-right', SPEEDS, 'sR = max(unL + aL, unR + aR)', 'unR + aR)', 'unR)'),
+    ('speeds', 'contact-pressure-sign', SPEEDS, 'sM = (pR - pL +', 'sM = (pR - pL +', 'sM = (pL - pR +'),
+    ('speeds', 'contact-denominator', SPEEDS, 'sM = (pR - pL +', '(rL * (sL - unL) - rR * (sR - unR))', '(rL * (sL - unL) + rR * (sR - unR))'),
+    ('speeds', 'contact-momentum-speed', SPEEDS, 'sM = (pR - pL +', 'rL * unL * (sL - unL)', 'rL * unL * (sR - unL)'),
+    # LLF, HLL, HLLC (step 3.5)
+    ('solvers', 'llf-dissipation-factor', SOLVERS, 'pure subroutine ruth_euler_llf_speeds(', '0.5_R_P * s * (qR(v) - qL(v))', 's * (qR(v) - qL(v))'),
+    ('solvers', 'llf-average', SOLVERS, 'pure subroutine ruth_euler_llf_speeds(', '(fL(v) + fR(v))', '(fL(v) + fL(v))'),
+    ('solvers', 'llf-speed-one-side', SOLVERS, 'pure subroutine ruth_euler_llf_waves(', ', abs(qaR(RUTH_IA_U+d-1)) + qaR(RUTH_IA_A))', ', 0._R_P)'),
+    ('solvers', 'llf-speed-no-abs', SOLVERS, 'pure subroutine ruth_euler_llf_waves(', 's = max(abs(qaL(RUTH_IA_U+d-1))', 's = max((qaL(RUTH_IA_U+d-1))'),
+    ('solvers', 'llf-left-pressure', SOLVERS, 'pure subroutine ruth_euler_llf_speeds(', 'q=qL, p=pL, f=fL(1:nv)', 'q=qL, p=pR, f=fL(1:nv)'),
+    ('solvers', 'hll-left-branch', SOLVERS, 'pure subroutine ruth_euler_hll_speeds(', 'if (sL >= 0._R_P) then', 'if (sL >= 1._R_P) then'),
+    ('solvers', 'hll-right-branch', SOLVERS, 'pure subroutine ruth_euler_hll_speeds(', 'elseif (sR <= 0._R_P) then', 'elseif (sR <= -1._R_P) then'),
+    ('solvers', 'hll-jump-sign', SOLVERS, 'pure subroutine ruth_euler_hll_speeds(', '+ sL * sR * (qR(v) - qL(v))', '- sL * sR * (qR(v) - qL(v))'),
+    ('solvers', 'hll-fluxes-swapped', SOLVERS, 'pure subroutine ruth_euler_hll_speeds(', 'sR * fL(v) - sL * fR(v)', 'sR * fR(v) - sL * fL(v)'),
+    ('solvers', 'hll-right-pressure', SOLVERS, 'pure subroutine ruth_euler_hll_speeds(', 'q=qR, p=pR, f=fR(1:nv)', 'q=qR, p=pL, f=fR(1:nv)'),
+    ('solvers', 'hll-speeds-sides', SOLVERS, 'pure subroutine ruth_euler_hll_waves(', 'qaL=qaL(1:nv+3), qaR=qaR(1:nv+3)', 'qaL=qaR(1:nv+3), qaR=qaL(1:nv+3)'),
+    ('solvers', 'hllc-contact-branch', SOLVERS, 'pure subroutine ruth_euler_hllc_speeds(', 'elseif (sM >= 0._R_P) then', 'elseif (sM >= 0.1_R_P) then'),
+    ('solvers', 'hllc-right-branch', SOLVERS, 'pure subroutine ruth_euler_hllc_speeds(', 'elseif (sR > 0._R_P) then', 'elseif (sR > 0.1_R_P) then'),
+    ('solvers', 'hllc-left-star-speed', SOLVERS, 'pure subroutine ruth_euler_hllc_speeds(', 's=sL, sM=sM, q=qL', 's=sR, sM=sM, q=qL'),
+    ('solvers', 'hllc-right-star-pressure', SOLVERS, 'pure subroutine ruth_euler_hllc_speeds(', 'q=qR, p=pR, fK=fR(1:nv)', 'q=qR, p=pL, fK=fR(1:nv)'),
+    ('solvers', 'hllc-contact-pressures', SOLVERS, 'call ruth_euler_speed_contact(', 'pL=pL', 'pL=pR'),
+    ('solvers', 'hllc-entry-pressure', SOLVERS, 'pure subroutine ruth_euler_hllc_waves(', 'pL=qaL(RUTH_IA_P)', 'pL=qaR(RUTH_IA_P)'),
+    ('solvers', 'star-density', SOLVERS, 'pure subroutine star_flux(', '/ (s - sM)', '/ (s + sM)'),
+    ('solvers', 'star-normal-momentum', SOLVERS, 'pure subroutine star_flux(', 'qs(RUTH_IQ_RU+d-1) = c * sM', 'qs(RUTH_IQ_RU+d-1) = c * un'),
+    ('solvers', 'star-energy-sign', SOLVERS, 'pure subroutine star_flux(', '(sM + p / (q(RUTH_IQ_R) * (s - un)))', '(sM - p / (q(RUTH_IQ_R) * (s - un)))'),
+    ('solvers', 'star-tangential', SOLVERS, 'pure subroutine star_flux(', 'qs(RUTH_IQ_RV) = c * (q(RUTH_IQ_RV)', 'qs(RUTH_IQ_RV) = c * (q(RUTH_IQ_RW)'),
+    ('solvers', 'star-scalar', SOLVERS, 'pure subroutine star_flux(', 'qs(v) = c * q(v) / q(RUTH_IQ_R)', 'qs(v) = q(v)'),
+    ('solvers', 'star-flux-sign', SOLVERS, 'pure subroutine star_flux(', 'qs(v) = c * q(v) / q(RUTH_IQ_R)', 'qs(v) = 2._R_P * q(v) - c * q(v) / q(RUTH_IQ_R)'),
+    ('solvers', 'llf-entry-gamma', SOLVERS, 'pure subroutine ruth_euler_llf_waves(', 'gamma=gamma, R=1._R_P, q=qL', 'gamma=1.3_R_P, R=1._R_P, q=qL'),
+    ('solvers', 'flux-p-pressure', EULER, 'pure subroutine ruth_euler_flux_p(', 'f(RUTH_IQ_RU+d-1) + p', 'f(RUTH_IQ_RU+d-1) + 2._R_P * p'),
+    ('solvers', 'flux-p-energy', EULER, 'pure subroutine ruth_euler_flux_p(', '(q(RUTH_IQ_RE) + p) * un', 'q(RUTH_IQ_RE) * un'),
+    ('solvers', 'flux-p-direction', EULER, 'pure subroutine ruth_euler_flux_p(', 'un = q(RUTH_IQ_RU+d-1) / q(RUTH_IQ_R)', 'un = q(RUTH_IQ_RU) / q(RUTH_IQ_R)'),
+    # the dispatcher (step 3.5)
+    ('dispatch', 'dispatch-llf-is-hll', DISPATCH, 'case(RUTH_EULER_SOLVER_LLF)', 'call ruth_euler_llf(', 'call ruth_euler_hll('),
+    ('dispatch', 'dispatch-hllc-is-hll', DISPATCH, 'case(RUTH_EULER_SOLVER_HLLC)', 'call ruth_euler_hllc(', 'call ruth_euler_hll('),
+    ('dispatch', 'dispatch-hll-direction', DISPATCH, 'case(RUTH_EULER_SOLVER_HLL)', 'd=d,', 'd=1_I4P,'),
+    ('dispatch', 'dispatch-unknown-zero', DISPATCH, 'case default', 'f = RUTH_NAN', 'f = 0._R_P'),
+    ('dispatch', 'dispatch-hllc-gamma', DISPATCH, 'case(RUTH_EULER_SOLVER_HLLC)', 'gamma=gamma', 'gamma=1.3_R_P'),
+    ('dispatch', 'dispatch-llf-states', DISPATCH, 'case(RUTH_EULER_SOLVER_LLF)', 'qL=qL, qR=qR', 'qL=qR, qR=qL'),
 ]
 DEPENDENCIES = ('PENF', 'FUNDAL', 'SELAH', 'GIDEON', 'SETH')
 

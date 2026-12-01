@@ -6,6 +6,8 @@ program ruth_test_speeds
 !<   Einfeldt's within ULPS_EQUAL_STATES units of the roundoff of the Roe-average sound speed, `eps (gamma - 1)
 !<   (H + |u|^2/2) / a` (it comes from `H - |u|^2/2`, which cancels when `|u| >> a`; Einfeldt's min and max take the
 !<   larger of it and `a`), and Batten's contact speed is `u_n` within the same.
+!< * Davis's speeds of two different states, 10,000 random pairs: `S_L` is exactly the smaller of the two `u_n - a`,
+!<   `S_R` exactly the larger of the two `u_n + a` (`davis-left`, a mutant of step 3.5, survived the equal states alone);
 !< * Roe's property: on 1,000 isolated shocks of each family built from the Rankine-Hugoniot relations (pre-shock
 !<   states random, Mach numbers in [1.01, 10], tangential velocities and advected components the same on both sides),
 !<   the Roe-average eigenvalue of the shock's family, `u~_n -+ a~`, is the shock speed to TOL_ROE_SHOCK of
@@ -25,6 +27,7 @@ integer(I4P)            :: failures, checks !< Checks failed, checks made.
 failures = 0_I4P
 checks = 0_I4P
 call equal_states
+call davis_pairs
 call roe_property
 call toro_bounds
 if (failures > 0_I4P) then
@@ -91,6 +94,29 @@ contains
    call check(einfeldt_close, 'equal states: Einfeldt speeds u_n -+ a to a few units of roundoff')
    call check(contact_close, 'equal states: Batten contact speed u_n to a few units of roundoff')
    endsubroutine equal_states
+
+   subroutine davis_pairs
+   !< Davis's speeds of two different states are the extreme acoustic speeds of the two, exactly.
+   real(R_P)    :: x(15), qL(5), qR(5), qaL(8), qaR(8), sL, sR !< Deviates, states, speeds.
+   integer(I4P) :: n, d                                        !< Counters.
+   logical      :: exact                                       !< Every pair exact.
+
+   exact = .true.
+   do n=1, 10000
+      call random_number(x)
+      call state(x(1:5), 5_I4P, qL)
+      call random_number(x)
+      call state(x(1:5), 5_I4P, qR)
+      call ruth_euler_conservative_to_auxiliary(5_I4P, GAMMA, 1._R_P, qL, qaL)
+      call ruth_euler_conservative_to_auxiliary(5_I4P, GAMMA, 1._R_P, qR, qaR)
+      do d=1, 3
+         call ruth_euler_speeds_davis(qaL(1+d), qaL(8), qaR(1+d), qaR(8), sL, sR)
+         exact = exact .and. .not.(abs(sL - min(qaL(1+d) - qaL(8), qaR(1+d) - qaR(8))) > 0._R_P) &
+                       .and. .not.(abs(sR - max(qaL(1+d) + qaL(8), qaR(1+d) + qaR(8))) > 0._R_P)
+      enddo
+   enddo
+   call check(exact, 'Davis speeds of different states: the extreme acoustic speeds, exactly')
+   endsubroutine davis_pairs
 
    subroutine roe_property
    !< Roe's property on isolated shocks of both families.

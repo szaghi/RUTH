@@ -26,6 +26,11 @@ program ruth_test_euler_fluxes
 !<    before the kernels were written (BUDGET_TORO_*, src/tests/ruth_test_parameters.F90). The budgets were frozen
 !<    relative to the exact flux alone, which is 0.0019 at the face of test 2 (two rarefactions, near vacuum): there
 !<    every solver measured 580 times it. The normalisation was changed after that measurement; the budgets were not.
+!< 6. HLLC carries the advected components' specific values across the contact: the flux of `rho phi` is `phi_K` times
+!<    the mass flux, `K` the side upwind of the contact speed `S_M`, in each of the four regions, to TOL_EXACT_FLUX of the
+!<    flux and state sizes, 10,000 random pairs, nv = 10, three directions. Checks 1 to 5 hold the advected components
+!<    only where the star state equals the data state (equal states, an isolated contact); step 3.5's mutation run found
+!<    two defects of the star flux's advected components that only the bitwise FLUME test and the golden file caught.
 use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
 use penf,                 only : I4P, I8P
 use ruth,                 only : R_P, ruth_euler_conservative_to_auxiliary, ruth_euler_exact_flux, ruth_euler_flux,  &
@@ -47,6 +52,7 @@ call contact
 call positivity
 call mirror
 call toro
+call advection
 if (failures > 0_I4P) then
    print '(A,I0,A,I0,A)', 'ruth_test_euler_fluxes: ', failures, ' of ', checks, ' checks failed'
    error stop 1
@@ -269,4 +275,28 @@ contains
       call check(worst(k) <= budget(k), '5. against the exact flux within the frozen budget, '//trim(NAMES(k)))
    enddo
    endsubroutine toro
+
+   subroutine advection
+   !< 6: HLLC's flux of an advected component is the upwind specific value times the mass flux.
+   real(R_P)    :: x(15), qL(10), qR(10), f(10), sL, sR, sM, phi(5), worst !< Deviates, states, flux, speeds, error.
+   integer(I4P) :: n, d                                                   !< Counters.
+
+   worst = 0._R_P
+   do n=1, 10000
+      call random_number(x) ; call state(x, 10_I4P, qL, 0.1_R_P, 10._R_P)
+      call random_number(x) ; call state(x, 10_I4P, qR, 0.1_R_P, 10._R_P)
+      do d=1, 3
+         call ruth_euler_hllc_waves(10_I4P, GAMMA, d, qL, qR, f, sL, sR, sM)
+         if (sM >= 0._R_P) then
+            phi = qL(6:10) / qL(1)
+         else
+            phi = qR(6:10) / qR(1)
+         endif
+         worst = max(worst, maxval(abs(f(6:10) - phi * f(1))) / (maxval(abs(f)) + max(maxval(abs(qL)), maxval(abs(qR)))))
+         if (any(ieee_is_nan(f))) worst = huge(1._R_P)
+      enddo
+   enddo
+   print '(A,ES10.2)', '# hllc advected components, upwind specific value: ', worst
+   call check(worst <= TOL_EXACT_FLUX, '6. hllc carries the advected components upwind of the contact')
+   endsubroutine advection
 endprogram ruth_test_euler_fluxes

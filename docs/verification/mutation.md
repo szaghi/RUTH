@@ -33,3 +33,24 @@ NaN, and the mutant's flux is NaN in only some components; the checks now use `a
 Which tests kill what, in the first run:
 `ruth_test_adam_euler_system` (the bitwise comparison with FLUME) kills every mutant of the system layer, often with
 `ruth_test_euler_system` and the harness; the exact solver's are killed by `ruth_test_exact`, many also by the harness.
+
+## Step 3.5: the speeds, the approximate solvers and the dispatcher
+
+42 mutants (9 in `ruth_euler_speeds`, 27 in `ruth_euler_solvers` and `ruth_euler_flux_p`, 6 in the dispatcher),
+gfortran 16.2, 2026-11-30 and 2026-12-01; the record is `notes/mutation-run-2026-12-01.txt`. Every mutant is killed
+(**42 of 42**), after two checks were added:
+
+| Mutant | The defect | Why it survived, or what killed it | The check added |
+|---|---|---|---|
+| `davis-left`, `davis-right` | Davis's left speed becomes $\min(u_L - a_L, u_R + a_R)$; the right one drops $a_R$, $\max(u_L + a_L, u_R)$ | survived: Davis's speeds were checked only on equal states, where each mutant gives the right value | `ruth_test_speeds`: Davis's speeds on 10,000 random pairs, **exactly** $\min(u_L - a_L, u_R - a_R)$ and $\max(u_L + a_L, u_R + a_R)$ |
+| `star-scalar`, `star-flux-sign` | HLLC's star flux of an advected component drops its star term, or reverses its sign | killed only by `ruth_test_adam` (bitwise FLUME) and `ruth_test_golden`: neither is a property, the first goes when step 6.4 changes the arithmetic, the second is regenerated with it. Checks 1 to 5 see the advected components only where the star state equals the data state | `ruth_test_euler_fluxes` (6): HLLC's flux of $\rho\phi$ is $\phi_K$ times the mass flux, $K$ upwind of the contact, on 10,000 random pairs and three directions: 1.5e-16 (R4P 7.9e-8; gate 1e-12, R4P 5e-4) |
+
+The rest are killed by the bitwise comparison with FLUME together with the properties: consistency, the Toro
+budgets and positivity (`ruth_test_euler_fluxes`), the speeds' bounds and Roe's property (`ruth_test_speeds`), and in
+most cases the harness. The dispatcher's mutants (a solver swapped for another; the direction, the states or γ passed
+wrongly; an unknown id returning zero instead of NaN) are killed by `ruth_test_dispatch`, which compares every id bitwise with the
+static call.
+
+The run first planted the six star-flux mutants in a form of the star flux without the star-state array, an experiment
+of step 3.6 that was not adopted ([performance](../reference/performance)); they were rewritten for the array form the
+code keeps and rerun: **6 of 6** killed, check 6 among the killers of the two on the advected components.
