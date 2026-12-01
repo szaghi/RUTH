@@ -33,6 +33,25 @@ What ADAM holds today, and what is wrong with it, is in the
 [audit of its Riemann code](https://github.com/szaghi/RUTH/blob/main/notes/adam-riemann-audit.md); the papers it cites
 are listed in [Sources](./sources).
 
+## What RUTH is not
+
+RUTH is deliberately scoped to the face, and to one source per operator in the family:
+
+- **No reconstruction.** It takes the two states at a face; finding them from the cells around it is
+  [SETH](https://github.com/szaghi/SETH)'s, and RUTH's integration harness takes SETH's WENO5 and
+  [GIDEON](https://github.com/szaghi/GIDEON)'s face derivatives rather than writing its own.
+- **No time integration.** The harness steps with [SELAH](https://github.com/szaghi/SELAH)'s SSP-RK3.
+- **No characteristic projection.** RUTH gives the eigenvalues and the left and right eigenvectors of the face
+  (decision D1 of the [plan](https://github.com/szaghi/RUTH/issues/1)); projecting a stencil onto them is the caller's.
+- **No grid, no loop over the faces.** One kernel, one face: the caller sweeps.
+- **Not a solver.** The 1-D and 2-D Euler codes of the [verification](../verification/euler1d) are harnesses that
+  exercise the fluxes in a scheme, not a product.
+
+`scripts/check_separation.py`, the same file in RUTH, SETH, SELAH and GIDEON, holds the line: it finds a Runge-Kutta
+step or a stencil written in RUTH's tests, and a Riemann solver written in the siblings', and the CI of each runs it
+(`scripts/ci/matrix.sh`). A finding that is not a second copy of an operator (the conservative difference of the face
+fluxes, the characteristic projection) is waived by name, with the reason, in the script.
+
 ## Status
 
 Phase 1 of the [plan](https://github.com/szaghi/RUTH/issues/1) is done: ADAM's Riemann code is audited, FLUME's
