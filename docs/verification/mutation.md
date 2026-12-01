@@ -61,3 +61,12 @@ The mutants follow the code: the three of `ruth_euler_flux_p` went with it, two 
 normal velocity read from the wrong component of `qa`), five were rewritten for the auxiliary state. 26 mutants in the
 solvers, gfortran 16.2, 2026-12-01: **26 of 26** killed (`notes/mutation-run-2026-12-01-aplus.txt`); with the speeds
 and the dispatcher, 41 mutants in the groups of step 3.5.
+
+## Step 3.8: per-width instances from one body
+
+The solver chain moved into bodies compiled once per width and once with `nv` a dummy
+(`src/lib/ruth_euler_{system,speeds,solvers}.INC`), so a mutant planted there reaches every build at once. The
+mutants were re-anchored (the solver arithmetic to the private cores that take the physical fluxes), six were added
+(the flux side and the speeds of the entry points' own call sequences), and `ruth_test_dispatch` now covers every
+instance width and one other (5, 6, 7, 9, 10). 55 mutants in speeds, solvers, dispatcher and the system routines the
+solvers call, gfortran 16.2, 2026-12-01: **55 of 55** killed (`notes/mutation-run-2026-12-01-perwidth.txt`).

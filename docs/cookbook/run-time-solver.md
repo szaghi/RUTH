@@ -45,3 +45,12 @@ and step 4.2 inside FLUME's fused face kernel, where register pressure is real. 
 - a loop that does little besides the flux (a benchmark, a first-order scheme): either; the dispatcher is simpler;
 - a fused kernel that holds a reconstruction, a characteristic projection and the flux at once: hoist the choice out
   (static binding), unless the measurement of step 4.2 says the dispatcher is free there.
+
+## The width
+
+The same choice exists for the width. `ruth_euler_hllc(nv, ...)` selects, by `nv`, the instance of that width
+(`ruth_euler_hllc_nv5`, `_nv6`, `_nv9`, `_nv10`: FLUME's widths, each with constant loops and locals) or, for any other
+width, the body with `nv` a dummy. A caller whose width is a compile-time constant, as FLUME's is, may call the
+instance by name; the selection costs nothing measurable when `nv` is a constant at the call site (step 3.8: the entry
+point over the instance at most 1.000 on an A30). The dispatcher selects the width first, then the solver: with the
+solver chosen first and the width inside, it cost 4.8 % over static binding at nv = 5 on an A30.

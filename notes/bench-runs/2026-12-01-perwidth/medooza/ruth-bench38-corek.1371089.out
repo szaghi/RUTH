@@ -1,0 +1,5 @@
+job 1371089 on gnode25.e4-cluster.lan, cpus 0
+built bench-nvf, nv6 padded
+corek 1 exit 0 10:07:40
+corek 2 exit 0 10:16:14
+corek 3 exit 0 10:24:48

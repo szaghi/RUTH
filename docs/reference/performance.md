@@ -193,3 +193,61 @@ whole-program runs each (`notes/bench-runs/2026-12-01-aplus/`):
 the A30's HLLC still fails at the wide states. The recomputed divisions were not the cost; the hypothesis of step 3.6
 is refuted. What remains is the run-time width itself: loops that cannot be unrolled, locals that a compiler cannot keep
 in registers. By the amended plan the failure sends the work to step 3.8, the per-width instances.
+
+## Per-width instances (plan step 3.8)
+
+Decision D3's fallback C: the solver chain is one body per routine group (`src/lib/ruth_euler_{system,speeds,solvers}.INC`)
+compiled once per width FLUME uses (`ruth_euler_solvers_nv5`, `_nv6`, `_nv9`, `_nv10`: constant loops and locals, the
+system routines as private copies so the whole face inlines as FLUME's instances do) and once with `nv` a dummy
+(`ruth_euler_solvers_any`). `ruth_euler_hllc(nv, ...)` selects the instance by `nv`; the instances can be called by
+name. Every build of the body is FLUME's arithmetic, bitwise (`ruth_test_adam`: 1,092,000,000 values, instances and
+run-time body, gfortran and nvfortran `-fast`). The bench gains `inst_llf`, `inst_hll`, `inst_hllc`, the instances
+called by name. The runs are in `notes/bench-runs/2026-12-01-perwidth/`.
+
+**Three findings on the way**, each measured on an A30 (five runs per job):
+
+1. The instances alone took HLLC at nv = 9, 10 from 1.17 to 1.07 of FLUME (jobs 1371078 and 1371079, reproduced).
+2. The rest was the order of evaluation. RUTH's entry points computed Einfeldt's speeds before the physical fluxes
+   (the core took the speeds as inputs); FLUME computes the fluxes first. FLUME's own HLLC, reordered in a scratch copy
+   to compute the speeds first, slowed by 6.1 to 6.4 % at nv = 9, 10 and matched RUTH's (job 1371080). The entry points
+   now compute the fluxes first and call private cores that take them (`RK_<SOLVER>_CORE`); the public `_speeds`
+   cores compute the fluxes and call the same private core. The order does not change a bit.
+3. The dispatcher selected the solver, then the entry point selected the width: 4.8 % over static binding at nv = 5.
+   Selecting the width first, then the solver, and calling the instances, it costs nothing measurable.
+
+With the three and the change of the next paragraph, on the A30 (job 1371088, five runs; the spread of 6.2 % is a drift
+of the whole run, the first run 3 to 5 % faster on every kernel, which the ratios of kernels of the same run cancel):
+
+| ratio | nv = 5 | 6 | 9 | 10 |
+|---|---|---|---|---|
+| `inst_llf / llf` | 1.012 | 1.000 | 1.000 | 1.000 |
+| `inst_hll / hll` | 1.011 | 1.000 | 1.011 | 1.000 |
+| `inst_hllc / hllc` | 1.000 | 1.000 | 1.000 | 1.011 |
+| `ruth_llf / llf`, `ruth_hll / hll`, `ruth_hllc / hllc` (the entry points) | at most 1.012 | 1.001 | 1.003 | 1.000 |
+| `ruth_hllc / inst_hllc` (the selection by `nv`) | 1.000 | 1.000 | 0.998 | 0.989 |
+| `ruth_dispatch / ruth_hllc` | 1.010 | 1.012 | 0.991 | 1.000 |
+
+On a CPU core one more difference showed: nvfortran (`-O4 -fast`) inlines to a fixed depth, and an entry point that
+called its `_waves` twin put the Roe average one level too deep to be inlined (`-Minfo=inline`; `-Minline` changed
+nothing, job 1371086). The plain entry points now write out the twin's call sequence.
+
+On one core of a Xeon Gold 6338 (job 1371087, three runs; spread 3.3 % gfortran, 1.6 % nvfortran):
+
+| ratio | compiler | nv = 5 | 6 | 9 | 10 |
+|---|---|---|---|---|---|
+| `inst_llf / llf` | gfortran 16.2 | 1.000 | 1.000 | 1.000 | 1.000 |
+| `inst_hll / hll` | gfortran | 0.999 | 0.998 | 1.000 | 1.013 |
+| `inst_hllc / hllc` | gfortran | 0.998 | 0.999 | 1.000 | 1.019 |
+| entry points over FLUME, and `ruth_dispatch / ruth_hllc` | gfortran | at most 1.028 | | | |
+| `inst_llf / llf` | nvfortran 26.9 | 1.017 | **1.281** | 0.998 | 1.000 |
+| `inst_hll / hll` | nvfortran | 0.999 | 1.006 | 0.981 | 1.007 |
+| `inst_hllc / hllc` | nvfortran | 1.001 | 1.000 | 0.999 | 1.010 |
+| `ruth_dispatch / ruth_hllc` | nvfortran | 0.999 | 1.008 | 1.009 | 1.014 |
+
+**The one cell that fails**, LLF at nv = 6 under nvfortran on a CPU: RUTH's instance takes 31.7 ns per face, more than
+at nv = 9 (29.5 ns), where FLUME's takes 24.8 ns; gfortran's build of the same body is normal. nvfortran's reports
+(`-Minfo=loop,vect,inline`) show the same decisions for the two kernels: every routine inlined, the loops fully
+unrolled, the same SIMD loop. Padding the instance's local arrays from 6 to 8 doubles, which changes no bit, took it
+to 26.3 ns, 1.06 (job 1371089), and in that build HLL at nv = 6 moved by 14 % between runs: at six doubles, 48 bytes,
+the arrays straddle cache lines unevenly and the time follows the stack and heap layout, not the source. The padding
+is not adopted (one width, and it does not reach 1.03); the cell is the owner's decision.

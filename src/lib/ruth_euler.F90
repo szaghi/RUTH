@@ -35,30 +35,8 @@ public :: ruth_euler_primitive_to_conservative
 public :: ruth_euler_roe_average
 
 contains
-   pure subroutine ruth_euler_conservative_to_auxiliary(nv, gamma, R, q, qa)
-   !< The auxiliary variables of a state from its conservative variables.
-   integer(I4P), intent(in)  :: nv          !< Conservative variables.
-   real(R_P),    intent(in)  :: gamma       !< Specific heats ratio.
-   real(R_P),    intent(in)  :: R           !< Gas constant (the temperature only).
-   real(R_P),    intent(in)  :: q(nv)       !< Conservative variables.
-   real(R_P),    intent(out) :: qa(nv+3)    !< Auxiliary variables.
-   integer(I4P)              :: v           !< Counter.
-   !$acc routine seq
-   !$omp declare target
-
-   qa(RUTH_IA_R) = q(RUTH_IQ_R)
-   qa(RUTH_IA_U) = q(RUTH_IQ_RU) / q(RUTH_IQ_R)
-   qa(RUTH_IA_V) = q(RUTH_IQ_RV) / q(RUTH_IQ_R)
-   qa(RUTH_IA_W) = q(RUTH_IQ_RW) / q(RUTH_IQ_R)
-   qa(RUTH_IA_P) = (gamma - 1._R_P) * (q(RUTH_IQ_RE) - 0.5_R_P * q(RUTH_IQ_R) * &
-                   (qa(RUTH_IA_U)**2 + qa(RUTH_IA_V)**2 + qa(RUTH_IA_W)**2))
-   qa(RUTH_IA_T) = qa(RUTH_IA_P) / (q(RUTH_IQ_R) * R)
-   qa(RUTH_IA_H) = (q(RUTH_IQ_RE) + qa(RUTH_IA_P)) / q(RUTH_IQ_R)
-   qa(RUTH_IA_A) = sqrt(gamma * qa(RUTH_IA_P) / q(RUTH_IQ_R))
-   do v=RUTH_NV_EULER+1, nv ! advected components, specific
-      qa(RUTH_IA_S+v-RUTH_NV_EULER-1) = q(v) / q(RUTH_IQ_R)
-   enddo
-   endsubroutine ruth_euler_conservative_to_auxiliary
+#include "ruth_euler_any.INC"
+#include "ruth_euler_system.INC"
 
    pure subroutine ruth_euler_eigenvalues(nv, d, qa, lambda)
    !< The eigenvalues of the flux Jacobian in direction `d`: `(u_n - a, u_n, u_n, u_n, u_n + a, u_n, ...)`.
@@ -155,30 +133,6 @@ contains
    enddo
    endsubroutine ruth_euler_eigenvectors
 
-   pure subroutine ruth_euler_flux(nv, d, q, qa, f)
-   !< The physical flux in direction `d`: `rho u_d (1, u, v, w, H, s) + p (0, e_d, 0, 0)`.
-   integer(I4P), intent(in)  :: nv        !< Conservative variables.
-   integer(I4P), intent(in)  :: d         !< Direction, 1=x, 2=y, 3=z.
-   real(R_P),    intent(in)  :: q(nv)     !< Conservative variables.
-   real(R_P),    intent(in)  :: qa(nv+3)  !< Auxiliary variables.
-   real(R_P),    intent(out) :: f(nv)     !< Physical flux.
-   real(R_P)                 :: un        !< Normal velocity.
-   integer(I4P)              :: v         !< Counter.
-   !$acc routine seq
-   !$omp declare target
-
-   un = qa(RUTH_IA_U+d-1)
-   f(RUTH_IQ_R)  = q(RUTH_IQ_R)  * un
-   f(RUTH_IQ_RU) = q(RUTH_IQ_RU) * un
-   f(RUTH_IQ_RV) = q(RUTH_IQ_RV) * un
-   f(RUTH_IQ_RW) = q(RUTH_IQ_RW) * un
-   f(RUTH_IQ_RU+d-1) = f(RUTH_IQ_RU+d-1) + qa(RUTH_IA_P)
-   f(RUTH_IQ_RE) = (q(RUTH_IQ_RE) + qa(RUTH_IA_P)) * un
-   do v=RUTH_NV_EULER+1, nv ! advected components
-      f(v) = q(v) * un
-   enddo
-   endsubroutine ruth_euler_flux
-
    pure subroutine ruth_euler_primitive_to_conservative(nv, gamma, r, u, v, w, p, q)
    !< The Euler components of the conservative variables from the primitive ones; the advected components `q(6:nv)`
    !< are the caller's (they have no primitive argument here) and are left as they are.
@@ -197,39 +151,4 @@ contains
    q(RUTH_IQ_RW) = r * w
    q(RUTH_IQ_RE) = p / (gamma - 1._R_P) + 0.5_R_P * r * (u**2 + v**2 + w**2)
    endsubroutine ruth_euler_primitive_to_conservative
-
-   pure subroutine ruth_euler_roe_average(nv, gamma, qaL, qaR, roe)
-   !< The Roe average of two states: `sqrt(rho)`-weighted velocity, total enthalpy and specific advected components.
-   !<
-   !< The average holds the density `sqrt(rho_L rho_R)`, the velocity, the total enthalpy, the speed of sound
-   !< `sqrt((gamma-1)(H - |u|^2/2))` and the matching pressure `rho a^2 / gamma`; the temperature is not defined for the
-   !< average and is set to zero.
-   integer(I4P), intent(in)  :: nv        !< Conservative variables.
-   real(R_P),    intent(in)  :: gamma     !< Specific heats ratio.
-   real(R_P),    intent(in)  :: qaL(nv+3) !< Left auxiliary variables.
-   real(R_P),    intent(in)  :: qaR(nv+3) !< Right auxiliary variables.
-   real(R_P),    intent(out) :: roe(nv+3) !< Roe average.
-   real(R_P)                 :: wL, wR    !< Square roots of the densities.
-   real(R_P)                 :: cL, cR    !< Normalised weights.
-   integer(I4P)              :: v         !< Counter.
-   !$acc routine seq
-   !$omp declare target
-
-   wL = sqrt(qaL(RUTH_IA_R))
-   wR = sqrt(qaR(RUTH_IA_R))
-   cL = wL / (wL + wR)
-   cR = wR / (wL + wR)
-   roe(RUTH_IA_R) = wL * wR
-   roe(RUTH_IA_U) = cL * qaL(RUTH_IA_U) + cR * qaR(RUTH_IA_U)
-   roe(RUTH_IA_V) = cL * qaL(RUTH_IA_V) + cR * qaR(RUTH_IA_V)
-   roe(RUTH_IA_W) = cL * qaL(RUTH_IA_W) + cR * qaR(RUTH_IA_W)
-   roe(RUTH_IA_H) = cL * qaL(RUTH_IA_H) + cR * qaR(RUTH_IA_H)
-   roe(RUTH_IA_A) = sqrt((gamma - 1._R_P) * (roe(RUTH_IA_H) - 0.5_R_P * &
-                    (roe(RUTH_IA_U)**2 + roe(RUTH_IA_V)**2 + roe(RUTH_IA_W)**2)))
-   roe(RUTH_IA_P) = roe(RUTH_IA_R) * roe(RUTH_IA_A)**2 / gamma
-   roe(RUTH_IA_T) = 0._R_P
-   do v=RUTH_NA_EULER+1, nv+3 ! advected components, sqrt(rho)-weighted like the velocity
-      roe(v) = cL * qaL(v) + cR * qaR(v)
-   enddo
-   endsubroutine ruth_euler_roe_average
 endmodule ruth_euler

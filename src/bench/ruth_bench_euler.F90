@@ -2,9 +2,11 @@
 program ruth_bench_euler
 !< RUTH benchmark: the cost per face of the Euler Riemann kernels, ADAM's frozen ones first (plan step 1.3).
 !<
-!< Seven kernels per width: FLUME's frozen `llf`, `hll`, `hllc`; RUTH's `ruth_llf`, `ruth_hll`, `ruth_hllc` (step 3.2,
-!< any `nv`: against FLUME's fixed-width instance their ratio prices decision D3) and `ruth_dispatch`, the dispatcher
-!< `ruth_euler_riemann` with the HLLC id read at run time (against `ruth_hllc` it prices D4; plan step 3.6).
+!< Ten kernels per width: FLUME's frozen `llf`, `hll`, `hllc`; RUTH's `ruth_llf`, `ruth_hll`, `ruth_hllc` (the entry
+!< points with `nv`, which select the instance of the width: step 3.8), `ruth_dispatch`, the dispatcher
+!< `ruth_euler_riemann` with the HLLC id read at run time (against `ruth_hllc` it prices D4; plan step 3.6), and
+!< `inst_llf`, `inst_hll`, `inst_hllc`, the instances of the width called by name (against FLUME's they price decision
+!< D3's fallback C; the entry points against them price the selection by `nv`).
 !<
 !< Each kernel sweeps N faces of random admissible state pairs in the three directions, in one loop per kernel (no
 !< dispatch inside the loop): `!$acc parallel loop` in the OpenACC modes, a plain loop on one core otherwise. A pass is
@@ -30,14 +32,19 @@ use adam_flume_euler_de_ps_library, only : e10_llf=>compute_riemann_llf, e10_hll
 use adam_flume_parameters,          only : NV_EULER, NV_EULER_DE, NV_EULER_DE_PS, NV_EULER_PS
 use penf,                           only : I4P, I8P, R8P
 use ruth,                           only : RUTH_EULER_SOLVER_HLLC, ruth_euler_hll, ruth_euler_hllc, ruth_euler_llf,  &
-                                           ruth_euler_riemann
+                                           ruth_euler_riemann, ruth_euler_hll_nv5, ruth_euler_hll_nv6,           &
+                                           ruth_euler_hll_nv9, ruth_euler_hll_nv10, ruth_euler_hllc_nv5,          &
+                                           ruth_euler_hllc_nv6, ruth_euler_hllc_nv9, ruth_euler_hllc_nv10,        &
+                                           ruth_euler_llf_nv5, ruth_euler_llf_nv6, ruth_euler_llf_nv9,            &
+                                           ruth_euler_llf_nv10
 implicit none
 
 real(R8P),    parameter :: GAMMA = 1.4_R8P                     !< Specific heats ratio.
 integer(I4P), parameter :: PASSES_MAX = 1000_I4P               !< Cap on the passes.
-integer(I4P), parameter :: NK = 7_I4P                          !< Kernels per width.
+integer(I4P), parameter :: NK = 10_I4P                         !< Kernels per width.
 character(13), parameter :: KERNEL_NAMES(NK) = ['llf          ', 'hll          ', 'hllc         ', 'ruth_llf     ', &
-                                                'ruth_hll     ', 'ruth_hllc    ', 'ruth_dispatch'] !< In the order measured.
+                                                'ruth_hll     ', 'ruth_hllc    ', 'ruth_dispatch', 'inst_llf     ', &
+                                                'inst_hll     ', 'inst_hllc    '] !< In the order measured.
 integer(I4P)            :: solver_id                           !< The dispatcher's id, read at run time (not foldable).
 integer(I8P)            :: faces                               !< Faces of one sweep.
 integer(I4P)            :: passes                              !< Timed passes per kernel.
@@ -210,6 +217,21 @@ contains
                do i=1, faces
                   call ruth_euler_riemann(id=solver_id, nv=NV, gamma=GAMMA, d=d, qL=qL(:,i), qR=qR(:,i), f=f(:,i))
                enddo
+            case(8)
+               !$acc parallel loop gang vector present(qL, qR, f)
+               do i=1, faces
+                  call ruth_euler_llf_nv5(gamma=GAMMA, d=d, qL=qL(:,i), qR=qR(:,i), f=f(:,i))
+               enddo
+            case(9)
+               !$acc parallel loop gang vector present(qL, qR, f)
+               do i=1, faces
+                  call ruth_euler_hll_nv5(gamma=GAMMA, d=d, qL=qL(:,i), qR=qR(:,i), f=f(:,i))
+               enddo
+            case(10)
+               !$acc parallel loop gang vector present(qL, qR, f)
+               do i=1, faces
+                  call ruth_euler_hllc_nv5(gamma=GAMMA, d=d, qL=qL(:,i), qR=qR(:,i), f=f(:,i))
+               enddo
             endselect
          enddo
          if (p > 0) times(p) = seconds() - t0
@@ -271,6 +293,21 @@ contains
                !$acc parallel loop gang vector present(qL, qR, f)
                do i=1, faces
                   call ruth_euler_riemann(id=solver_id, nv=NV, gamma=GAMMA, d=d, qL=qL(:,i), qR=qR(:,i), f=f(:,i))
+               enddo
+            case(8)
+               !$acc parallel loop gang vector present(qL, qR, f)
+               do i=1, faces
+                  call ruth_euler_llf_nv6(gamma=GAMMA, d=d, qL=qL(:,i), qR=qR(:,i), f=f(:,i))
+               enddo
+            case(9)
+               !$acc parallel loop gang vector present(qL, qR, f)
+               do i=1, faces
+                  call ruth_euler_hll_nv6(gamma=GAMMA, d=d, qL=qL(:,i), qR=qR(:,i), f=f(:,i))
+               enddo
+            case(10)
+               !$acc parallel loop gang vector present(qL, qR, f)
+               do i=1, faces
+                  call ruth_euler_hllc_nv6(gamma=GAMMA, d=d, qL=qL(:,i), qR=qR(:,i), f=f(:,i))
                enddo
             endselect
          enddo
@@ -334,6 +371,21 @@ contains
                do i=1, faces
                   call ruth_euler_riemann(id=solver_id, nv=NV, gamma=GAMMA, d=d, qL=qL(:,i), qR=qR(:,i), f=f(:,i))
                enddo
+            case(8)
+               !$acc parallel loop gang vector present(qL, qR, f)
+               do i=1, faces
+                  call ruth_euler_llf_nv9(gamma=GAMMA, d=d, qL=qL(:,i), qR=qR(:,i), f=f(:,i))
+               enddo
+            case(9)
+               !$acc parallel loop gang vector present(qL, qR, f)
+               do i=1, faces
+                  call ruth_euler_hll_nv9(gamma=GAMMA, d=d, qL=qL(:,i), qR=qR(:,i), f=f(:,i))
+               enddo
+            case(10)
+               !$acc parallel loop gang vector present(qL, qR, f)
+               do i=1, faces
+                  call ruth_euler_hllc_nv9(gamma=GAMMA, d=d, qL=qL(:,i), qR=qR(:,i), f=f(:,i))
+               enddo
             endselect
          enddo
          if (p > 0) times(p) = seconds() - t0
@@ -395,6 +447,21 @@ contains
                !$acc parallel loop gang vector present(qL, qR, f)
                do i=1, faces
                   call ruth_euler_riemann(id=solver_id, nv=NV, gamma=GAMMA, d=d, qL=qL(:,i), qR=qR(:,i), f=f(:,i))
+               enddo
+            case(8)
+               !$acc parallel loop gang vector present(qL, qR, f)
+               do i=1, faces
+                  call ruth_euler_llf_nv10(gamma=GAMMA, d=d, qL=qL(:,i), qR=qR(:,i), f=f(:,i))
+               enddo
+            case(9)
+               !$acc parallel loop gang vector present(qL, qR, f)
+               do i=1, faces
+                  call ruth_euler_hll_nv10(gamma=GAMMA, d=d, qL=qL(:,i), qR=qR(:,i), f=f(:,i))
+               enddo
+            case(10)
+               !$acc parallel loop gang vector present(qL, qR, f)
+               do i=1, faces
+                  call ruth_euler_hllc_nv10(gamma=GAMMA, d=d, qL=qL(:,i), qR=qR(:,i), f=f(:,i))
                enddo
             endselect
          enddo

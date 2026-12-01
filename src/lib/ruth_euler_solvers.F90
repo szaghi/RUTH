@@ -13,9 +13,16 @@ module ruth_euler_solvers
 !<    auxiliary` and the speeds with FLUME's operations, then calling the core; their `_waves` twins also return the
 !<    speeds they used.
 !<
-!< Every kernel is FLUME's (`adam_flume_euler_library_body.INC`, ADAM 3532240738) operation for operation, with the
-!< width a dummy `nv` (D3): the entry points equal FLUME's `compute_riemann_llf`, `_hll`, `_hllc` bitwise in R8P
-!< (`src/tests/ruth_test_adam.F90`). The formulas:
+!< Every kernel is FLUME's (`adam_flume_euler_library_body.INC`, ADAM 3532240738) operation for operation: the entry
+!< points equal FLUME's `compute_riemann_llf`, `_hll`, `_hllc` bitwise in R8P (`src/tests/ruth_test_adam.F90`).
+!<
+!< The width (decision D3, fallback C, plan step 3.8): one body per routine group (`ruth_euler_system.INC`,
+!< `ruth_euler_speeds.INC`, `ruth_euler_solvers.INC`) compiled once per width FLUME uses, 5, 6, 9 and 10
+!< (`ruth_euler_solvers_nv<width>`: constant loops and locals, the whole face in one module, as FLUME's instances), and
+!< once with `nv` a dummy (`ruth_euler_solvers_any`). The routines here keep the `nv` argument and select the instance
+!< of the width, the run-time body for any other; a caller that knows its width at compile time may call the instance by
+!< name, `ruth_euler_<solver>_nv<width>`. With the width a dummy throughout, RUTH's kernels measured up to 1.37 of
+!< FLUME's on a CPU core and 1.17 on an A30 (steps 3.6 and 3.7). The formulas:
 !<
 !< * LLF (Rusanov): `F = (f_L + f_R)/2 - s (q_R - q_L)/2`, `s = max(|u_nL| + a_L, |u_nR| + a_R)`;
 !< * HLL (Harten, Lax & van Leer 1983): `f_L` if `S_L >= 0`, `f_R` if `S_R <= 0`, else
@@ -25,24 +32,168 @@ module ruth_euler_solvers
 !<   `q*_K = c_K (1, u with u_n replaced by S_M, E_K/rho_K + (S_M - u_nK)(S_M + p_K/(rho_K (S_K - u_nK))), s_K)`,
 !<   `c_K = rho_K (S_K - u_nK)/(S_K - S_M)`.
 !<
-!< Every routine is `pure`, `!$acc routine seq` and `!$omp declare target`; the locals are sized by RUTH_NV_MAX (no
-!< automatic arrays in device code).
-use penf,                 only : I4P
-use ruth_euler,           only : ruth_euler_conservative_to_auxiliary, ruth_euler_flux
-use ruth_euler_speeds,    only : ruth_euler_speed_contact, ruth_euler_speeds_einfeldt
-use ruth_kind_parameters, only : R_P
-use ruth_parameters,      only : RUTH_IA_A, RUTH_IA_P, RUTH_IA_U, RUTH_IA_V, RUTH_IA_W, RUTH_IQ_R, RUTH_IQ_RE,  &
-                                 RUTH_IQ_RU, RUTH_IQ_RV, RUTH_IQ_RW, RUTH_NA_MAX, RUTH_NV_EULER, RUTH_NV_MAX
+!< Every routine is `pure`, `!$acc routine seq` and `!$omp declare target`; the locals of the run-time body are sized by
+!< RUTH_NV_MAX (no automatic arrays in device code).
+use penf,                    only : I4P
+use ruth_kind_parameters,    only : R_P
+use ruth_euler_solvers_any, only : ruth_euler_llf_any, ruth_euler_hll_any, ruth_euler_hllc_any, &
+                                 ruth_euler_llf_waves_any, ruth_euler_hll_waves_any, ruth_euler_hllc_waves_any, &
+                                 ruth_euler_llf_speeds_any, ruth_euler_hll_speeds_any, ruth_euler_hllc_speeds_any
+use ruth_euler_solvers_nv5, only : ruth_euler_llf_nv5, ruth_euler_hll_nv5, ruth_euler_hllc_nv5, &
+                                 ruth_euler_llf_waves_nv5, ruth_euler_hll_waves_nv5, ruth_euler_hllc_waves_nv5, &
+                                 ruth_euler_llf_speeds_nv5, ruth_euler_hll_speeds_nv5, ruth_euler_hllc_speeds_nv5
+use ruth_euler_solvers_nv6, only : ruth_euler_llf_nv6, ruth_euler_hll_nv6, ruth_euler_hllc_nv6, &
+                                 ruth_euler_llf_waves_nv6, ruth_euler_hll_waves_nv6, ruth_euler_hllc_waves_nv6, &
+                                 ruth_euler_llf_speeds_nv6, ruth_euler_hll_speeds_nv6, ruth_euler_hllc_speeds_nv6
+use ruth_euler_solvers_nv9, only : ruth_euler_llf_nv9, ruth_euler_hll_nv9, ruth_euler_hllc_nv9, &
+                                 ruth_euler_llf_waves_nv9, ruth_euler_hll_waves_nv9, ruth_euler_hllc_waves_nv9, &
+                                 ruth_euler_llf_speeds_nv9, ruth_euler_hll_speeds_nv9, ruth_euler_hllc_speeds_nv9
+use ruth_euler_solvers_nv10, only : ruth_euler_llf_nv10, ruth_euler_hll_nv10, ruth_euler_hllc_nv10, &
+                                 ruth_euler_llf_waves_nv10, ruth_euler_hll_waves_nv10, ruth_euler_hllc_waves_nv10, &
+                                 ruth_euler_llf_speeds_nv10, ruth_euler_hll_speeds_nv10, ruth_euler_hllc_speeds_nv10
 implicit none
 private
 public :: ruth_euler_llf, ruth_euler_llf_speeds, ruth_euler_llf_waves
 public :: ruth_euler_hll, ruth_euler_hll_speeds, ruth_euler_hll_waves
 public :: ruth_euler_hllc, ruth_euler_hllc_speeds, ruth_euler_hllc_waves
+public :: ruth_euler_llf_nv5, ruth_euler_llf_nv6, ruth_euler_llf_nv9, ruth_euler_llf_nv10
+public :: ruth_euler_hll_nv5, ruth_euler_hll_nv6, ruth_euler_hll_nv9, ruth_euler_hll_nv10
+public :: ruth_euler_hllc_nv5, ruth_euler_hllc_nv6, ruth_euler_hllc_nv9, ruth_euler_hllc_nv10
 
 contains
-   ! core kernels: states, auxiliary states and speeds in, no equation of state
+   pure subroutine ruth_euler_llf(nv, gamma, d, qL, qR, f)
+   !< The LLF flux of two ideal-gas states, any width. Width 5, 6, 9 or 10: the instance of that width; any other: the
+   !< run-time-width body.
+   integer(I4P), intent(in)  :: nv          !< Conservative variables.
+   real(R_P),    intent(in)  :: gamma       !< Specific heats ratio.
+   integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
+   real(R_P),    intent(in)  :: qL(nv)      !< Left state.
+   real(R_P),    intent(in)  :: qR(nv)      !< Right state.
+   real(R_P),    intent(out) :: f(nv)       !< Flux.
+   !$acc routine seq
+   !$omp declare target
+
+   select case(nv)
+   case(5_I4P) ; call ruth_euler_llf_nv5(gamma, d, qL, qR, f)
+   case(6_I4P) ; call ruth_euler_llf_nv6(gamma, d, qL, qR, f)
+   case(9_I4P) ; call ruth_euler_llf_nv9(gamma, d, qL, qR, f)
+   case(10_I4P) ; call ruth_euler_llf_nv10(gamma, d, qL, qR, f)
+   case default ; call ruth_euler_llf_any(nv, gamma, d, qL, qR, f)
+   endselect
+   endsubroutine ruth_euler_llf
+
+   pure subroutine ruth_euler_hll(nv, gamma, d, qL, qR, f)
+   !< The HLL flux of two ideal-gas states, any width. Width 5, 6, 9 or 10: the instance of that width; any other: the
+   !< run-time-width body.
+   integer(I4P), intent(in)  :: nv          !< Conservative variables.
+   real(R_P),    intent(in)  :: gamma       !< Specific heats ratio.
+   integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
+   real(R_P),    intent(in)  :: qL(nv)      !< Left state.
+   real(R_P),    intent(in)  :: qR(nv)      !< Right state.
+   real(R_P),    intent(out) :: f(nv)       !< Flux.
+   !$acc routine seq
+   !$omp declare target
+
+   select case(nv)
+   case(5_I4P) ; call ruth_euler_hll_nv5(gamma, d, qL, qR, f)
+   case(6_I4P) ; call ruth_euler_hll_nv6(gamma, d, qL, qR, f)
+   case(9_I4P) ; call ruth_euler_hll_nv9(gamma, d, qL, qR, f)
+   case(10_I4P) ; call ruth_euler_hll_nv10(gamma, d, qL, qR, f)
+   case default ; call ruth_euler_hll_any(nv, gamma, d, qL, qR, f)
+   endselect
+   endsubroutine ruth_euler_hll
+
+   pure subroutine ruth_euler_hllc(nv, gamma, d, qL, qR, f)
+   !< The HLLC flux of two ideal-gas states, any width. Width 5, 6, 9 or 10: the instance of that width; any other: the
+   !< run-time-width body.
+   integer(I4P), intent(in)  :: nv          !< Conservative variables.
+   real(R_P),    intent(in)  :: gamma       !< Specific heats ratio.
+   integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
+   real(R_P),    intent(in)  :: qL(nv)      !< Left state.
+   real(R_P),    intent(in)  :: qR(nv)      !< Right state.
+   real(R_P),    intent(out) :: f(nv)       !< Flux.
+   !$acc routine seq
+   !$omp declare target
+
+   select case(nv)
+   case(5_I4P) ; call ruth_euler_hllc_nv5(gamma, d, qL, qR, f)
+   case(6_I4P) ; call ruth_euler_hllc_nv6(gamma, d, qL, qR, f)
+   case(9_I4P) ; call ruth_euler_hllc_nv9(gamma, d, qL, qR, f)
+   case(10_I4P) ; call ruth_euler_hllc_nv10(gamma, d, qL, qR, f)
+   case default ; call ruth_euler_hllc_any(nv, gamma, d, qL, qR, f)
+   endselect
+   endsubroutine ruth_euler_hllc
+
+   pure subroutine ruth_euler_llf_waves(nv, gamma, d, qL, qR, f, s)
+   !< The LLF flux of two ideal-gas states and the speeds it used, any width. Width 5, 6, 9 or 10: the instance of that width; any other: the
+   !< run-time-width body.
+   integer(I4P), intent(in)  :: nv          !< Conservative variables.
+   real(R_P),    intent(in)  :: gamma       !< Specific heats ratio.
+   integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
+   real(R_P),    intent(in)  :: qL(nv)      !< Left state.
+   real(R_P),    intent(in)  :: qR(nv)      !< Right state.
+   real(R_P),    intent(out) :: f(nv)       !< Flux.
+   real(R_P),    intent(out) :: s           !< Rusanov speed.
+   !$acc routine seq
+   !$omp declare target
+
+   select case(nv)
+   case(5_I4P) ; call ruth_euler_llf_waves_nv5(gamma, d, qL, qR, f, s)
+   case(6_I4P) ; call ruth_euler_llf_waves_nv6(gamma, d, qL, qR, f, s)
+   case(9_I4P) ; call ruth_euler_llf_waves_nv9(gamma, d, qL, qR, f, s)
+   case(10_I4P) ; call ruth_euler_llf_waves_nv10(gamma, d, qL, qR, f, s)
+   case default ; call ruth_euler_llf_waves_any(nv, gamma, d, qL, qR, f, s)
+   endselect
+   endsubroutine ruth_euler_llf_waves
+
+   pure subroutine ruth_euler_hll_waves(nv, gamma, d, qL, qR, f, sL, sR)
+   !< The HLL flux of two ideal-gas states and the speeds it used, any width. Width 5, 6, 9 or 10: the instance of that width; any other: the
+   !< run-time-width body.
+   integer(I4P), intent(in)  :: nv          !< Conservative variables.
+   real(R_P),    intent(in)  :: gamma       !< Specific heats ratio.
+   integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
+   real(R_P),    intent(in)  :: qL(nv)      !< Left state.
+   real(R_P),    intent(in)  :: qR(nv)      !< Right state.
+   real(R_P),    intent(out) :: f(nv)       !< Flux.
+   real(R_P),    intent(out) :: sL, sR      !< Outer wave speeds.
+   !$acc routine seq
+   !$omp declare target
+
+   select case(nv)
+   case(5_I4P) ; call ruth_euler_hll_waves_nv5(gamma, d, qL, qR, f, sL, sR)
+   case(6_I4P) ; call ruth_euler_hll_waves_nv6(gamma, d, qL, qR, f, sL, sR)
+   case(9_I4P) ; call ruth_euler_hll_waves_nv9(gamma, d, qL, qR, f, sL, sR)
+   case(10_I4P) ; call ruth_euler_hll_waves_nv10(gamma, d, qL, qR, f, sL, sR)
+   case default ; call ruth_euler_hll_waves_any(nv, gamma, d, qL, qR, f, sL, sR)
+   endselect
+   endsubroutine ruth_euler_hll_waves
+
+   pure subroutine ruth_euler_hllc_waves(nv, gamma, d, qL, qR, f, sL, sR, sM)
+   !< The HLLC flux of two ideal-gas states and the speeds it used, any width. Width 5, 6, 9 or 10: the instance of that width; any other: the
+   !< run-time-width body.
+   integer(I4P), intent(in)  :: nv          !< Conservative variables.
+   real(R_P),    intent(in)  :: gamma       !< Specific heats ratio.
+   integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
+   real(R_P),    intent(in)  :: qL(nv)      !< Left state.
+   real(R_P),    intent(in)  :: qR(nv)      !< Right state.
+   real(R_P),    intent(out) :: f(nv)       !< Flux.
+   real(R_P),    intent(out) :: sL, sR      !< Outer wave speeds.
+   real(R_P),    intent(out) :: sM          !< Contact speed.
+   !$acc routine seq
+   !$omp declare target
+
+   select case(nv)
+   case(5_I4P) ; call ruth_euler_hllc_waves_nv5(gamma, d, qL, qR, f, sL, sR, sM)
+   case(6_I4P) ; call ruth_euler_hllc_waves_nv6(gamma, d, qL, qR, f, sL, sR, sM)
+   case(9_I4P) ; call ruth_euler_hllc_waves_nv9(gamma, d, qL, qR, f, sL, sR, sM)
+   case(10_I4P) ; call ruth_euler_hllc_waves_nv10(gamma, d, qL, qR, f, sL, sR, sM)
+   case default ; call ruth_euler_hllc_waves_any(nv, gamma, d, qL, qR, f, sL, sR, sM)
+   endselect
+   endsubroutine ruth_euler_hllc_waves
+
    pure subroutine ruth_euler_llf_speeds(nv, d, qL, qaL, qR, qaR, s, f)
-   !< The LLF flux for the given Rusanov speed `s`.
+   !< The LLF flux for the given speeds (core kernel, no equation of state), any width. Width 5, 6, 9 or 10: the instance of that width; any other: the
+   !< run-time-width body.
    integer(I4P), intent(in)  :: nv          !< Conservative variables.
    integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
    real(R_P),    intent(in)  :: qL(nv)      !< Left state.
@@ -51,20 +202,21 @@ contains
    real(R_P),    intent(in)  :: qaR(nv+3)   !< Right auxiliary state (velocities and pressure read).
    real(R_P),    intent(in)  :: s           !< Rusanov speed.
    real(R_P),    intent(out) :: f(nv)       !< Flux.
-   real(R_P)                 :: fL(RUTH_NV_MAX), fR(RUTH_NV_MAX) !< Physical fluxes.
-   integer(I4P)              :: v           !< Counter.
    !$acc routine seq
    !$omp declare target
 
-   call ruth_euler_flux(nv=nv, d=d, q=qL, qa=qaL, f=fL(1:nv))
-   call ruth_euler_flux(nv=nv, d=d, q=qR, qa=qaR, f=fR(1:nv))
-   do v=1, nv
-      f(v) = 0.5_R_P * (fL(v) + fR(v)) - 0.5_R_P * s * (qR(v) - qL(v))
-   enddo
+   select case(nv)
+   case(5_I4P) ; call ruth_euler_llf_speeds_nv5(d, qL, qaL, qR, qaR, s, f)
+   case(6_I4P) ; call ruth_euler_llf_speeds_nv6(d, qL, qaL, qR, qaR, s, f)
+   case(9_I4P) ; call ruth_euler_llf_speeds_nv9(d, qL, qaL, qR, qaR, s, f)
+   case(10_I4P) ; call ruth_euler_llf_speeds_nv10(d, qL, qaL, qR, qaR, s, f)
+   case default ; call ruth_euler_llf_speeds_any(nv, d, qL, qaL, qR, qaR, s, f)
+   endselect
    endsubroutine ruth_euler_llf_speeds
 
    pure subroutine ruth_euler_hll_speeds(nv, d, qL, qaL, qR, qaR, sL, sR, f)
-   !< The HLL flux for the given outer speeds.
+   !< The HLL flux for the given speeds (core kernel, no equation of state), any width. Width 5, 6, 9 or 10: the instance of that width; any other: the
+   !< run-time-width body.
    integer(I4P), intent(in)  :: nv          !< Conservative variables.
    integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
    real(R_P),    intent(in)  :: qL(nv)      !< Left state.
@@ -73,26 +225,21 @@ contains
    real(R_P),    intent(in)  :: qaR(nv+3)   !< Right auxiliary state (velocities and pressure read).
    real(R_P),    intent(in)  :: sL, sR      !< Outer wave speeds.
    real(R_P),    intent(out) :: f(nv)       !< Flux.
-   real(R_P)                 :: fL(RUTH_NV_MAX), fR(RUTH_NV_MAX) !< Physical fluxes.
-   integer(I4P)              :: v           !< Counter.
    !$acc routine seq
    !$omp declare target
 
-   call ruth_euler_flux(nv=nv, d=d, q=qL, qa=qaL, f=fL(1:nv))
-   call ruth_euler_flux(nv=nv, d=d, q=qR, qa=qaR, f=fR(1:nv))
-   if (sL >= 0._R_P) then
-      f = fL(1:nv)
-   elseif (sR <= 0._R_P) then
-      f = fR(1:nv)
-   else
-      do v=1, nv
-         f(v) = (sR * fL(v) - sL * fR(v) + sL * sR * (qR(v) - qL(v))) / (sR - sL)
-      enddo
-   endif
+   select case(nv)
+   case(5_I4P) ; call ruth_euler_hll_speeds_nv5(d, qL, qaL, qR, qaR, sL, sR, f)
+   case(6_I4P) ; call ruth_euler_hll_speeds_nv6(d, qL, qaL, qR, qaR, sL, sR, f)
+   case(9_I4P) ; call ruth_euler_hll_speeds_nv9(d, qL, qaL, qR, qaR, sL, sR, f)
+   case(10_I4P) ; call ruth_euler_hll_speeds_nv10(d, qL, qaL, qR, qaR, sL, sR, f)
+   case default ; call ruth_euler_hll_speeds_any(nv, d, qL, qaL, qR, qaR, sL, sR, f)
+   endselect
    endsubroutine ruth_euler_hll_speeds
 
    pure subroutine ruth_euler_hllc_speeds(nv, d, qL, qaL, qR, qaR, sL, sR, f, sM)
-   !< The HLLC flux for the given outer speeds; Batten's contact speed `sM` is computed and returned.
+   !< The HLLC flux for the given speeds (core kernel, no equation of state), any width. Width 5, 6, 9 or 10: the instance of that width; any other: the
+   !< run-time-width body.
    integer(I4P), intent(in)  :: nv          !< Conservative variables.
    integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
    real(R_P),    intent(in)  :: qL(nv)      !< Left state.
@@ -102,167 +249,15 @@ contains
    real(R_P),    intent(in)  :: sL, sR      !< Outer wave speeds.
    real(R_P),    intent(out) :: f(nv)       !< Flux.
    real(R_P),    intent(out) :: sM          !< Contact speed.
-   real(R_P)                 :: fL(RUTH_NV_MAX), fR(RUTH_NV_MAX) !< Physical fluxes.
-   real(R_P)                 :: unL, unR    !< Normal velocities.
    !$acc routine seq
    !$omp declare target
 
-   call ruth_euler_flux(nv=nv, d=d, q=qL, qa=qaL, f=fL(1:nv))
-   call ruth_euler_flux(nv=nv, d=d, q=qR, qa=qaR, f=fR(1:nv))
-   unL = qaL(RUTH_IA_U+d-1)
-   unR = qaR(RUTH_IA_U+d-1)
-   call ruth_euler_speed_contact(rL=qL(RUTH_IQ_R), unL=unL, pL=qaL(RUTH_IA_P), rR=qR(RUTH_IQ_R), unR=unR,         &
-                                 pR=qaR(RUTH_IA_P), sL=sL, sR=sR, sM=sM)
-   if (sL >= 0._R_P) then
-      f = fL(1:nv)
-   elseif (sM >= 0._R_P) then
-      call star_flux(nv=nv, d=d, s=sL, sM=sM, q=qL, qa=qaL, fK=fL(1:nv), f=f)
-   elseif (sR > 0._R_P) then
-      call star_flux(nv=nv, d=d, s=sR, sM=sM, q=qR, qa=qaR, fK=fR(1:nv), f=f)
-   else
-      f = fR(1:nv)
-   endif
+   select case(nv)
+   case(5_I4P) ; call ruth_euler_hllc_speeds_nv5(d, qL, qaL, qR, qaR, sL, sR, f, sM)
+   case(6_I4P) ; call ruth_euler_hllc_speeds_nv6(d, qL, qaL, qR, qaR, sL, sR, f, sM)
+   case(9_I4P) ; call ruth_euler_hllc_speeds_nv9(d, qL, qaL, qR, qaR, sL, sR, f, sM)
+   case(10_I4P) ; call ruth_euler_hllc_speeds_nv10(d, qL, qaL, qR, qaR, sL, sR, f, sM)
+   case default ; call ruth_euler_hllc_speeds_any(nv, d, qL, qaL, qR, qaR, sL, sR, f, sM)
+   endselect
    endsubroutine ruth_euler_hllc_speeds
-
-   ! entry points: the ideal gas
-   pure subroutine ruth_euler_llf(nv, gamma, d, qL, qR, f)
-   !< The LLF flux of two ideal-gas states, Rusanov's speed `max(|u_n| + a)`.
-   integer(I4P), intent(in)  :: nv          !< Conservative variables.
-   real(R_P),    intent(in)  :: gamma       !< Specific heats ratio.
-   integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
-   real(R_P),    intent(in)  :: qL(nv)      !< Left state.
-   real(R_P),    intent(in)  :: qR(nv)      !< Right state.
-   real(R_P),    intent(out) :: f(nv)       !< Flux.
-   real(R_P)                 :: s           !< Rusanov speed.
-   !$acc routine seq
-   !$omp declare target
-
-   call ruth_euler_llf_waves(nv=nv, gamma=gamma, d=d, qL=qL, qR=qR, f=f, s=s)
-   endsubroutine ruth_euler_llf
-
-   pure subroutine ruth_euler_llf_waves(nv, gamma, d, qL, qR, f, s)
-   !< The LLF flux of two ideal-gas states, and the Rusanov speed it used.
-   integer(I4P), intent(in)  :: nv          !< Conservative variables.
-   real(R_P),    intent(in)  :: gamma       !< Specific heats ratio.
-   integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
-   real(R_P),    intent(in)  :: qL(nv)      !< Left state.
-   real(R_P),    intent(in)  :: qR(nv)      !< Right state.
-   real(R_P),    intent(out) :: f(nv)       !< Flux.
-   real(R_P),    intent(out) :: s           !< Rusanov speed.
-   real(R_P)                 :: qaL(RUTH_NA_MAX), qaR(RUTH_NA_MAX) !< Auxiliary states.
-   !$acc routine seq
-   !$omp declare target
-
-   ! the gas constant only sets the temperature, which the flux does not use
-   call ruth_euler_conservative_to_auxiliary(nv=nv, gamma=gamma, R=1._R_P, q=qL, qa=qaL(1:nv+3))
-   call ruth_euler_conservative_to_auxiliary(nv=nv, gamma=gamma, R=1._R_P, q=qR, qa=qaR(1:nv+3))
-   s = max(abs(qaL(RUTH_IA_U+d-1)) + qaL(RUTH_IA_A), abs(qaR(RUTH_IA_U+d-1)) + qaR(RUTH_IA_A))
-   call ruth_euler_llf_speeds(nv=nv, d=d, qL=qL, qaL=qaL(1:nv+3), qR=qR, qaR=qaR(1:nv+3), s=s, f=f)
-   endsubroutine ruth_euler_llf_waves
-
-   pure subroutine ruth_euler_hll(nv, gamma, d, qL, qR, f)
-   !< The HLL flux of two ideal-gas states with Einfeldt's speeds.
-   integer(I4P), intent(in)  :: nv          !< Conservative variables.
-   real(R_P),    intent(in)  :: gamma       !< Specific heats ratio.
-   integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
-   real(R_P),    intent(in)  :: qL(nv)      !< Left state.
-   real(R_P),    intent(in)  :: qR(nv)      !< Right state.
-   real(R_P),    intent(out) :: f(nv)       !< Flux.
-   real(R_P)                 :: sL, sR      !< Outer wave speeds.
-   !$acc routine seq
-   !$omp declare target
-
-   call ruth_euler_hll_waves(nv=nv, gamma=gamma, d=d, qL=qL, qR=qR, f=f, sL=sL, sR=sR)
-   endsubroutine ruth_euler_hll
-
-   pure subroutine ruth_euler_hll_waves(nv, gamma, d, qL, qR, f, sL, sR)
-   !< The HLL flux of two ideal-gas states with Einfeldt's speeds, and the speeds.
-   integer(I4P), intent(in)  :: nv          !< Conservative variables.
-   real(R_P),    intent(in)  :: gamma       !< Specific heats ratio.
-   integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
-   real(R_P),    intent(in)  :: qL(nv)      !< Left state.
-   real(R_P),    intent(in)  :: qR(nv)      !< Right state.
-   real(R_P),    intent(out) :: f(nv)       !< Flux.
-   real(R_P),    intent(out) :: sL, sR      !< Outer wave speeds.
-   real(R_P)                 :: qaL(RUTH_NA_MAX), qaR(RUTH_NA_MAX) !< Auxiliary states.
-   !$acc routine seq
-   !$omp declare target
-
-   call ruth_euler_conservative_to_auxiliary(nv=nv, gamma=gamma, R=1._R_P, q=qL, qa=qaL(1:nv+3))
-   call ruth_euler_conservative_to_auxiliary(nv=nv, gamma=gamma, R=1._R_P, q=qR, qa=qaR(1:nv+3))
-   call ruth_euler_speeds_einfeldt(nv=nv, gamma=gamma, d=d, qaL=qaL(1:nv+3), qaR=qaR(1:nv+3), sL=sL, sR=sR)
-   call ruth_euler_hll_speeds(nv=nv, d=d, qL=qL, qaL=qaL(1:nv+3), qR=qR, qaR=qaR(1:nv+3), sL=sL, sR=sR, f=f)
-   endsubroutine ruth_euler_hll_waves
-
-   pure subroutine ruth_euler_hllc(nv, gamma, d, qL, qR, f)
-   !< The HLLC flux of two ideal-gas states with Einfeldt's outer speeds and Batten's contact speed.
-   integer(I4P), intent(in)  :: nv          !< Conservative variables.
-   real(R_P),    intent(in)  :: gamma       !< Specific heats ratio.
-   integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
-   real(R_P),    intent(in)  :: qL(nv)      !< Left state.
-   real(R_P),    intent(in)  :: qR(nv)      !< Right state.
-   real(R_P),    intent(out) :: f(nv)       !< Flux.
-   real(R_P)                 :: sL, sR, sM  !< Wave speeds.
-   !$acc routine seq
-   !$omp declare target
-
-   call ruth_euler_hllc_waves(nv=nv, gamma=gamma, d=d, qL=qL, qR=qR, f=f, sL=sL, sR=sR, sM=sM)
-   endsubroutine ruth_euler_hllc
-
-   pure subroutine ruth_euler_hllc_waves(nv, gamma, d, qL, qR, f, sL, sR, sM)
-   !< The HLLC flux of two ideal-gas states, and the outer and contact speeds it used.
-   integer(I4P), intent(in)  :: nv          !< Conservative variables.
-   real(R_P),    intent(in)  :: gamma       !< Specific heats ratio.
-   integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
-   real(R_P),    intent(in)  :: qL(nv)      !< Left state.
-   real(R_P),    intent(in)  :: qR(nv)      !< Right state.
-   real(R_P),    intent(out) :: f(nv)       !< Flux.
-   real(R_P),    intent(out) :: sL, sR, sM  !< Outer and contact wave speeds.
-   real(R_P)                 :: qaL(RUTH_NA_MAX), qaR(RUTH_NA_MAX) !< Auxiliary states.
-   !$acc routine seq
-   !$omp declare target
-
-   call ruth_euler_conservative_to_auxiliary(nv=nv, gamma=gamma, R=1._R_P, q=qL, qa=qaL(1:nv+3))
-   call ruth_euler_conservative_to_auxiliary(nv=nv, gamma=gamma, R=1._R_P, q=qR, qa=qaR(1:nv+3))
-   call ruth_euler_speeds_einfeldt(nv=nv, gamma=gamma, d=d, qaL=qaL(1:nv+3), qaR=qaR(1:nv+3), sL=sL, sR=sR)
-   call ruth_euler_hllc_speeds(nv=nv, d=d, qL=qL, qaL=qaL(1:nv+3), qR=qR, qaR=qaR(1:nv+3), sL=sL, sR=sR, f=f, &
-                               sM=sM)
-   endsubroutine ruth_euler_hllc_waves
-
-   ! private procedures
-   pure subroutine star_flux(nv, d, s, sM, q, qa, fK, f)
-   !< The HLLC star-region flux `f_K + S_K (q*_K - q_K)` of the side `K` with outer speed `s` (FLUME's
-   !< `compute_hllc_star_flux`, its operations: the velocities and the pressure read from `qa`). The star state is held
-   !< in a local array, as FLUME holds it: forming each flux component at once, without the array, was faster on an A30
-   !< at nv = 9 and 10 (step 3.6) but is bitwise FLUME only without FMA contraction (nvfortran `-fast`: 12,928,653 of
-   !< 822,000,000 values differ, 2.0e-12), so decision D2 keeps the array.
-   integer(I4P), intent(in)  :: nv          !< Conservative variables.
-   integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
-   real(R_P),    intent(in)  :: s           !< Outer wave speed of the side.
-   real(R_P),    intent(in)  :: sM          !< Contact speed.
-   real(R_P),    intent(in)  :: q(nv)       !< Conservative variables of the side.
-   real(R_P),    intent(in)  :: qa(nv+3)    !< Auxiliary state of the side (velocities and pressure read).
-   real(R_P),    intent(in)  :: fK(nv)      !< Physical flux of the side.
-   real(R_P),    intent(out) :: f(nv)       !< Star-region flux.
-   real(R_P)                 :: qs(RUTH_NV_MAX) !< Star state.
-   real(R_P)                 :: un, c       !< Normal velocity, star density.
-   integer(I4P)              :: v           !< Counter.
-   !$acc routine seq
-   !$omp declare target
-
-   un = qa(RUTH_IA_U+d-1)
-   c = q(RUTH_IQ_R) * (s - un) / (s - sM)
-   qs(RUTH_IQ_R)  = c
-   qs(RUTH_IQ_RU) = c * qa(RUTH_IA_U)
-   qs(RUTH_IQ_RV) = c * qa(RUTH_IA_V)
-   qs(RUTH_IQ_RW) = c * qa(RUTH_IA_W)
-   qs(RUTH_IQ_RU+d-1) = c * sM
-   qs(RUTH_IQ_RE) = c * (q(RUTH_IQ_RE) / q(RUTH_IQ_R) + (sM - un) * (sM + qa(RUTH_IA_P) / (q(RUTH_IQ_R) * (s - un))))
-   do v=RUTH_NV_EULER+1, nv ! advected components, the specific value carried across the contact
-      qs(v) = c * q(v) / q(RUTH_IQ_R)
-   enddo
-   do v=1, nv
-      f(v) = fK(v) + s * (qs(v) - q(v))
-   enddo
-   endsubroutine star_flux
 endmodule ruth_euler_solvers

@@ -21,9 +21,8 @@ before designing a kernel. The decisions that constrain every kernel:
   wave speeds), not just the two-state fluxes. Projecting a stencil onto the eigenvectors stays the caller's job.
 - **D2:** the first release reproduces FLUME's arithmetic operation for operation. The regression gate is
   **bitwise** against frozen copies of FLUME's kernels. Do not "improve" the arithmetic before step 6.4.
-- **D3:** one kernel with an `nv` dummy, its locals sized by a named cap (a device routine may not use
-  automatic arrays). If step 3.6 measures that variant more than 3 % slower, the fallback is per-width kernels
-  generated from one body.
+- **D3:** the `nv`-dummy kernel failed step 3.6 (up to 1.35 of FLUME on a core, 1.17 on an A30), so the solvers
+  are per-width instances generated from one body (steps 3.7, 3.8): see *Kernels* below.
 - **D4:** one `pure`, device-callable run-time dispatcher **per system** (Euler, barotropic Euler, MHD), never
   one across systems.
 - **D5:** three layers: core kernels on each side's `q`, its auxiliary state `qa` (velocities and pressure read, as
@@ -70,6 +69,14 @@ regression and the performance gate (3 % per kernel) also apply.
   as in FLUME), and no dynamic dispatch where the faces are swept. One source serves the CPU and the GPU.
   Device code may not contain `error stop`: an invalid input (for example an unknown solver id) returns a NaN
   flux.
+- **One body, several widths (step 3.8):** the solver chain lives in `src/lib/ruth_euler_{system,speeds,solvers}.INC`,
+  written with `RK_*` macros (the width, the `nv` dummy, the routine names). `ruth_euler`, `ruth_euler_speeds` and
+  `ruth_euler_solvers_any` include it with `nv` a dummy (`ruth_euler_any.INC`); `ruth_euler_solvers_nv{5,6,9,10}`
+  include it with a constant width and private copies of the system routines, so the whole face inlines and unrolls
+  as FLUME's instances do. The public `ruth_euler_<solver>(nv, ...)` select the instance by `nv`. Edit the arithmetic
+  in the `.INC` bodies only; a macro token (`RK_...`) in a comment there is expanded too, so keep them out of
+  comments. The entry points compute the physical fluxes before the speeds (FLUME's order: the reverse costs 6 % on
+  an A30), through private cores `RK_<SOLVER>_CORE`.
 - **Tests** are standalone programs in `src/tests/`. `tests-*` modes build every program there into `exe/`
   (`exe-r4/` for the `-r4` modes). `scripts/run_tests.sh` sorts binaries by name: `*_xfail_*` must exit
   non-zero, `*mpi*` runs under `mpirun -np N`, and a `<name>.result` file anywhere in the tree turns the

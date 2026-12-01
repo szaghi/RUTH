@@ -33,6 +33,10 @@ public :: ruth_euler_speeds_einfeldt, ruth_euler_speeds_davis, ruth_euler_speed_
 public :: ruth_euler_llf, ruth_euler_llf_speeds, ruth_euler_llf_waves
 public :: ruth_euler_hll, ruth_euler_hll_speeds, ruth_euler_hll_waves
 public :: ruth_euler_hllc, ruth_euler_hllc_speeds, ruth_euler_hllc_waves
+! the instances of FLUME's widths, for a caller that knows its width at compile time (ruth_euler_solvers, step 3.8)
+public :: ruth_euler_llf_nv5, ruth_euler_llf_nv6, ruth_euler_llf_nv9, ruth_euler_llf_nv10
+public :: ruth_euler_hll_nv5, ruth_euler_hll_nv6, ruth_euler_hll_nv9, ruth_euler_hll_nv10
+public :: ruth_euler_hllc_nv5, ruth_euler_hllc_nv6, ruth_euler_hllc_nv9, ruth_euler_hllc_nv10
 ! the run-time dispatcher (ruth_euler_dispatch)
 public :: ruth_euler_riemann
 endmodule ruth

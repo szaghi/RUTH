@@ -1,0 +1,64 @@
+# RUTH mutation run, step 3.8 (plan #1, D3 fallback C: per-width instances from one body), 2026-12-01
+# python3 scripts/mutation_test.py --names <55 mutants> in four workers (gfortran 16.2, tests-gnu, --force-compile per
+# mutant). The mutants follow the code: the solver, speed and system mutants now plant their defect in the bodies
+# src/lib/ruth_euler_{solvers,speeds,system}.INC, so each reaches every build (the four instances and the run-time
+# body); the solver ones are anchored to the private cores; six are new (three entry flux sides, three in the plain
+# entry points' written-out sequences); the dispatcher ones target the instance branches; ruth_test_dispatch covers
+# nv = 5, 6, 7, 9, 10.
+  c2a-pressure-half            killed by ruth_test_adam, ruth_test_adam_euler_system, ruth_test_euler_fluxes, ruth_test_euler_system, ruth_test_exact, ruth_test_golden, ruth_test_speeds, ruth_vv_euler1d, ruth_vv_euler2d
+  flux-pressure                killed by ruth_test_adam, ruth_test_adam_euler_system, ruth_test_euler_fluxes, ruth_test_euler_system, ruth_test_exact, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  einfeldt-left-max            killed by ruth_test_adam, ruth_test_adam_speeds, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d
+  davis-left                   killed by ruth_test_speeds
+  contact-momentum-speed       killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_test_speeds, ruth_vv_euler1d, ruth_vv_euler2d
+  llf-speed-no-abs             killed by ruth_test_adam, ruth_test_euler_fluxes
+  hll-jump-sign                killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  hllc-contact-branch          killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden
+  hllc-contact-pressures       killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  star-normal-momentum         killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  star-flux-sign               killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden
+  hll-plain-speeds-sides       killed by ruth_test_adam, ruth_test_golden, ruth_vv_euler1d
+  hllc-entry-flux-side         killed by ruth_test_adam, ruth_test_euler_fluxes
+  dispatch-unknown-zero        killed by ruth_test_dispatch
+  c2a-enthalpy-sign            killed by ruth_test_adam, ruth_test_adam_euler_system, ruth_test_euler_fluxes, ruth_test_euler_system, ruth_test_golden, ruth_test_speeds
+  flux-energy                  killed by ruth_test_adam, ruth_test_adam_euler_system, ruth_test_euler_fluxes, ruth_test_euler_system, ruth_test_exact, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  einfeldt-right-roe-sign      killed by ruth_test_adam, ruth_test_adam_speeds, ruth_test_euler_fluxes, ruth_test_golden
+  davis-right                  killed by ruth_test_speeds
+  llf-dissipation-factor       killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d
+  llf-left-pressure            killed by ruth_test_adam
+  hll-fluxes-swapped           killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  hllc-right-branch            killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden
+  hllc-entry-auxiliary         killed by ruth_test_adam, ruth_test_euler_fluxes
+  star-energy-sign             killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  star-normal-velocity         killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  hllc-plain-flux-side         killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  dispatch-llf-is-hll          killed by ruth_test_dispatch
+  dispatch-hllc-gamma          killed by ruth_test_dispatch
+  c2a-sound-speed              killed by ruth_test_adam, ruth_test_adam_euler_system, ruth_test_euler_system, ruth_test_golden, ruth_test_speeds
+  roe-weight                   killed by ruth_test_adam, ruth_test_adam_euler_system, ruth_test_adam_speeds, ruth_test_euler_fluxes, ruth_test_golden, ruth_test_speeds
+  einfeldt-left-side           killed by ruth_test_adam, ruth_test_adam_speeds, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d
+  contact-pressure-sign        killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  llf-average                  killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d
+  hll-left-branch              killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  hll-right-pressure           killed by ruth_test_adam
+  hllc-left-star-speed         killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  hllc-core-normal-velocity    killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler2d
+  star-tangential              killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler2d
+  llf-entry-gamma              killed by ruth_test_adam
+  llf-entry-flux-side          killed by ruth_test_adam
+  dispatch-hllc-is-hll         killed by ruth_test_dispatch
+  dispatch-llf-states          killed by ruth_test_dispatch
+  c2a-scalar-divisor           killed by ruth_test_adam_euler_system, ruth_test_euler_system
+  roe-sound-speed              killed by ruth_test_adam, ruth_test_adam_euler_system, ruth_test_adam_speeds, ruth_test_golden, ruth_test_speeds, ruth_vv_euler1d, ruth_vv_euler2d
+  einfeldt-roe-direction       killed by ruth_test_adam, ruth_test_adam_speeds, ruth_test_euler_fluxes, ruth_test_golden, ruth_test_speeds, ruth_vv_euler2d
+  contact-denominator          killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_test_speeds, ruth_vv_euler1d, ruth_vv_euler2d
+  llf-speed-one-side           killed by ruth_test_adam, ruth_test_euler_fluxes
+  hll-right-branch             killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d
+  hll-speeds-sides             killed by ruth_test_adam, ruth_test_euler_fluxes
+  hllc-right-star-pressure     killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d
+  star-density                 killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d, ruth_vv_euler2d
+  star-scalar                  killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden
+  llf-plain-speed-one-side     killed by ruth_test_adam, ruth_test_euler_fluxes, ruth_test_golden, ruth_vv_euler1d
+  hll-entry-flux-side          killed by ruth_test_adam, ruth_test_euler_fluxes
+  dispatch-hll-direction       killed by ruth_test_dispatch
+#
+# result: 55 of 55 killed.

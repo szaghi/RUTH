@@ -26,22 +26,8 @@ public :: ruth_euler_speeds_einfeldt
 public :: ruth_euler_speed_contact
 
 contains
-   pure subroutine ruth_euler_speeds_einfeldt(nv, gamma, d, qaL, qaR, sL, sR)
-   !< Einfeldt's outer speeds on the Roe average of the two auxiliary states.
-   integer(I4P), intent(in)  :: nv          !< Conservative variables.
-   real(R_P),    intent(in)  :: gamma       !< Specific heats ratio.
-   integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
-   real(R_P),    intent(in)  :: qaL(nv+3)   !< Left auxiliary variables.
-   real(R_P),    intent(in)  :: qaR(nv+3)   !< Right auxiliary variables.
-   real(R_P),    intent(out) :: sL, sR      !< Left and right wave speeds.
-   real(R_P)                 :: roe(RUTH_NA_MAX) !< Roe average (no automatic array: device code).
-   !$acc routine seq
-   !$omp declare target
-
-   call ruth_euler_roe_average(nv=nv, gamma=gamma, qaL=qaL, qaR=qaR, roe=roe(1:nv+3))
-   sL = min(qaL(RUTH_IA_U+d-1) - qaL(RUTH_IA_A), roe(RUTH_IA_U+d-1) - roe(RUTH_IA_A))
-   sR = max(qaR(RUTH_IA_U+d-1) + qaR(RUTH_IA_A), roe(RUTH_IA_U+d-1) + roe(RUTH_IA_A))
-   endsubroutine ruth_euler_speeds_einfeldt
+#include "ruth_euler_any.INC"
+#include "ruth_euler_speeds.INC"
 
    pure subroutine ruth_euler_speeds_davis(unL, aL, unR, aR, sL, sR)
    !< Davis's outer speeds from each side's normal velocity and speed of sound.
@@ -54,17 +40,4 @@ contains
    sL = min(unL - aL, unR - aR)
    sR = max(unL + aL, unR + aR)
    endsubroutine ruth_euler_speeds_davis
-
-   pure subroutine ruth_euler_speed_contact(rL, unL, pL, rR, unR, pR, sL, sR, sM)
-   !< Batten's contact speed from each side's density, normal velocity, pressure and the outer speeds.
-   real(R_P), intent(in)  :: rL, unL, pL !< Left density, normal velocity, pressure.
-   real(R_P), intent(in)  :: rR, unR, pR !< Right density, normal velocity, pressure.
-   real(R_P), intent(in)  :: sL, sR      !< Outer wave speeds.
-   real(R_P), intent(out) :: sM          !< Contact speed.
-   !$acc routine seq
-   !$omp declare target
-
-   sM = (pR - pL + rL * unL * (sL - unL) - rR * unR * (sR - unR)) / &
-        (rL * (sL - unL) - rR * (sR - unR))
-   endsubroutine ruth_euler_speed_contact
 endmodule ruth_euler_speeds

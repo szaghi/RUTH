@@ -14,7 +14,14 @@ operations (Einfeldt's on the Roe average for HLL and HLLC, Rusanov's for LLF), 
 side's velocities and pressure from its auxiliary state, as FLUME's kernels do: the physical flux is `ruth_euler_flux`
 on `(q, qa)`, and HLLC's normal velocities and star state take their velocities from `qa`, so no core kernel divides a
 momentum by the density again (decision D3 amended, A+, step 3.7; until then the core took each side's pressure and
-recomputed `q(1+d)/q(1)` on each side; [performance](./performance) has the measurements before and after). Every routine is `pure`,
+recomputed `q(1+d)/q(1)` on each side; [performance](./performance) has the measurements before and after).
+
+**The width.** Each routine is compiled once per width FLUME uses, 5, 6, 9 and 10, from one body
+(`src/lib/ruth_euler_solvers.INC` and the system and speed bodies it calls), and once with `nv` a dummy. The routines
+above take `nv` and select the instance of that width; `ruth_euler_llf_nv5` ... `ruth_euler_hllc_nv10` are the
+instances by name, `(gamma, d, qL, qR, f)` without `nv`, for a caller whose width is a compile-time constant. The entry
+points compute the physical fluxes before the speeds, FLUME's order, and pass them to private cores; every build is
+bitwise FLUME's (decision D3, fallback C, step 3.8; [performance](./performance)). Every routine is `pure`,
 `!$acc routine seq` and `!$omp declare target`; local states are sized by `RUTH_NV_MAX`.
 
 ## As coded

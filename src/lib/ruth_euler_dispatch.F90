@@ -11,7 +11,10 @@ module ruth_euler_dispatch
 !< dispatcher against static binding) and, inside FLUME's fused face kernel, in step 4.2: see
 !< docs/cookbook/run-time-solver.md.
 use penf,                 only : I4P
-use ruth_euler_solvers,   only : ruth_euler_hll, ruth_euler_hllc, ruth_euler_llf
+use ruth_euler_solvers,   only : ruth_euler_hll, ruth_euler_hllc, ruth_euler_llf, ruth_euler_hll_nv5,          &
+                                 ruth_euler_hll_nv6, ruth_euler_hll_nv9, ruth_euler_hll_nv10, ruth_euler_hllc_nv5,  &
+                                 ruth_euler_hllc_nv6, ruth_euler_hllc_nv9, ruth_euler_hllc_nv10, ruth_euler_llf_nv5, &
+                                 ruth_euler_llf_nv6, ruth_euler_llf_nv9, ruth_euler_llf_nv10
 use ruth_kind_parameters, only : R_P, RUTH_NAN
 use ruth_parameters,      only : RUTH_EULER_SOLVER_HLL, RUTH_EULER_SOLVER_HLLC, RUTH_EULER_SOLVER_LLF
 implicit none
@@ -31,15 +34,44 @@ contains
    !$acc routine seq
    !$omp declare target
 
-   select case(id)
-   case(RUTH_EULER_SOLVER_LLF)
-      call ruth_euler_llf(nv=nv, gamma=gamma, d=d, qL=qL, qR=qR, f=f)
-   case(RUTH_EULER_SOLVER_HLL)
-      call ruth_euler_hll(nv=nv, gamma=gamma, d=d, qL=qL, qR=qR, f=f)
-   case(RUTH_EULER_SOLVER_HLLC)
-      call ruth_euler_hllc(nv=nv, gamma=gamma, d=d, qL=qL, qR=qR, f=f)
+   ! the width first, then the solver: one selection level per instance (with the solvers' own selection by `nv`
+   ! nested inside the choice of solver, the dispatcher cost 4.8 % over static binding at nv = 5 on an A30, step 3.8)
+   select case(nv)
+   case(5_I4P)
+      select case(id)
+      case(RUTH_EULER_SOLVER_LLF)  ; call ruth_euler_llf_nv5(gamma=gamma, d=d, qL=qL, qR=qR, f=f)
+      case(RUTH_EULER_SOLVER_HLL)  ; call ruth_euler_hll_nv5(gamma=gamma, d=d, qL=qL, qR=qR, f=f)
+      case(RUTH_EULER_SOLVER_HLLC) ; call ruth_euler_hllc_nv5(gamma=gamma, d=d, qL=qL, qR=qR, f=f)
+      case default ; f = RUTH_NAN
+      endselect
+   case(6_I4P)
+      select case(id)
+      case(RUTH_EULER_SOLVER_LLF)  ; call ruth_euler_llf_nv6(gamma=gamma, d=d, qL=qL, qR=qR, f=f)
+      case(RUTH_EULER_SOLVER_HLL)  ; call ruth_euler_hll_nv6(gamma=gamma, d=d, qL=qL, qR=qR, f=f)
+      case(RUTH_EULER_SOLVER_HLLC) ; call ruth_euler_hllc_nv6(gamma=gamma, d=d, qL=qL, qR=qR, f=f)
+      case default ; f = RUTH_NAN
+      endselect
+   case(9_I4P)
+      select case(id)
+      case(RUTH_EULER_SOLVER_LLF)  ; call ruth_euler_llf_nv9(gamma=gamma, d=d, qL=qL, qR=qR, f=f)
+      case(RUTH_EULER_SOLVER_HLL)  ; call ruth_euler_hll_nv9(gamma=gamma, d=d, qL=qL, qR=qR, f=f)
+      case(RUTH_EULER_SOLVER_HLLC) ; call ruth_euler_hllc_nv9(gamma=gamma, d=d, qL=qL, qR=qR, f=f)
+      case default ; f = RUTH_NAN
+      endselect
+   case(10_I4P)
+      select case(id)
+      case(RUTH_EULER_SOLVER_LLF)  ; call ruth_euler_llf_nv10(gamma=gamma, d=d, qL=qL, qR=qR, f=f)
+      case(RUTH_EULER_SOLVER_HLL)  ; call ruth_euler_hll_nv10(gamma=gamma, d=d, qL=qL, qR=qR, f=f)
+      case(RUTH_EULER_SOLVER_HLLC) ; call ruth_euler_hllc_nv10(gamma=gamma, d=d, qL=qL, qR=qR, f=f)
+      case default ; f = RUTH_NAN
+      endselect
    case default
-      f = RUTH_NAN
+      select case(id)
+      case(RUTH_EULER_SOLVER_LLF)  ; call ruth_euler_llf(nv=nv, gamma=gamma, d=d, qL=qL, qR=qR, f=f)
+      case(RUTH_EULER_SOLVER_HLL)  ; call ruth_euler_hll(nv=nv, gamma=gamma, d=d, qL=qL, qR=qR, f=f)
+      case(RUTH_EULER_SOLVER_HLLC) ; call ruth_euler_hllc(nv=nv, gamma=gamma, d=d, qL=qL, qR=qR, f=f)
+      case default ; f = RUTH_NAN
+      endselect
    endselect
    endsubroutine ruth_euler_riemann
 endmodule ruth_euler_dispatch

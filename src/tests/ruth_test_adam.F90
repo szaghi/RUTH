@@ -4,7 +4,9 @@ program ruth_test_adam
 !<
 !< On 10^6 random pairs of admissible states for each width FLUME instantiates (5, 6, 9, 10) and in the three
 !< directions, each of RUTH's entry points against the frozen FLUME kernel of that width, and its `_waves` twin and its
-!< `_speeds` core (fed the twin's speeds) against the entry point. States: density and pressure log-uniform in
+!< `_speeds` core (fed the twin's speeds) against the entry point. The entry points select the instance of the width
+!< (step 3.8); the run-time-width body (`ruth_euler_solvers_any`, the default of any other width) is compared with FLUME
+!< too, so both builds of the one body are held to it. States: density and pressure log-uniform in
 !< [0.1, 10], velocities in [-2, 2] (subsonic and supersonic faces, every branch). R8P, FoBiS-only. With nvfortran
 !< `-fast` and ifx, FMA contraction may make values differ by roundoff: the plan's envelope there is 1e-13 relative.
 use adam_flume_euler_library,       only : f5_llf=>compute_riemann_llf, f5_hll=>compute_riemann_hll,                 &
@@ -20,6 +22,7 @@ use ruth,                           only : ruth_euler_conservative_to_auxiliary,
                                            ruth_euler_hll_speeds, ruth_euler_hll_waves, ruth_euler_hllc,           &
                                            ruth_euler_hllc_speeds, ruth_euler_hllc_waves, ruth_euler_llf,          &
                                            ruth_euler_llf_speeds, ruth_euler_llf_waves
+use ruth_euler_solvers_any,         only : ruth_euler_hll_any, ruth_euler_hllc_any, ruth_euler_llf_any
 implicit none
 
 real(R8P),    parameter :: GAMMA = 1.4_R8P       !< Specific heats ratio.
@@ -78,7 +81,7 @@ contains
    !< One width: the three solvers, their twins and cores, against FLUME.
    integer(I4P), intent(in) :: nv                                   !< Conservative variables.
    real(R8P)                :: x(20), qL(nv), qR(nv), qaL(nv+3), qaR(nv+3) !< Deviates, states.
-   real(R8P)                :: f(nv), ff(nv), fw(nv), fs(nv)         !< RUTH's, FLUME's, twin's, core's fluxes.
+   real(R8P)                :: f(nv), ff(nv), fw(nv), fs(nv), fa(nv) !< RUTH's, FLUME's, twin's, core's, any width's.
    real(R8P)                :: s, sL, sR, sM, sMc                    !< Speeds.
    integer(I4P)             :: n, d                                  !< Counters.
 
@@ -98,6 +101,7 @@ contains
          case default ; call f10_llf(GAMMA, d, qL, qR, ff)
          endselect
          call compare(f, ff)
+         call ruth_euler_llf_any(nv, GAMMA, d, qL, qR, fa) ; call compare(fa, ff)
          call ruth_euler_llf_waves(nv, GAMMA, d, qL, qR, fw, s)
          call ruth_euler_llf_speeds(nv, d, qL, qaL, qR, qaR, s, fs)
          call compare(fw, f) ; call compare(fs, f)
@@ -110,6 +114,7 @@ contains
          case default ; call f10_hll(GAMMA, d, qL, qR, ff)
          endselect
          call compare(f, ff)
+         call ruth_euler_hll_any(nv, GAMMA, d, qL, qR, fa) ; call compare(fa, ff)
          call ruth_euler_hll_waves(nv, GAMMA, d, qL, qR, fw, sL, sR)
          call ruth_euler_hll_speeds(nv, d, qL, qaL, qR, qaR, sL, sR, fs)
          call compare(fw, f) ; call compare(fs, f)
@@ -122,6 +127,7 @@ contains
          case default ; call f10_hllc(GAMMA, d, qL, qR, ff)
          endselect
          call compare(f, ff)
+         call ruth_euler_hllc_any(nv, GAMMA, d, qL, qR, fa) ; call compare(fa, ff)
          call ruth_euler_hllc_waves(nv, GAMMA, d, qL, qR, fw, sL, sR, sM)
          call ruth_euler_hllc_speeds(nv, d, qL, qaL, qR, qaR, sL, sR, fs, sMc)
          call compare(fw, f) ; call compare(fs, f) ; call compare([sMc], [sM])

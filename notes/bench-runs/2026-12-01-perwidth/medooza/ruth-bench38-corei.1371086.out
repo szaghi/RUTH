@@ -1,0 +1,5 @@
+job 1371086 on gnode25.e4-cluster.lan, cpus 9
+built bench-nvf -Minline
+corei 1 exit 0 08:45:45
+corei 2 exit 0 08:54:55
+corei 3 exit 0 09:04:05

@@ -2,8 +2,9 @@
 program ruth_test_dispatch
 !< RUTH test: the Euler dispatcher returns its solver's flux, bit for bit (plan #1, step 3.3).
 !<
-!< On 10,000 random pairs, nv = 5 and 10, three directions: every id gives its entry point's flux bitwise (3 of 3
-!< solvers); an unknown id (0, 4, -1) gives a flux that is NaN in every component.
+!< On 10,000 random pairs, nv = 5, 6, 7, 9 and 10 (each instance of step 3.8 and the run-time body), three
+!< directions: every id gives its entry point's flux bitwise (3 of 3 solvers); an unknown id (0, 4, -1) gives a flux
+!< that is NaN in every component.
 use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
 use penf,                 only : I4P, I8P
 use ruth,                 only : R_P, RUTH_EULER_SOLVER_HLL, RUTH_EULER_SOLVER_HLLC, RUTH_EULER_SOLVER_LLF,         &
@@ -15,11 +16,12 @@ integer(I8P) :: differing(3)                         !< Values differing bitwise
 logical      :: unknown_nan                          !< Unknown ids give NaN.
 integer(I4P) :: n, d, w, nv, k, bad                  !< Counters, width.
 integer(I4P), parameter :: UNKNOWN(3) = [0_I4P, 4_I4P, -1_I4P] !< Ids no solver has.
+integer(I4P), parameter :: WIDTHS(5) = [5_I4P, 6_I4P, 7_I4P, 9_I4P, 10_I4P] !< The instances' widths and one other.
 
 differing = 0_I8P
 unknown_nan = .true.
-do w=1, 2
-   nv = merge(5_I4P, 10_I4P, w == 1)
+do w=1, size(WIDTHS)
+   nv = WIDTHS(w)
    do n=1, 10000
       call random_number(x)
       call state(x(1:10), nv, qL(1:nv))

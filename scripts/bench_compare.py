@@ -120,7 +120,9 @@ def command_compare(args: argparse.Namespace) -> int:
     return 0 if failures == 0 else 1
 
 
-RATIO_PAIRS = (('ruth_llf', 'llf'), ('ruth_hll', 'hll'), ('ruth_hllc', 'hllc'), ('ruth_dispatch', 'ruth_hllc'))
+RATIO_PAIRS = (('ruth_llf', 'llf'), ('ruth_hll', 'hll'), ('ruth_hllc', 'hllc'), ('ruth_dispatch', 'ruth_hllc'),
+               ('inst_llf', 'llf'), ('inst_hll', 'hll'), ('inst_hllc', 'hllc'),
+               ('ruth_llf', 'inst_llf'), ('ruth_hll', 'inst_hll'), ('ruth_hllc', 'inst_hllc'))
 
 
 def command_ratios(args: argparse.Namespace) -> int:
@@ -131,6 +133,8 @@ def command_ratios(args: argparse.Namespace) -> int:
     beyond = 0
     for num, den in RATIO_PAIRS:
         cells = []
+        if not all((num, nv) in run and (den, nv) in run for run in runs for nv in widths):
+            continue  # a run of an older bench, without the instances of step 3.8
         for nv in widths:
             a = statistics.median(run[(num, nv)] for run in runs)
             b = statistics.median(run[(den, nv)] for run in runs)
