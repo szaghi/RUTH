@@ -230,7 +230,10 @@ contains
    ! private procedures
    pure subroutine star_flux(nv, d, s, sM, q, p, fK, f)
    !< The HLLC star-region flux `f_K + S_K (q*_K - q_K)` of the side `K` with outer speed `s` (FLUME's
-   !< `compute_hllc_star_flux`, its velocities `q(RU..RW)/q(R)`, their value in `qa`).
+   !< `compute_hllc_star_flux`, its velocities `q(RU..RW)/q(R)`, their value in `qa`). The star state is held in a local
+   !< array, as FLUME holds it: forming each flux component at once, without the array, was faster on an A30 at nv = 9
+   !< and 10 (step 3.6) but is bitwise FLUME only without FMA contraction (nvfortran `-fast`: 12,928,653 of 822,000,000
+   !< values differ, 2.0e-12), so decision D2 keeps the array.
    integer(I4P), intent(in)  :: nv          !< Conservative variables.
    integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
    real(R_P),    intent(in)  :: s           !< Outer wave speed of the side.

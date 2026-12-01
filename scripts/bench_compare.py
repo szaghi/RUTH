@@ -12,6 +12,10 @@ Subcommands:
 ``baseline RUN RUN RUN --machine NAME [--max-spread F] > FILE``
     Write a baseline: for each kernel, the median of the run medians and the spread. Refuses (exit 1) when a spread
     exceeds ``F``: a baseline with a wider spread cannot carry a 3 % gate.
+``ratios RUN [RUN ...] [--limit L]``
+    Step 3.6: for each width, the median over the runs of RUTH's kernels over their FLUME twins (`ruth_llf`/`llf`,
+    `ruth_hll`/`hll`, `ruth_hllc`/`hllc`: the price of the `nv` dummy, decision D3) and of the dispatcher over static
+    binding (`ruth_dispatch`/`ruth_hllc`: decision D4). Exit 1 if any ratio exceeds L (default 1.03).
 ``compare --baseline FILE RUN [RUN ...] [--tolerance T]``
     For each kernel of the baseline, the median of the runs' medians over the baseline's median. Exit 1 if any ratio
     exceeds ``1 + T + spread`` (T default 0.03, the plan's performance gate), or if a kernel is missing from the runs.
@@ -116,6 +120,28 @@ def command_compare(args: argparse.Namespace) -> int:
     return 0 if failures == 0 else 1
 
 
+RATIO_PAIRS = (('ruth_llf', 'llf'), ('ruth_hll', 'hll'), ('ruth_hllc', 'hllc'), ('ruth_dispatch', 'ruth_hllc'))
+
+
+def command_ratios(args: argparse.Namespace) -> int:
+    """Print RUTH's kernels over FLUME's twins and the dispatcher over static binding, per width."""
+    runs = [read_run(path) for path in args.runs]
+    widths = sorted({nv for run in runs for (_, nv) in run})
+    print(f'{"ratio":>26} ' + ' '.join(f'{"nv=" + str(nv):>8}' for nv in widths))
+    beyond = 0
+    for num, den in RATIO_PAIRS:
+        cells = []
+        for nv in widths:
+            a = statistics.median(run[(num, nv)] for run in runs)
+            b = statistics.median(run[(den, nv)] for run in runs)
+            ratio = a / b
+            beyond += ratio > args.limit
+            cells.append(f'{ratio:7.3f}' + ('*' if ratio > args.limit else ' '))
+        print(f'{num + " / " + den:>26} ' + ' '.join(cells))
+    print(f'{beyond} ratio(s) above {args.limit} (marked *)')
+    return 0 if beyond == 0 else 1
+
+
 def main() -> int:
     """Parse the command line and run the subcommand."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -127,13 +153,18 @@ def main() -> int:
     base.add_argument('runs', type=Path, nargs='+')
     base.add_argument('--machine', required=True)
     base.add_argument('--max-spread', type=float, default=0.05)
+    ratios = sub.add_parser('ratios', help="RUTH's kernels over FLUME's, the dispatcher over static binding")
+    ratios.add_argument('runs', type=Path, nargs='+')
+    ratios.add_argument('--limit', type=float, default=1.03)
     compare = sub.add_parser('compare', help='compare runs with a baseline')
     compare.add_argument('runs', type=Path, nargs='+')
     compare.add_argument('--baseline', type=Path, required=True)
     compare.add_argument('--tolerance', type=float, default=0.03)
     args = parser.parse_args()
     try:
-        return {'spread': command_spread, 'baseline': command_baseline, 'compare': command_compare}[args.command](args)
+        commands = {'spread': command_spread, 'baseline': command_baseline, 'compare': command_compare,
+                    'ratios': command_ratios}
+        return commands[args.command](args)
     except (OSError, ValueError, KeyError) as error:
         print(f'bench_compare: {error}', file=sys.stderr)
         return 2

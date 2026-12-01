@@ -1,0 +1,5 @@
+job 1371054 on gnode01.e4-cluster.lan, NVIDIA A30, 575.51.03
+built bench-nvf-oac-lto (iac)
+a30v2 1 exit 0 00:13:28
+a30v2 2 exit 0 00:14:50
+a30v2 3 exit 0 00:16:14

@@ -1,0 +1,9 @@
+job 1371052 on gnode25.e4-cluster.lan, cpus 10, Intel(R) Xeon(R) Gold 6338 CPU @ 2.00GHz
+built bench-gnu
+built bench-nvf
+bench-gnu 1 exit 0 00:13:27
+bench-nvf 1 exit 0 00:20:36
+bench-gnu 2 exit 0 00:28:01
+bench-nvf 2 exit 0 00:35:08
+bench-gnu 3 exit 0 00:42:32
+bench-nvf 3 exit 0 00:49:40

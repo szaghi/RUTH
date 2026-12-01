@@ -43,7 +43,7 @@ modes = static-gnu shared-gnu
         tests-intel tests-intel-debug
         static-gnu-r4 shared-gnu-r4 static-nvf-r4 shared-nvf-r4 static-intel-r4 shared-intel-r4
         tests-gnu-r4 tests-gnu-debug-r4 tests-nvf-r4 tests-nvf-oac-r4 tests-intel-r4
-        bench-gnu bench-nvf bench-nvf-oac bench-nvf-oac-lto
+        bench-gnu bench-gnu-lto bench-nvf bench-nvf-oac bench-nvf-oac-lto
 
 [common-variables]
 $EXDIRS = PENF/src/tests/ PENF/src/third_party/ PENF/scripts/ PENF/docs/
@@ -234,6 +234,14 @@ cflags    = -c -O3 $STD_INT -fp-model=precise
 [bench-gnu]
 help      = Benchmark, gfortran, optimised, one core
 template  = template-bench template-gnu template-release
+
+# gfortran with link-time optimisation: RUTH's kernels inlined at a call site where nv is a constant, as device LTO
+# does on the GPU (plan step 3.6: whether the nv dummy of D3 costs anything once inlined)
+[bench-gnu-lto]
+help      = Benchmark, gfortran, optimised, link-time optimisation, one core
+template  = template-bench template-gnu template-release
+cflags    = -c $STD_GNU -flto
+lflags    = -flto -O3 -funroll-loops
 
 [bench-nvf]
 help      = Benchmark, nvfortran, optimised, one core

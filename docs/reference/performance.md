@@ -107,3 +107,63 @@ differed by 25 % between runs: whole stretches of a run executed slower, which n
 removes. The likely cause is that `taskset` pins a virtual CPU, which Windows schedules over the processor's
 performance and efficiency cores. The rejected runs are kept in `notes/bench-runs/2026-11-30/rejected-host/`. The
 workstation's GPU is unaffected: its baselines above stand.
+
+## RUTH against ADAM (plan step 3.6)
+
+The bench also runs RUTH's kernels next to FLUME's (`ruth_llf`, `ruth_hll`, `ruth_hllc`) and the dispatcher with the
+HLLC id read at run time (`ruth_dispatch`). FLUME's kernels are fixed-width instances of the same arithmetic, so a
+RUTH kernel over its FLUME twin prices the `nv` dummy of decision D3, and the dispatcher over `ruth_hllc` prices
+static binding against run-time selection, decision D4. `scripts/bench_compare.py ratios` takes the median over three
+whole-program runs; the gate is 1.03.
+
+**A30** (medooza gnode01, `bench-nvf-oac-lto --varset iac`, jobs 1371053 and 1371054, spread at most 3.5 %):
+
+| ratio | nv = 5 | 6 | 9 | 10 |
+|---|---|---|---|---|
+| `ruth_llf / llf` | 0.94 | 1.04 | 0.98 | 1.00 |
+| `ruth_hll / hll` | 1.01 | 1.00 | 1.01 | 1.00 |
+| `ruth_hllc / hllc` (the star state in a local array, as FLUME) | 0.96 | 1.01 | **1.13** | **1.11** |
+| `ruth_hllc / hllc`, the star flux formed component by component (not adopted) | 0.84 | 0.89 | **1.08** | **1.05** |
+| `ruth_dispatch / ruth_hllc` | 1.00 | 1.00 | 0.99 | 1.00 |
+
+HLLC's star flux holds the star state in an `RUTH_NV_MAX`-wide local array, as FLUME holds its `NV_K`-wide one. Forming
+each flux component and using it at once took HLLC from 1.13 and 1.11 to 1.08 and 1.05 at the wide states, and made it
+faster than FLUME at the narrow ones; it is not adopted. With the same expressions, it is bitwise FLUME only where the
+compiler does not contract a product and a sum into an FMA: gfortran on x86-64 agrees on all 822,000,000 values of
+`ruth_test_adam`, nvfortran `-fast` differs on 12,928,653 of them (2.0e-12), because `c * x - q` contracts once the
+product is no longer stored. Decision D2 (bitwise FLUME until step 6.4) keeps the array.
+
+**One core** (medooza gnode25, Xeon Gold 6338, `sbatch -c 1`, gfortran 16.2 `-O3 -funroll-loops`, job 1371052),
+the median of three runs (spread at most 0.9 %):
+
+| ratio | nv = 5 | 6 | 9 | 10 |
+|---|---|---|---|---|
+| `ruth_llf / llf` | 1.12 | 1.26 | 1.14 | 1.34 |
+| `ruth_hll / hll` | 1.35 | 1.19 | 1.16 | 1.27 |
+| `ruth_hllc / hllc` | 1.15 | 1.15 | 1.08 | 1.18 |
+| `ruth_dispatch / ruth_hllc` | 1.02 | 1.02 | 1.01 | 1.01 |
+| with `-flto` (`bench-gnu-lto`): `ruth_llf / llf` | 1.52 | 1.51 | 1.53 | 1.62 |
+| with `-flto` (job 1371055, the star flux without the array): `ruth_hllc / hllc` | 1.14 | 1.09 | 0.98 | 0.99 |
+| nvfortran 26.9 `-O4 -fast` (job 1371052): `ruth_hllc / hllc` | 1.38 | 1.30 | 1.29 | 1.24 |
+| nvfortran: `ruth_llf / llf` | 1.24 | 1.21 | 1.17 | 1.13 |
+| nvfortran: `ruth_hll / hll` | 1.37 | 1.39 | 1.30 | 1.30 |
+
+**RTX 4070** (the local GPU, device 1, `bench-nvf-oac-lto`, cc89, three runs on a quiet host for each form of the
+star flux, spread at most 0.9 %; a consumer GPU, whose FP64 throughput is 1/64 of its FP32):
+
+| ratio | nv = 5 | 6 | 9 | 10 |
+|---|---|---|---|---|
+| `ruth_llf / llf` | **1.09** | **1.07** | **1.05** | **1.04** |
+| `ruth_hll / hll` | **1.06** | **1.05** | 1.025 | 1.02 |
+| `ruth_hllc / hllc` (the star state in a local array, as FLUME) | **1.05** | **1.05** | **1.032** | 1.029 |
+| `ruth_hllc / hllc`, the star flux formed component by component (not adopted) | 1.02 | 1.02 | 1.01 | 1.01 |
+| `ruth_dispatch / ruth_hllc` | 1.00 | 1.00 | 1.00 | 1.00 |
+
+**What it says.** Run-time selection is free: the dispatcher costs at most 2 % on the core and nothing on either GPU, so
+D4 stands. The `nv` dummy is not free on a core, and link-time optimisation does not close the gap (it speeds FLUME up
+as much). Two differences from FLUME's kernels remain besides the run-time width: the loops over `nv` cannot be
+unrolled at compile time, and the equation-of-state-free core layer of D5 recomputes each side's normal velocity,
+`q(1+d)/q(1)`, a division FLUME reads from the auxiliary state it already has; a division costs far more on a core than
+on a data-centre GPU. The RTX 4070 agrees: there FP64 is scarce, as on a core, and every kernel fails at the narrow
+widths, the cheapest (LLF), where the extra divisions weigh most, by the most. By the plan a failure here changes the design, not the gate: the choice between D3's fallback (per-width
+instances) and a core layer that takes the auxiliary state is the owner's.
