@@ -56,6 +56,7 @@ export default withMermaid({
             { text: 'The exact solver',       link: '/verification/exact' },
             { text: 'Euler 1D',               link: '/verification/euler1d' },
             { text: 'Euler 2D',               link: '/verification/euler2d' },
+            { text: 'Mutation testing',       link: '/verification/mutation' },
           ],
         },
         {

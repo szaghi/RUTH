@@ -1,0 +1,46 @@
+# RUTH mutation run, G2 (plan #1): the exact solver and the system layer, 2026-11-30
+# python3 scripts/mutation_test.py --only exact,euler (gfortran 16.2, tests-gnu, --force-compile per mutant)
+#
+# run 1, on the suite of 2.4 + check (e) of ruth_test_exact:
+  c2a-pressure-half            killed by ruth_test_adam_euler_system, ruth_test_euler_system, ruth_test_exact
+  c2a-enthalpy-sign            killed by ruth_test_adam_euler_system, ruth_test_euler_system, ruth_vv_euler2d
+  c2a-sound-speed              killed by ruth_test_adam_euler_system, ruth_test_euler_system
+  c2a-scalar-divisor           killed by ruth_test_adam_euler_system, ruth_test_euler_system
+  eigenvalue-acoustic          killed by ruth_test_adam_euler_system, ruth_test_euler_system
+  eigenvalue-scalar            killed by ruth_test_adam_euler_system, ruth_test_euler_system
+  tangent-collapsed            killed by ruth_test_adam_euler_system, ruth_test_euler_system, ruth_vv_euler2d
+  right-vector-energy          killed by ruth_test_adam_euler_system, ruth_test_euler_system, ruth_vv_euler1d, ruth_vv_euler2d
+  left-vector-b1               killed by ruth_test_adam_euler_system, ruth_test_euler_system, ruth_vv_euler1d, ruth_vv_euler2d
+  left-vector-acoustic         killed by ruth_test_adam_euler_system, ruth_test_euler_system, ruth_vv_euler1d, ruth_vv_euler2d
+  left-vector-scalar           killed by ruth_test_adam_euler_system, ruth_test_euler_system
+  flux-pressure                killed by ruth_test_adam_euler_system, ruth_test_euler_system, ruth_test_exact, ruth_vv_euler2d
+  flux-energy                  killed by ruth_test_adam_euler_system, ruth_test_euler_system, ruth_test_exact, ruth_vv_euler2d
+  roe-weight                   killed by ruth_test_adam_euler_system
+  roe-sound-speed              killed by ruth_test_adam_euler_system, ruth_vv_euler1d, ruth_vv_euler2d
+  p2c-kinetic-energy           killed by ruth_test_adam_euler_system, ruth_test_euler_system
+  vacuum-condition             killed by ruth_test_exact, ruth_vv_euler1d
+  star-velocity-sign           killed by ruth_test_exact, ruth_vv_euler1d, ruth_vv_euler2d
+  shock-coefficient            killed by ruth_test_exact, ruth_vv_euler1d
+  rarefaction-exponent         killed by ruth_test_exact
+  left-shock-density           killed by ruth_test_exact, ruth_vv_euler1d, ruth_vv_euler2d
+  right-shock-speed            SURVIVED
+  left-fan-velocity            killed by ruth_test_exact
+  right-fan-sound              killed by ruth_test_exact
+  star-isentrope               killed by ruth_test_exact
+  flux-tangential-side         killed by ruth_test_exact, ruth_vv_euler2d
+  flux-energy-transverse       killed by ruth_test_exact, ruth_vv_euler2d
+  flux-scalar-side             killed by ruth_test_exact
+  flux-vacuum                  SURVIVED
+  27 of 29 mutants killed
+  survivors: right-shock-speed, flux-vacuum
+#
+# the two survivors, after check (f) (wave positions) and the vacuum-at-face case of (e):
+  right-shock-speed            killed by ruth_test_exact
+  flux-vacuum                  SURVIVED
+  1 of 2 mutants killed
+  survivors: flux-vacuum
+# flux-vacuum survived again: the check used maxval, which skips NaN; with all(abs(f) <= 0):
+  flux-vacuum                  killed by ruth_test_exact
+  1 of 1 mutants killed
+#
+# result: 29 of 29 mutants killed

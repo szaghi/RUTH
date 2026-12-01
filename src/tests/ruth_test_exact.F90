@@ -16,10 +16,21 @@ program ruth_test_exact
 !<     of the speeds `c_L + c_R + |u_R - u_L|` (the pressure function is a velocity), and an independent solution, the
 !<     iteration on the contact velocity of FORESEER rewritten here (bisection: each side's pressure from its own wave
 !<     curve, the shock relation inverted in closed form), agrees to TOL_EXACT_CROSS;
-!< (d) no problem of (a) or (c) needs more Newton steps than RUTH_EXACT_ITERATIONS_MAX.
+!< (d) no problem of (a) or (c) needs more Newton steps than RUTH_EXACT_ITERATIONS_MAX;
+!< (e) Godunov's flux (`ruth_euler_exact_flux`): for two equal states it is the physical flux (`ruth_euler_flux`) to
+!<     TOL_EXACT_FLUX, on 1,000 random states, nv = 5, 6, 9, 10, three directions; on 1,000 random pairs (nv = 10, three
+!<     directions) it equals the physical flux of the solution sampled at x/t = 0, rebuilt here with the tangential
+!<     velocity and the advected components of the side of the contact the face lies on; through a generated vacuum it
+!<     is exactly zero, and next to a vacuum data state it is the flux of the fan sampled at x/t = 0, or exactly zero
+!<     when x/t = 0 is in the vacuum (`flux-vacuum`, a mutant of G2, survived without this case);
+!< (f) where the waves are: on Toro's five tests, each shock's speed rebuilt from the star values by conservation of
+!<     mass, `S = (rho* u* - rho u)/(rho* - rho)`, and each rarefaction's head `u -+ a` and tail `u* -+ a*`; the sampled
+!<     solution is the star (or fan) state just inside each and the data (or fan) state just outside, to TOL_EXACT_VACUUM of the
+!<     density (`right-shock-speed`, a mutant of G2, moved the right shock unseen by (a) to (e)).
 use penf,                 only : I4P
-use ruth,                 only : R_P, RUTH_EXACT_ITERATIONS_MAX, ruth_euler_exact_sample, ruth_euler_exact_star
-use ruth_test_parameters, only : TOL_EXACT_CROSS, TOL_EXACT_RESIDUAL, TOL_EXACT_VACUUM
+use ruth,                 only : R_P, RUTH_EXACT_ITERATIONS_MAX, ruth_euler_conservative_to_auxiliary,               &
+                                 ruth_euler_exact_flux, ruth_euler_exact_sample, ruth_euler_exact_star, ruth_euler_flux
+use ruth_test_parameters, only : TOL_EXACT_CROSS, TOL_EXACT_FLUX, TOL_EXACT_RESIDUAL, TOL_EXACT_VACUUM
 implicit none
 
 real(R_P),    parameter :: GAMMA = 1.4_R_P     !< Specific heats ratio.
@@ -34,6 +45,8 @@ max_iterations = 0_I4P
 call toro_tests
 call vacuum_tests
 call random_tests
+call flux_tests
+call wave_positions
 call check(max_iterations <= RUTH_EXACT_ITERATIONS_MAX, '(d) Newton steps within the cap')
 print '(A,I0,A,I0)', '# largest number of Newton steps: ', max_iterations, ', cap ', RUTH_EXACT_ITERATIONS_MAX
 if (failures > 0_I4P) then
@@ -194,6 +207,173 @@ contains
    call check(worst_p <= TOL_EXACT_CROSS, '(c) p* against the contact-velocity iteration')
    call check(worst_u <= TOL_EXACT_CROSS, '(c) u* against the contact-velocity iteration')
    endsubroutine random_tests
+
+   subroutine flux_tests
+   !< (e) Godunov's flux: consistency, the sampled state with the upwind side's transverse values, the vacuum.
+   integer(I4P), parameter :: WIDTHS(4) = [5_I4P, 6_I4P, 9_I4P, 10_I4P] !< FLUME's widths.
+   real(R_P)    :: qL(10), qR(10), f(10), g(10), qa(13) !< States, fluxes, auxiliary state.
+   real(R_P)    :: x(16), rL, uL, pL, rR, uR, pR       !< Deviates, the 1D data.
+   real(R_P)    :: p_star, u_star, r, un, p, e, ut(2)   !< Star values, the solution at x/t = 0.
+   real(R_P)    :: worst_equal, worst_pair, worst_vacuum, scale !< Largest errors, scale.
+   integer(I4P) :: iterations, side, n, w, nv, d, d1, d2, v !< Counters, widths, directions.
+
+   worst_equal = 0._R_P ; worst_pair = 0._R_P ; worst_vacuum = 0._R_P
+   do w=1, size(WIDTHS)
+      nv = WIDTHS(w)
+      do n=1, 1000
+         call random_number(x)
+         call random_conservative(x(1:5), qL(1:5))
+         if (nv > 5) qL(6:nv) = qL(1) * (0.1_R_P + 0.9_R_P * x(6:nv))
+         do d=1, 3
+            call ruth_euler_exact_flux(nv, GAMMA, d, qL(1:nv), qL(1:nv), f(1:nv))
+            call ruth_euler_conservative_to_auxiliary(nv, GAMMA, 1._R_P, qL(1:nv), qa(1:nv+3))
+            call ruth_euler_flux(nv, d, qL(1:nv), qa(1:nv+3), g(1:nv))
+            scale = maxval(abs(g(1:nv))) + maxval(abs(qL(1:nv)))
+            if (.not.(maxval(abs(f(1:nv) - g(1:nv))) / scale <= worst_equal)) &
+               worst_equal = maxval(abs(f(1:nv) - g(1:nv))) / scale
+         enddo
+      enddo
+   enddo
+   nv = 10_I4P
+   do n=1, 1000
+      call random_number(x)
+      call random_conservative(x(1:5), qL(1:5))
+      call random_conservative(x(6:10), qR(1:5))
+      qL(6:10) = qL(1) * (0.1_R_P + 0.9_R_P * x(11:15))
+      call random_number(x)
+      qR(6:10) = qR(1) * (0.1_R_P + 0.9_R_P * x(1:5))
+      do d=1, 3
+         d1 = mod(d, 3) + 1
+         d2 = mod(d + 1, 3) + 1
+         call primitive(qL, d, rL, uL, pL)
+         call primitive(qR, d, rR, uR, pR)
+         if (2._R_P / (GAMMA - 1._R_P) * (sqrt(GAMMA * pL / rL) + sqrt(GAMMA * pR / rR)) <= uR - uL) cycle
+         call ruth_euler_exact_star(GAMMA, rL, uL, pL, rR, uR, pR, p_star, u_star, iterations)
+         call ruth_euler_exact_sample(GAMMA, rL, uL, pL, rR, uR, pR, p_star, u_star, 0._R_P, r, un, p, side)
+         if (side < 0_I4P) then
+            ut = [qL(1+d1), qL(1+d2)] / qL(1)
+            g(6:10) = r * un * qL(6:10) / qL(1)
+         else
+            ut = [qR(1+d1), qR(1+d2)] / qR(1)
+            g(6:10) = r * un * qR(6:10) / qR(1)
+         endif
+         e = p / (GAMMA - 1._R_P) + 0.5_R_P * r * (un**2 + ut(1)**2 + ut(2)**2)
+         g(1) = r * un
+         g(1+d) = r * un * un + p
+         g(1+d1) = r * un * ut(1)
+         g(1+d2) = r * un * ut(2)
+         g(5) = un * (e + p)
+         call ruth_euler_exact_flux(nv, GAMMA, d, qL, qR, f)
+         scale = maxval(abs(g)) + 1._R_P
+         if (.not.(maxval(abs(f - g)) / scale <= worst_pair)) worst_pair = maxval(abs(f - g)) / scale
+      enddo
+   enddo
+   ! vacuum generated around x/t = 0: zero flux; a vacuum on the right: the flux of the left fan at x/t = 0
+   qL(1:5) = [1._R_P, -4._R_P, 0.3_R_P, 0._R_P, 0.4_R_P / (GAMMA - 1._R_P) + 0.5_R_P * (16._R_P + 0.09_R_P)]
+   qR(1:5) = [1._R_P,  4._R_P, 0.3_R_P, 0._R_P, 0.4_R_P / (GAMMA - 1._R_P) + 0.5_R_P * (16._R_P + 0.09_R_P)]
+   qL(6:10) = 0.5_R_P ; qR(6:10) = 0.7_R_P
+   call ruth_euler_exact_flux(nv, GAMMA, 1_I4P, qL, qR, f)
+   worst_vacuum = 0._R_P
+   if (.not.all(abs(f) <= 0._R_P)) worst_vacuum = huge(1._R_P) ! all(): maxval skips NaN when some value is not NaN
+   qL(1:5) = [1._R_P, 0.5_R_P, 0.2_R_P, 0._R_P, 1._R_P / (GAMMA - 1._R_P) + 0.5_R_P * (0.25_R_P + 0.04_R_P)]
+   qR = 0._R_P
+   call ruth_euler_exact_flux(nv, GAMMA, 1_I4P, qL, qR, f)
+   call ruth_euler_exact_sample(GAMMA, 1._R_P, 0.5_R_P, 1._R_P, 0._R_P, 0._R_P, 0._R_P, 0._R_P, 0._R_P, 0._R_P, &
+                                r, un, p, side)
+   e = p / (GAMMA - 1._R_P) + 0.5_R_P * r * (un**2 + 0.04_R_P)
+   g(1:5) = [r * un, r * un * un + p, r * un * 0.2_R_P, 0._R_P, un * (e + p)]
+   g(6:10) = r * un * qL(6:10)
+   if (all(abs(f - g) <= TOL_EXACT_FLUX * (maxval(abs(g)) + 1._R_P))) then
+      worst_vacuum = max(worst_vacuum, maxval(abs(f - g)) / (maxval(abs(g)) + 1._R_P))
+   else
+      worst_vacuum = huge(1._R_P)
+   endif
+   if (side /= -1_I4P) worst_vacuum = huge(1._R_P)
+   ! a vacuum on the right with x/t = 0 inside it (the left fan's front at u + 2a/(gamma-1) < 0): zero flux, no NaN
+   qL(1:5) = [1._R_P, -7._R_P, 0.3_R_P, 0._R_P, 1._R_P / (GAMMA - 1._R_P) + 0.5_R_P * (49._R_P + 0.09_R_P)]
+   qR = 0._R_P
+   call ruth_euler_exact_flux(nv, GAMMA, 1_I4P, qL, qR, f)
+   if (.not.all(abs(f) <= 0._R_P)) worst_vacuum = huge(1._R_P)
+   print '(A,3ES10.2)', '# Godunov flux: equal states, random pairs, vacuum: ', worst_equal, worst_pair, worst_vacuum
+   call check(worst_equal <= TOL_EXACT_FLUX, '(e) flux of two equal states is the physical flux')
+   call check(worst_pair <= TOL_EXACT_FLUX, '(e) flux of the sampled state, upwind transverse values')
+   call check(worst_vacuum <= TOL_EXACT_FLUX, '(e) flux through and next to a vacuum')
+   endsubroutine flux_tests
+
+   subroutine wave_positions
+   !< (f) The shocks at their Rankine-Hugoniot speeds, the rarefactions between their heads and tails.
+   real(R_P), parameter :: DATA(6,5) = reshape([                                            &
+      1._R_P,       0._R_P,      1._R_P,     0.125_R_P,   0._R_P,       0.1_R_P,     &
+      1._R_P,      -2._R_P,      0.4_R_P,    1._R_P,      2._R_P,       0.4_R_P,     &
+      1._R_P,       0._R_P,   1000._R_P,     1._R_P,      0._R_P,       0.01_R_P,    &
+      1._R_P,       0._R_P,      0.01_R_P,   1._R_P,      0._R_P,     100._R_P,      &
+      5.99924_R_P, 19.5975_R_P, 460.894_R_P, 5.99242_R_P, -6.19633_R_P, 46.0950_R_P], [6, 5]) !< rL uL pL rR uR pR.
+   real(R_P)    :: p_star, u_star, r_star, r, u, p, rK, uK, pK, cK, speed, head, tail, delta, sgn, worst !< Waves.
+   integer(I4P) :: t, k, iterations                                                                    !< Counters.
+
+   worst = 0._R_P
+   do t=1, 5
+      call ruth_euler_exact_star(GAMMA, DATA(1,t), DATA(2,t), DATA(3,t), DATA(4,t), DATA(5,t), DATA(6,t), &
+                                 p_star, u_star, iterations)
+      do k=1, 2 ! 1 the left wave, 2 the right wave
+         sgn = merge(-1._R_P, 1._R_P, k == 1)
+         rK = DATA(1+3*(k-1),t) ; uK = DATA(2+3*(k-1),t) ; pK = DATA(3+3*(k-1),t)
+         cK = sqrt(GAMMA * pK / rK)
+         ! the star density of this side, sampled just at the contact on its side
+         call sample_test(DATA(:,t), p_star, u_star, u_star + sgn * 1.e4_R_P * epsilon(1._R_P) * (abs(u_star) + cK), &
+                          r_star, u, p)
+         delta = 1.e4_R_P * epsilon(1._R_P) * (abs(uK) + cK + abs(u_star)) ! well clear of roundoff, of every kind
+         if (p_star > pK) then ! shock: speed from mass conservation across it
+            speed = (r_star * u_star - rK * uK) / (r_star - rK)
+            call sample_test(DATA(:,t), p_star, u_star, speed - sgn * delta, r, u, p) ; worst = max(worst, abs(r - r_star) / r_star)
+            call sample_test(DATA(:,t), p_star, u_star, speed + sgn * delta, r, u, p) ; worst = max(worst, abs(r - rK) / rK)
+         else ! rarefaction: data state before the head, star state past the tail
+            head = uK + sgn * cK
+            tail = u_star + sgn * cK * (p_star / pK)**((GAMMA - 1._R_P) / (2._R_P * GAMMA))
+            call sample_test(DATA(:,t), p_star, u_star, head + sgn * delta, r, u, p) ; worst = max(worst, abs(r - rK) / rK)
+            call sample_test(DATA(:,t), p_star, u_star, tail - sgn * delta, r, u, p) ; worst = max(worst, abs(r - r_star) / r_star)
+         endif
+      enddo
+   enddo
+   print '(A,ES10.2)', '# wave positions on Toro''s tests: largest density error just inside and outside ', worst
+   call check(worst <= TOL_EXACT_VACUUM, '(f) shocks and rarefaction edges where they belong')
+   endsubroutine wave_positions
+
+   subroutine sample_test(data, p_star, u_star, s, r, u, p)
+   !< The solution of the Riemann problem `data` = (rL, uL, pL, rR, uR, pR) at s.
+   real(R_P), intent(in)  :: data(6)        !< Data.
+   real(R_P), intent(in)  :: p_star, u_star !< Star values.
+   real(R_P), intent(in)  :: s              !< Speed x/t.
+   real(R_P), intent(out) :: r, u, p        !< Density, velocity, pressure.
+   integer(I4P)           :: side           !< Side of the contact.
+
+   call ruth_euler_exact_sample(GAMMA, data(1), data(2), data(3), data(4), data(5), data(6), p_star, u_star, s, &
+                                r, u, p, side)
+   endsubroutine sample_test
+
+   subroutine random_conservative(x, q)
+   !< The Euler components of a random admissible state from five deviates.
+   real(R_P), intent(in)  :: x(5) !< Deviates.
+   real(R_P), intent(out) :: q(5) !< Conservative variables.
+   real(R_P)              :: r, p !< Density, pressure.
+
+   r = 10._R_P**(2._R_P * x(1) - 1._R_P)
+   p = 10._R_P**(2._R_P * x(2) - 1._R_P)
+   q(1) = r
+   q(2:4) = r * (4._R_P * x(3:5) - 2._R_P)
+   q(5) = p / (GAMMA - 1._R_P) + 0.5_R_P * (q(2)**2 + q(3)**2 + q(4)**2) / r
+   endsubroutine random_conservative
+
+   subroutine primitive(q, d, r, un, p)
+   !< Density, normal velocity and pressure of a conservative state.
+   real(R_P),    intent(in)  :: q(:)       !< Conservative variables.
+   integer(I4P), intent(in)  :: d          !< Direction.
+   real(R_P),    intent(out) :: r, un, p   !< Density, normal velocity, pressure.
+
+   r = q(1)
+   un = q(1+d) / r
+   p = (GAMMA - 1._R_P) * (q(5) - 0.5_R_P * (q(2)**2 + q(3)**2 + q(4)**2) / r)
+   endsubroutine primitive
 
    pure function wave_function(p, rK, pK, cK) result(f)
    !< The pressure function of one side, written here from Toro's eqs. 4.6-4.7 (not the solver's).
