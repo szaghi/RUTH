@@ -21,10 +21,17 @@ check = fobis fetch
         fobis build --mode tests-gnu
         bash scripts/run_tests.sh
 
-# PENF is compiled from its sources by the compiler of the mode (no per-compiler PENF build to keep in step)
+# PENF is compiled from its sources by the compiler of the mode (no per-compiler PENF build to keep in step).
+# SETH, SELAH, GIDEON and FUNDAL serve the tests only (plan #1, step 2.4: the integration harness takes its space
+# operators from SETH and GIDEON, its time operators from SELAH): the library modes build ruth.F90's tree, which uses
+# none of them. fobis fetch is not recursive, so their own dependencies (FUNDAL) are listed here
 [dependencies]
 deps_dir = src/third_party
 PENF     = https://github.com/szaghi/PENF :: branch=master
+FUNDAL   = https://github.com/szaghi/FUNDAL :: branch=main
+SELAH    = https://github.com/szaghi/SELAH :: branch=main
+GIDEON   = https://github.com/szaghi/GIDEON :: branch=main
+SETH     = https://github.com/szaghi/SETH :: branch=main
 
 [modes]
 # the first mode is the default (fobis build, scripts/install.sh): the library any gfortran can build
@@ -40,6 +47,17 @@ modes = static-gnu shared-gnu
 
 [common-variables]
 $EXDIRS = PENF/src/tests/ PENF/src/third_party/ PENF/scripts/ PENF/docs/
+          FUNDAL/src/tests/ FUNDAL/src/examples/ FUNDAL/docs/ FUNDAL/compilers_proofs/ FUNDAL/scripts/
+          SELAH/src/tests/ SELAH/src/bench/ SELAH/src/third_party/ SELAH/docs/ SELAH/scripts/ SELAH/notes/
+          GIDEON/src/tests/ GIDEON/src/bench/ GIDEON/src/third_party/ GIDEON/docs/ GIDEON/scripts/ GIDEON/notes/
+          SETH/src/tests/ SETH/src/bench/ SETH/src/third_party/ SETH/docs/ SETH/scripts/ SETH/notes/
+          SETH/src/examples/ GIDEON/src/examples/ SELAH/src/examples/
+# the test-only dependencies, and the harness programs that use them (step 2.4): host-side, R8P verification, left
+# out of the R4P modes (a fifth order is not measurable within single precision on these grids), of the OpenACC modes
+# (SELAH's directives need its device build, and the harness's fields are host memory) and of the bench modes
+# (src/tests/harness/: a directory of its own, which fpm does not search, so fpm test builds without them)
+$DEPS_TESTONLY = src/third_party/FUNDAL/ src/third_party/SELAH/ src/third_party/GIDEON/ src/third_party/SETH/
+                 src/tests/harness/
 $STD_GNU = -std=f2018
 $STD_INT = -standard-semantics -std18
 # NVIDIA compute capability of the OpenACC modes; override with --varset (e.g. --varset cc90)
@@ -119,6 +137,7 @@ help      = Tests, nvfortran, OpenACC on the GPU of compute capability $GPU_CC
 template  = template-tests template-nvf template-release
 cflags    = -c -acc -gpu=$GPU_CC -Minfo=accel
 lflags    = -acc -gpu=$GPU_CC
+exclude_dirs = $EXDIRS $DEPS_TESTONLY
 
 # ADAM's FNL build of the kernels: -fast with device link-time optimisation, so a kernel called in a device loop is
 # inlined there (the build a consumer of the library runs in production; SETH's mode of the same name)
@@ -127,6 +146,7 @@ help      = Tests, nvfortran, OpenACC on the GPU of compute capability $GPU_CC w
 template  = template-tests template-nvf template-release
 cflags    = -c -acc -gpu=$GPU_CC,lto -fast -Minfo=accel
 lflags    = -acc -gpu=$GPU_CC,lto -fast
+exclude_dirs = $EXDIRS $DEPS_TESTONLY
 
 [tests-intel]
 help      = Tests, ifx, optimised (fortran-toolchains matrix: family intel)
@@ -274,17 +294,21 @@ preproc = -D_R_P_IS_R4P
 [template-r4-tests]
 template     = template-r4
 build_dir    = exe-r4/
-exclude_dirs = $EXDIRS src/tests/adam_reference/
+exclude_dirs = $EXDIRS src/tests/adam_reference/ $DEPS_TESTONLY
 exclude      = src/tests/ruth_test_adam_reference.F90 src/tests/ruth_test_layout.F90
                src/tests/ruth_test_adam_euler_system.F90
 
 [template-tests]
 src       = src/lib/ src/tests/
 build_dir = exe/
+# SELAH's kernels include FUNDAL's fundal.H; FUNDAL's MPI handler is compiled empty (the tests are per rank)
+include   = src/third_party/FUNDAL/src/lib/
+preproc   = -DFUNDAL_NO_MPI
 
 [template-bench]
 src       = src/lib/ src/tests/adam_reference/ src/bench/
 build_dir = exe-bench/
+exclude_dirs = $EXDIRS $DEPS_TESTONLY
 
 # ── rules ────────────────────────────────────────────────────────────────────
 [rule-makecoverage]

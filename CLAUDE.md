@@ -79,6 +79,11 @@ regression and the performance gate (3 % per kernel) also apply.
 - **The frozen ADAM reference:** `notes/adam-reference/` and `src/tests/adam_reference/` hold FLUME's kernels byte for
   byte from one ADAM commit (`ADAM_COMMIT`, `SHA256SUMS`), the reference of the bitwise gates. Never edit them; a
   refresh is a commit of its own. They are R8P, so the `-r4` modes exclude them (and every test that uses them).
+- **The integration harness (plan step 2.4):** `src/tests/harness/ruth_vv_harness.F90` and the programs `ruth_vv_euler1d`,
+  `ruth_vv_euler2d` solve the Euler equations with SETH's WENO5 interpolation, GIDEON's face derivatives, SETH's
+  positivity limiter and SELAH's SSP-RK3 around RUTH's face flux. SETH, SELAH, GIDEON and FUNDAL are **test-only**
+  dependencies (`fobos` `$DEPS_TESTONLY`, which also holds `src/tests/harness/`): the library modes never use them; the R4P,
+  OpenACC and bench modes exclude them, and fpm does not search the harness's directory. Every new solver joins the harness's `FLUXES` and passes its gates.
 - **Files `fobis scaffold` manages:** `.github/workflows/ci.yml` and `matrix.yml`. Change them through the
   `fobos` `[scaffold]` section and then `fobis scaffold sync`, not by hand. `scripts/ci/matrix.sh` belongs to
   the project and may be edited; it builds `tests-$TOOLCHAIN_FAMILY` on gnu, nvf and intel.

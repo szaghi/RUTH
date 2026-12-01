@@ -53,6 +53,8 @@ export default withMermaid({
           items: [
             { text: "ADAM's kernels, frozen", link: '/verification/adam' },
             { text: 'The exact solver',       link: '/verification/exact' },
+            { text: 'Euler 1D',               link: '/verification/euler1d' },
+            { text: 'Euler 2D',               link: '/verification/euler2d' },
           ],
         },
         {
