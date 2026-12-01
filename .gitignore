@@ -24,3 +24,7 @@
 
 # Python bytecode of the docs scripts
 __pycache__/
+
+# the brand generator: its output (copied into docs/public and the theme by hand) and bytecode
+docs/brand/generator/out/
+docs/brand/generator/__pycache__/

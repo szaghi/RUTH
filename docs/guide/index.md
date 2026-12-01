@@ -39,4 +39,8 @@ Phase 1 of the [plan](https://github.com/szaghi/RUTH/issues/1) is done: ADAM's R
 kernels are frozen in the repository as the reference of the port, and their cost per face is measured on an RTX 4070
 and on one core of a medooza node (see [Performance](../reference/performance)). Phase 2 laid the ground every solver
 stands on: the [conventions](./conventions), the [Euler system layer](../reference/euler) (bitwise FLUME's) and the
-[exact Riemann solver](../reference/exact), the reference of the suite. The approximate solvers come with phase 3.
+[exact Riemann solver](../reference/exact), the reference of the suite. Phase 3, released as v0.1.0, brought FLUME's
+three approximate solvers, [LLF, HLL and HLLC](../reference/hll), bitwise FLUME's on every compiler and on the GPU,
+compiled once per width FLUME uses and no slower than ADAM's own (see [Performance](../reference/performance)), the
+[wave speeds](../reference/speeds) and a [run-time dispatcher](../cookbook/run-time-solver). Phase 4 puts them into
+ADAM: [szaghi/adam#167](https://github.com/szaghi/adam/issues/167).

@@ -8,7 +8,8 @@ Riemann solvers for ADAM (`~/fortran/adam`, app FLUME): two states at a face in,
 solver as the reference every approximate solver is tested against. Sibling of SETH, SELAH and GIDEON
 (`~/fortran/{SETH,SELAH,GIDEON}`), whose conventions it follows; successor of FORESEER, which supplies no code.
 
-The repository is a **seed**: `src/lib/` holds only the kind plumbing, and no solver exists yet.
+v0.1.0 holds the Euler system layer, the exact solver, the wave speeds, LLF, HLL and HLLC (bitwise FLUME's) and the
+run-time dispatcher; phase 4 wires them into ADAM (szaghi/adam#167).
 
 ## The plan lives in GitHub issue #1, not in the repository
 
