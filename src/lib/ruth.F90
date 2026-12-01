@@ -8,6 +8,7 @@ module ruth
 use penf, only : I4P, I8P, R4P, R8P
 use ruth_euler
 use ruth_euler_exact
+use ruth_euler_speeds
 use ruth_kind_parameters, only : R_P, RUTH_EXACT_TOLERANCE
 use ruth_parameters
 implicit none
@@ -24,4 +25,6 @@ public :: ruth_euler_conservative_to_auxiliary, ruth_euler_primitive_to_conserva
 public :: ruth_euler_eigenvalues, ruth_euler_eigenvectors, ruth_euler_roe_average
 ! the exact Riemann solver (ruth_euler_exact)
 public :: ruth_euler_exact_star, ruth_euler_exact_sample, ruth_euler_exact_flux
+! the wave-speed estimates (ruth_euler_speeds)
+public :: ruth_euler_speeds_einfeldt, ruth_euler_speeds_davis, ruth_euler_speed_contact
 endmodule ruth
