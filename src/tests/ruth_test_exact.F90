@@ -215,7 +215,7 @@ contains
    real(R_P)    :: x(16), rL, uL, pL, rR, uR, pR       !< Deviates, the 1D data.
    real(R_P)    :: p_star, u_star, r, un, p, e, ut(2)   !< Star values, the solution at x/t = 0.
    real(R_P)    :: worst_equal, worst_pair, worst_vacuum, scale !< Largest errors, scale.
-   integer(I4P) :: iterations, side, n, w, nv, d, d1, d2, v !< Counters, widths, directions.
+   integer(I4P) :: iterations, side, n, w, nv, d, d1, d2 !< Counters, widths, directions.
 
    worst_equal = 0._R_P ; worst_pair = 0._R_P ; worst_vacuum = 0._R_P
    do w=1, size(WIDTHS)
