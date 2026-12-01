@@ -18,5 +18,5 @@ public :: compute_riemann_hllc
 public :: compute_riemann_llf
 
 contains
-#include "adam_reference/adam_flume_euler_library_body.INC"
+#include "../adam_reference/adam_flume_euler_library_body.INC"
 endmodule ruth_test_flume_open10
