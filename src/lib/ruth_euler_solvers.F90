@@ -125,7 +125,8 @@ contains
    endsubroutine ruth_euler_hllc
 
    pure subroutine ruth_euler_llf_waves(nv, gamma, d, qL, qR, f, s)
-   !< The LLF flux of two ideal-gas states and the speeds it used, any width. Width 5, 6, 9 or 10: the instance of that width; any other: the
+   !< The LLF flux of two ideal-gas states and the speeds it used, any width. Width 5, 6, 9 or 10: the instance of
+   !< that width; any other: the
    !< run-time-width body.
    integer(I4P), intent(in)  :: nv          !< Conservative variables.
    real(R_P),    intent(in)  :: gamma       !< Specific heats ratio.
@@ -147,7 +148,8 @@ contains
    endsubroutine ruth_euler_llf_waves
 
    pure subroutine ruth_euler_hll_waves(nv, gamma, d, qL, qR, f, sL, sR)
-   !< The HLL flux of two ideal-gas states and the speeds it used, any width. Width 5, 6, 9 or 10: the instance of that width; any other: the
+   !< The HLL flux of two ideal-gas states and the speeds it used, any width. Width 5, 6, 9 or 10: the instance of
+   !< that width; any other: the
    !< run-time-width body.
    integer(I4P), intent(in)  :: nv          !< Conservative variables.
    real(R_P),    intent(in)  :: gamma       !< Specific heats ratio.
@@ -169,7 +171,8 @@ contains
    endsubroutine ruth_euler_hll_waves
 
    pure subroutine ruth_euler_hllc_waves(nv, gamma, d, qL, qR, f, sL, sR, sM)
-   !< The HLLC flux of two ideal-gas states and the speeds it used, any width. Width 5, 6, 9 or 10: the instance of that width; any other: the
+   !< The HLLC flux of two ideal-gas states and the speeds it used, any width. Width 5, 6, 9 or 10: the instance of
+   !< that width; any other: the
    !< run-time-width body.
    integer(I4P), intent(in)  :: nv          !< Conservative variables.
    real(R_P),    intent(in)  :: gamma       !< Specific heats ratio.
@@ -192,7 +195,8 @@ contains
    endsubroutine ruth_euler_hllc_waves
 
    pure subroutine ruth_euler_llf_speeds(nv, d, qL, qaL, qR, qaR, s, f)
-   !< The LLF flux for the given speeds (core kernel, no equation of state), any width. Width 5, 6, 9 or 10: the instance of that width; any other: the
+   !< The LLF flux for the given speeds (core kernel, no equation of state), any width. Width 5, 6, 9 or 10: the
+   !< instance of that width; any other: the
    !< run-time-width body.
    integer(I4P), intent(in)  :: nv          !< Conservative variables.
    integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
@@ -215,7 +219,8 @@ contains
    endsubroutine ruth_euler_llf_speeds
 
    pure subroutine ruth_euler_hll_speeds(nv, d, qL, qaL, qR, qaR, sL, sR, f)
-   !< The HLL flux for the given speeds (core kernel, no equation of state), any width. Width 5, 6, 9 or 10: the instance of that width; any other: the
+   !< The HLL flux for the given speeds (core kernel, no equation of state), any width. Width 5, 6, 9 or 10: the
+   !< instance of that width; any other: the
    !< run-time-width body.
    integer(I4P), intent(in)  :: nv          !< Conservative variables.
    integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
@@ -238,7 +243,8 @@ contains
    endsubroutine ruth_euler_hll_speeds
 
    pure subroutine ruth_euler_hllc_speeds(nv, d, qL, qaL, qR, qaR, sL, sR, f, sM)
-   !< The HLLC flux for the given speeds (core kernel, no equation of state), any width. Width 5, 6, 9 or 10: the instance of that width; any other: the
+   !< The HLLC flux for the given speeds (core kernel, no equation of state), any width. Width 5, 6, 9 or 10: the
+   !< instance of that width; any other: the
    !< run-time-width body.
    integer(I4P), intent(in)  :: nv          !< Conservative variables.
    integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.

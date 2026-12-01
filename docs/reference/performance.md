@@ -217,7 +217,7 @@ called by name. The runs are in `notes/bench-runs/2026-12-01-perwidth/`.
    Selecting the width first, then the solver, and calling the instances, it costs nothing measurable.
 
 With the three and the change of the next paragraph, on the A30 (job 1371088, five runs; the spread of 6.2 % is a drift
-of the whole run, the first run 3 to 5 % faster on every kernel, which the ratios of kernels of the same run cancel):
+of the whole run, the first run 1.3 to 4.9 % faster on every kernel, which the ratios of kernels of the same run cancel):
 
 | ratio | nv = 5 | 6 | 9 | 10 |
 |---|---|---|---|---|
@@ -250,7 +250,9 @@ at nv = 9 (29.5 ns), where FLUME's takes 24.8 ns; gfortran's build of the same b
 (`-Minfo=loop,vect,inline`) show the same decisions for the two kernels: every routine inlined, the loops fully
 unrolled, the same SIMD loop. Padding the instance's local arrays from 6 to 8 doubles, which changes no bit, took it
 to 26.3 ns, 1.06 (job 1371089), and in that build HLL at nv = 6 moved by 14 % between runs: at six doubles, 48 bytes,
-the arrays straddle cache lines unevenly and the time follows the stack and heap layout, not the source. The padding
+the arrays straddle cache lines unevenly. That the time follows the memory layout is an inference from these
+measurements, not a proof: no hardware counter was read. The padding
 is not adopted (one width, and it does not reach 1.03). The owner accepted the cell (2026-12-01): with it, step 3.6's
 gate is met and decision D3 is closed on its fallback C. The RTX 4070 was not measured for this step: the shared host
-was loaded by other jobs all day, and the sets taken were invalid (17 to 21 % spread).
+was loaded by other jobs all day, and the sets taken were invalid (17 to 21 % spread). The timed binaries precede the
+`RK_SCALARS` guard, which compiles out loops that run zero times at width 5.

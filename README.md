@@ -30,11 +30,11 @@
 <td><b>🎯 FLUME's solvers, bit for bit</b><br><sub>LLF, HLL and HLLC with Einfeldt's and Batten's speeds, and the Euler system layer (conversions, physical flux, eigenvectors, Roe average): ADAM's arithmetic operation for operation, 0 of 1,092,000,000 values different from ADAM's frozen kernels under gfortran, nvfortran and ifx. <a href="https://szaghi.github.io/RUTH/reference/hll">LLF, HLL, HLLC</a> · <a href="https://szaghi.github.io/RUTH/verification/adam">Equivalence</a></sub></td>
 </tr>
 <tr>
-<td><b>⚡ Called from inside your loops</b><br><sub>Every kernel is <code>pure</code>, <code>!$acc routine seq</code> and <code>!$omp declare target</code>, compiled once per width ADAM uses (5, 6, 9, 10 components) and once for any width; a run-time dispatcher costs nothing measurable. On an A30 every solver runs at most at 1.012 of the time of ADAM's own. <a href="https://szaghi.github.io/RUTH/reference/performance">Performance</a> · <a href="https://szaghi.github.io/RUTH/cookbook/run-time-solver">Run-time choice</a></sub></td>
+<td><b>⚡ Called from inside your loops</b><br><sub>Every kernel is <code>pure</code>, <code>!$acc routine seq</code> and <code>!$omp declare target</code>, compiled once per width ADAM uses (5, 6, 9, 10 components) and once for any width; a run-time dispatcher costs at most 3 % of a static call. On an A30 every solver runs at most at 1.012 of the time of ADAM's own. <a href="https://szaghi.github.io/RUTH/reference/performance">Performance</a> · <a href="https://szaghi.github.io/RUTH/cookbook/run-time-solver">Run-time choice</a></sub></td>
 <td><b>🧭 Layered for any gas</b><br><sub>Core kernels on each side's state and auxiliary state with no equation of state inside, speed kernels per equation of state, ideal-gas entry points on top: the barotropic and MHD solvers of ADAM come next on the same core. <a href="https://szaghi.github.io/RUTH/reference/speeds">Wave speeds</a></sub></td>
 </tr>
 <tr>
-<td><b>🔬 Verified in a scheme</b><br><sub>Each solver drives 1-D and 2-D Euler with SETH's WENO5, GIDEON's face derivatives and SELAH's SSP-RK3: fifth order on the vortex, Toro's five tests, configuration 3, positivity, x and y bitwise. Host and GPU agree bitwise; a golden file holds the numbers across compilers and releases. <a href="https://szaghi.github.io/RUTH/verification/euler1d">Euler 1-D</a> · <a href="https://szaghi.github.io/RUTH/verification/euler2d">Euler 2-D</a></sub></td>
+<td><b>🔬 Verified in a scheme</b><br><sub>Each solver drives 1-D and 2-D Euler with SETH's WENO5, GIDEON's face derivatives and SELAH's SSP-RK3: fifth order on the vortex, Toro's five tests, configuration 3, positivity, x and y bitwise. Host and GPU agree bitwise with FMA contraction off (the exact flux to 1e-13); a golden file holds the numbers across compilers and releases. <a href="https://szaghi.github.io/RUTH/verification/euler1d">Euler 1-D</a> · <a href="https://szaghi.github.io/RUTH/verification/euler2d">Euler 2-D</a></sub></td>
 <td><b>🧰 Three compilers, CPU and GPU</b><br><sub>gfortran, nvfortran and ifx, debug and optimised, double and single precision, plus the OpenACC build with device link-time optimisation; built with FoBiS or fpm. Mutation runs catch every planted defect, 55 of 55 in the last. <a href="https://szaghi.github.io/RUTH/guide/installation">Installation</a> · <a href="https://szaghi.github.io/RUTH/verification/mutation">Mutation testing</a></sub></td>
 </tr>
 </table>
@@ -89,7 +89,7 @@ The [reference](https://szaghi.github.io/RUTH/reference/hll) lists every kernel,
 ## Authors
 
 **[Stefano Zaghi](https://github.com/szaghi)** · stefano.zaghi@gmail.com
-> *Chief Yak Shaver & Serial Library Resurrector* — wrote FORESEER, then took its Riemann solvers back out of ADAM so that every solver of the family has one source
+> *Chief Yak Shaver & Serial Library Resurrector* — wrote FORESEER, and named its successor RUTH
 
 **[Claude](https://claude.ai)** (Anthropic)
 > *Omniscient Code Oracle & Tireless Rubber Duck* — AI pair programmer, responsible for proving every kernel bitwise against ADAM's and for running mutants all night so humans don't have to

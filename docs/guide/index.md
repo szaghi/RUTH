@@ -60,6 +60,7 @@ and on one core of a medooza node (see [Performance](../reference/performance)).
 stands on: the [conventions](./conventions), the [Euler system layer](../reference/euler) (bitwise FLUME's) and the
 [exact Riemann solver](../reference/exact), the reference of the suite. Phase 3, released as v0.1.0, brought FLUME's
 three approximate solvers, [LLF, HLL and HLLC](../reference/hll), bitwise FLUME's on every compiler and on the GPU,
-compiled once per width FLUME uses and no slower than ADAM's own (see [Performance](../reference/performance)), the
+compiled once per width FLUME uses and within 3 % of ADAM's own but for one accepted cell, LLF at width 6 under
+nvfortran on a CPU (see [Performance](../reference/performance)), the
 [wave speeds](../reference/speeds) and a [run-time dispatcher](../cookbook/run-time-solver). Phase 4 puts them into
 ADAM: [szaghi/adam#167](https://github.com/szaghi/adam/issues/167).

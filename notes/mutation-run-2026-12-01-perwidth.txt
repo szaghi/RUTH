@@ -61,4 +61,4 @@
   hll-entry-flux-side          killed by ruth_test_adam, ruth_test_euler_fluxes
   dispatch-hll-direction       killed by ruth_test_dispatch
 #
-# result: 55 of 55 killed.
+# result: 55 of 55 killed, on the tree before the RK_SCALARS guard (zero-trip loops compiled out at width 5).
