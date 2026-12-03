@@ -10,7 +10,7 @@ use ruth_kind_parameters, only : R_P
 implicit none
 private
 public :: TOL_EIGEN, TOL_JACOBIAN, TOL_EXACT_RESIDUAL, TOL_EXACT_CROSS, TOL_EXACT_VACUUM, TOL_EXACT_FLUX
-public :: TOL_ROE_SHOCK, ULPS_EQUAL_STATES
+public :: TOL_ROE_SHOCK, ULPS_EQUAL_STATES, TOL_MIRROR_HLLC
 public :: BUDGET_TORO_LLF, BUDGET_TORO_HLL, BUDGET_TORO_HLLC, TOL_GOLDEN
 
 ! Units of roundoff within which the Einfeldt speeds and Batten's contact speed of two equal states are u_n -+ a and
@@ -29,6 +29,15 @@ real(R_P), parameter :: BUDGET_TORO_LLF  = 1.0_R_P !< LLF against the exact flux
 real(R_P), parameter :: BUDGET_TORO_HLL  = 0.5_R_P !< HLL against the exact flux.
 real(R_P), parameter :: BUDGET_TORO_HLLC = 0.5_R_P !< HLLC against the exact flux.
 
+! HLLC's mirror symmetry (check 4 of ruth_test_euler_fluxes, and LLF's and HLL's where FMA contraction is on): FLUME's
+! arithmetic of Batten's contact speed adds `(p_R - p_L) + A - B` in one order and its mirror in the other, so the two
+! differ by the roundoff of that sum, amplified where it cancels. The error has a long tail: over 5000 seeds of 10,000
+! pairs (2026-12-03) the largest was 3.4e-12 (gfortran; nvfortran 8.5e-13, ifx 7.3e-13) and 129 seeds exceeded the
+! former 1e-13; in R4P 9.2e-4, at the same seed. The R8P value is the plan's 1e-12 and the R4P one its twin (4500 eps):
+! 2 of the 5000 gfortran seeds and 1 of the 5000 R4P seeds still exceed them, so the suite's fixed seed
+! (ruth_test_random) is what keeps the check deterministic. A bound scaled by the conditioning of the sum would not
+! have that tail.
+
 #if defined _R_P_IS_R4P
 ! R4P: epsilon 1.2e-7; the R8P gates of 1e-12 are 4500 epsilon, and their R4P twins the same multiple.
 real(R_P), parameter :: TOL_EIGEN          = 5.e-4_R_P !< L R = I and L F = Lambda L q, relative to the summands.
@@ -43,6 +52,7 @@ real(R_P), parameter :: TOL_EXACT_FLUX     = 5.e-4_R_P !< Godunov's flux against
 real(R_P), parameter :: TOL_ROE_SHOCK      = 5.e-4_R_P !< Roe's property: the Roe speed of a shock is its speed.
 real(R_P), parameter :: TOL_GOLDEN         = 1.e-4_R_P !< The R8P golden values recomputed in R4P (and its exact
                                                        !< solver's Newton tolerance of 1e-5).
+real(R_P), parameter :: TOL_MIRROR_HLLC    = 5.e-4_R_P !< HLLC's mirror symmetry, relative to the flux (see above).
 #else
 real(R_P), parameter :: TOL_EIGEN          = 1.e-12_R_P !< L R = I and L F = Lambda L q, relative to the summands.
 real(R_P), parameter :: TOL_JACOBIAN       = 1.e-6_R_P  !< Flux Jacobian R Lambda L against central differences.
@@ -52,5 +62,6 @@ real(R_P), parameter :: TOL_EXACT_VACUUM   = 1.e-12_R_P !< Vacuum states against
 real(R_P), parameter :: TOL_EXACT_FLUX     = 1.e-12_R_P !< Godunov's flux against the flux it must equal.
 real(R_P), parameter :: TOL_ROE_SHOCK      = 1.e-12_R_P !< Roe's property: the Roe speed of a shock is its speed.
 real(R_P), parameter :: TOL_GOLDEN         = 1.e-13_R_P !< The golden values, any compiler, of the flux's size.
+real(R_P), parameter :: TOL_MIRROR_HLLC    = 1.e-12_R_P !< HLLC's mirror symmetry, relative to the flux (see above).
 #endif
 endmodule ruth_test_parameters

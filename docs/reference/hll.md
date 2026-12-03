@@ -67,13 +67,22 @@ et al. (1997) are credited with the estimates of $S_L$ and $S_R$ and with the po
 | HLLC exact on an isolated contact (moving and at rest, transverse velocity and scalars jumping) | `ruth_test_euler_fluxes` | 1.6e-14 from the exact flux (gate 1e-12) |
 | first-order update across six decades of density and pressure, CFL 0.5 of the speeds the solver used | `ruth_test_euler_fluxes` | 0 inadmissible of 10^5, each solver |
 | HLLC carries an advected component's specific value upwind of the contact: $F(\rho\phi) = \phi_K F(\rho)$, every region | `ruth_test_euler_fluxes` | 1.5e-16 (gate 1e-12) |
-| mirror symmetry | `ruth_test_euler_fluxes` | LLF and HLL **bitwise** (a zero equal to a zero of the other sign); HLLC 1.0e-14 relative (see below) |
+| mirror symmetry | `ruth_test_euler_fluxes` | LLF and HLL **bitwise** (a zero equal to a zero of the other sign); HLLC to 1e-12 relative, a long tail (see below) |
 | against the exact flux at Toro's five discontinuities, relative to the larger of the exact and the data fluxes | `ruth_test_euler_fluxes` | LLF 0.38, HLL 0.16, HLLC 0.16 (frozen budgets 1.0, 0.5, 0.5) |
 | in a scheme: 1D order, conservation, Toro's tests at three resolutions, positivity; 2D vortex order, x/y bitwise, configuration 3 | `ruth_vv_euler1d`, `ruth_vv_euler2d` | [Euler 1D](../verification/euler1d), [Euler 2D](../verification/euler2d) |
 
 **HLLC is not bitwise mirror-symmetric.** FLUME's arithmetic of the contact speed adds
 $(p_R - p_L) + \rho_L u_{nL}(S_L - u_{nL}) - \rho_R u_{nR}(S_R - u_{nR})$ in that order, and the mirror problem adds the
-same three terms in another; D2 keeps FLUME's order. LLF and HLL are symmetric bit for bit.
+same three terms in another; D2 keeps FLUME's order. LLF and HLL are symmetric bit for bit (with FMA contraction off;
+on, to the same tolerance as HLLC).
+
+The difference is the roundoff of that sum, amplified where its terms cancel, so it has a long tail. Over 5000 seeds
+of the test's 10,000 pairs (`RUTH_TEST_SEED=1..5000`, 2026-12-03), the largest HLLC difference relative to the flux was
+3.4e-12 with gfortran, 8.5e-13 with nvfortran, 7.3e-13 with ifx, and 9.2e-4 in single precision; 2.6 % of the seeds
+exceeded the first gate of 1e-13, which made the check a flake while the tests drew unseeded states. The gate is now
+1e-12 (single precision 5e-4, the same multiple of epsilon), which 2 of the 5000 gfortran seeds and 1 of the 5000
+single-precision seeds still exceed: the suite's fixed seed keeps the check deterministic, and a run on other states
+(`RUTH_TEST_SEED`) can still meet the tail. A bound scaled by the conditioning of the sum would not have one.
 
 **The budgets' normalisation was changed after the first measurement.** The budgets were frozen relative to the exact
 flux alone; at the face of Toro's test 2 (two rarefactions, near vacuum) the exact flux is 0.0019 and every solver

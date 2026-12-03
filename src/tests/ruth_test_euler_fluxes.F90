@@ -20,7 +20,8 @@ program ruth_test_euler_fluxes
 !<    pairs: bitwise for LLF and HLL where FMA contraction is off (a zero equal to a zero of the other sign: the mirror
 !<    of a flux component that is exactly zero may carry the other sign, the same value; gfortran, `--varset nofma`; a
 !<    fused `a*b - c*d` is not
-!<    symmetric under the mirror: the plan's envelope elsewhere, 1e-13); for HLLC to TOL_MIRROR_HLLC, because FLUME's
+!<    symmetric under the mirror: then to TOL_MIRROR_HLLC); for HLLC to TOL_MIRROR_HLLC (ruth_test_parameters, with
+!<    its measurement over 5000 seeds), because FLUME's
 !<    arithmetic of Batten's contact speed (decision D2) adds `(p_R - p_L) + A - B` in one order and its mirror in the
 !<    other;
 !< 5. against the exact flux at the initial discontinuities of Toro's five tests: the largest component difference,
@@ -38,12 +39,10 @@ use penf,                 only : I4P, I8P
 use ruth,                 only : R_P, ruth_euler_conservative_to_auxiliary, ruth_euler_exact_flux, ruth_euler_flux,  &
                                  ruth_euler_hll, ruth_euler_hll_waves, ruth_euler_hllc,              &
                                  ruth_euler_hllc_waves, ruth_euler_llf, ruth_euler_llf_waves
-use ruth_test_parameters, only : BUDGET_TORO_HLL, BUDGET_TORO_HLLC, BUDGET_TORO_LLF, TOL_EXACT_FLUX
+use ruth_test_parameters, only : BUDGET_TORO_HLL, BUDGET_TORO_HLLC, BUDGET_TORO_LLF, TOL_EXACT_FLUX, TOL_MIRROR_HLLC
 use ruth_test_random,     only : ruth_test_seed
 implicit none
 
-real(R_P), parameter :: TOL_MIRROR_HLLC = merge(1.e-13_R_P, 5.e-5_R_P, precision(1._R_P) > 10) !< HLLC's mirror
-                       !< symmetry, relative: R8P measured 2.4e-14 (107 ulps), R4P 3.8e-6 (32 ulps).
 real(R_P),     parameter :: GAMMA = 1.4_R_P !< Specific heats ratio.
 character(4),  parameter :: NAMES(3) = ['llf ', 'hll ', 'hllc'] !< Solvers.
 integer(I4P)             :: failures, checks !< Checks failed, checks made.
