@@ -73,8 +73,10 @@ regression and the performance gate (3 % per kernel) also apply.
 - **One body, several widths (step 3.8):** the solver chain lives in `src/lib/ruth_euler_{system,speeds,solvers}.INC`,
   written with `RK_*` macros (the width, the `nv` dummy, the routine names). `ruth_euler`, `ruth_euler_speeds` and
   `ruth_euler_solvers_any` include it with `nv` a dummy (`ruth_euler_any.INC`); `ruth_euler_solvers_nv{5,6,9,10}`
-  include it with a constant width and private copies of the system routines, so the whole face inlines and unrolls
-  as FLUME's instances do. The public `ruth_euler_<solver>(nv, ...)` select the instance by `nv`. Edit the arithmetic
+  include it with a constant width and their own copies of the system routines, so the whole face inlines and unrolls
+  as FLUME's instances do; those system routines are public as `ruth_euler_<routine>_nv<w>` (szaghi/RUTH#2, for FLUME's
+  face kernels), the speed routines and the HLLC star flux stay private. The public `ruth_euler_<solver>(nv, ...)`
+  select the instance by `nv`. Edit the arithmetic
   in the `.INC` bodies only; a macro token (`RK_...`) in a comment there is expanded too, so keep them out of
   comments. The entry points compute the physical fluxes before the speeds (FLUME's order: the reverse costs 6 % on
   an A30), through private cores `RK_<SOLVER>_CORE`.

@@ -205,6 +205,13 @@ name. Every build of the body is FLUME's arithmetic, bitwise (`ruth_test_adam`: 
 run-time body, gfortran and nvfortran `-fast`). The bench gains `inst_llf`, `inst_hll`, `inst_hllc`, the instances
 called by name. The runs are in `notes/bench-runs/2026-12-01-perwidth/`.
 
+**The system layer made public (szaghi/RUTH#2, step 1.2).** Each width's module now exports its system routines as
+`ruth_euler_<routine>_nv<w>`, for FLUME's face kernels; the solvers still call them inside their own module. On a CPU
+the 36 solver entry points are instruction-identical to before (gfortran and nvfortran, `objdump -d`). Measured as an
+A/B of the two trees built and run in one job, interleaved, the worst ratio of a RUTH kernel is 1.011 on an A30 (where
+FLUME's own frozen kernels, the same source in both binaries, move by as much), 1.003 on a core with gfortran and 1.006
+with nvfortran: no kernel slower beyond the 3 % gate. The runs are in `notes/bench-runs/2026-12-03-ruth2-instances/`.
+
 **Three findings on the way**, each measured on an A30 (five runs per job):
 
 1. The instances alone took HLLC at nv = 9, 10 from 1.17 to 1.07 of FLUME (jobs 1371078 and 1371079, reproduced).

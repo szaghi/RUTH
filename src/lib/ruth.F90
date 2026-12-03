@@ -11,6 +11,18 @@ use ruth_euler_dispatch
 use ruth_euler_exact
 use ruth_euler_solvers
 use ruth_euler_speeds
+use ruth_euler_solvers_nv5, only : ruth_euler_conservative_to_auxiliary_nv5, ruth_euler_eigenvalues_nv5, &
+                                   ruth_euler_eigenvectors_nv5, ruth_euler_flux_nv5, &
+                                   ruth_euler_primitive_to_conservative_nv5, ruth_euler_roe_average_nv5
+use ruth_euler_solvers_nv6, only : ruth_euler_conservative_to_auxiliary_nv6, ruth_euler_eigenvalues_nv6, &
+                                   ruth_euler_eigenvectors_nv6, ruth_euler_flux_nv6, &
+                                   ruth_euler_primitive_to_conservative_nv6, ruth_euler_roe_average_nv6
+use ruth_euler_solvers_nv9, only : ruth_euler_conservative_to_auxiliary_nv9, ruth_euler_eigenvalues_nv9, &
+                                   ruth_euler_eigenvectors_nv9, ruth_euler_flux_nv9, &
+                                   ruth_euler_primitive_to_conservative_nv9, ruth_euler_roe_average_nv9
+use ruth_euler_solvers_nv10, only : ruth_euler_conservative_to_auxiliary_nv10, ruth_euler_eigenvalues_nv10, &
+                                    ruth_euler_eigenvectors_nv10, ruth_euler_flux_nv10, &
+                                    ruth_euler_primitive_to_conservative_nv10, ruth_euler_roe_average_nv10
 use ruth_kind_parameters, only : R_P, RUTH_EXACT_TOLERANCE, RUTH_NAN
 use ruth_parameters
 implicit none
@@ -25,6 +37,18 @@ public :: RUTH_EXACT_ITERATIONS_MAX, RUTH_EXACT_TOLERANCE, RUTH_NAN
 ! the Euler system layer (ruth_euler)
 public :: ruth_euler_conservative_to_auxiliary, ruth_euler_primitive_to_conservative, ruth_euler_flux
 public :: ruth_euler_eigenvalues, ruth_euler_eigenvectors, ruth_euler_roe_average
+! the system layer of FLUME's widths, for a caller that knows its width at compile time (szaghi/adam#167)
+public :: ruth_euler_conservative_to_auxiliary_nv5, ruth_euler_conservative_to_auxiliary_nv6
+public :: ruth_euler_conservative_to_auxiliary_nv9, ruth_euler_conservative_to_auxiliary_nv10
+public :: ruth_euler_primitive_to_conservative_nv5, ruth_euler_primitive_to_conservative_nv6
+public :: ruth_euler_primitive_to_conservative_nv9, ruth_euler_primitive_to_conservative_nv10
+public :: ruth_euler_flux_nv5, ruth_euler_flux_nv6, ruth_euler_flux_nv9, ruth_euler_flux_nv10
+public :: ruth_euler_eigenvalues_nv5, ruth_euler_eigenvalues_nv6
+public :: ruth_euler_eigenvalues_nv9, ruth_euler_eigenvalues_nv10
+public :: ruth_euler_eigenvectors_nv5, ruth_euler_eigenvectors_nv6
+public :: ruth_euler_eigenvectors_nv9, ruth_euler_eigenvectors_nv10
+public :: ruth_euler_roe_average_nv5, ruth_euler_roe_average_nv6
+public :: ruth_euler_roe_average_nv9, ruth_euler_roe_average_nv10
 ! the exact Riemann solver (ruth_euler_exact)
 public :: ruth_euler_exact_star, ruth_euler_exact_sample, ruth_euler_exact_flux
 ! the wave-speed estimates (ruth_euler_speeds)

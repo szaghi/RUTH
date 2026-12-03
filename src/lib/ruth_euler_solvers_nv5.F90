@@ -11,9 +11,12 @@ module ruth_euler_solvers_nv5
 !< * the width: the `nv` dummy, its declaration and its keyword pass are empty; the conservative and auxiliary widths
 !<   and the local sizes are constants; the loops over the advected components are compiled out where there are none
 !<   (width 5: a loop that never runs is a warning of gfortran's debug flags);
-!< * the names: the solvers are public, `ruth_euler_<solver>[_speeds|_waves]_nv<width>`; the system and speed routines
-!<   (conversion, physical flux, Roe average, Einfeldt's speeds, Batten's contact speed) and the HLLC star flux are
-!<   private copies of the width, so a compiler inlines and unrolls the whole face as it does FLUME's instances.
+!< * the names: the solvers are public, `ruth_euler_<solver>[_speeds|_waves]_nv<width>`, and so is the system layer of
+!<   the width, `ruth_euler_<routine>_nv<width>` (the conversions, physical flux, eigenvalues, eigenvectors, Roe
+!<   average: for a caller whose width is a compile-time constant, such as FLUME's face kernels, szaghi/adam#167); the
+!<   speed routines (Einfeldt's speeds, Batten's contact speed) and the HLLC star flux are private copies of the width.
+!<   The solvers call the system routines of their own module, so a compiler inlines and unrolls the whole face as it
+!<   does FLUME's instances.
 use penf,                 only : I4P
 use ruth_kind_parameters, only : R_P
 use ruth_parameters,      only : RUTH_IA_A, RUTH_IA_H, RUTH_IA_P, RUTH_IA_R, RUTH_IA_S, RUTH_IA_T, RUTH_IA_U,      &
@@ -24,6 +27,9 @@ private
 public :: ruth_euler_llf_nv5, ruth_euler_llf_speeds_nv5, ruth_euler_llf_waves_nv5
 public :: ruth_euler_hll_nv5, ruth_euler_hll_speeds_nv5, ruth_euler_hll_waves_nv5
 public :: ruth_euler_hllc_nv5, ruth_euler_hllc_speeds_nv5, ruth_euler_hllc_waves_nv5
+public :: ruth_euler_conservative_to_auxiliary_nv5, ruth_euler_primitive_to_conservative_nv5
+public :: ruth_euler_flux_nv5, ruth_euler_eigenvalues_nv5, ruth_euler_eigenvectors_nv5
+public :: ruth_euler_roe_average_nv5
 
 contains
 #define RK_NV_DUMMY
@@ -34,12 +40,12 @@ contains
 #define RK_NVL 5_I4P
 #define RK_NAL 8_I4P
 #define RK_SCALARS 0
-#define RK_C2A c2a
-#define RK_FLUX flux
-#define RK_ROE roe_average
-#define RK_EIGVAL eigenvalues
-#define RK_EIGVEC eigenvectors
-#define RK_P2C primitive_to_conservative
+#define RK_C2A ruth_euler_conservative_to_auxiliary_nv5
+#define RK_FLUX ruth_euler_flux_nv5
+#define RK_ROE ruth_euler_roe_average_nv5
+#define RK_EIGVAL ruth_euler_eigenvalues_nv5
+#define RK_EIGVEC ruth_euler_eigenvectors_nv5
+#define RK_P2C ruth_euler_primitive_to_conservative_nv5
 #define RK_EINFELDT speeds_einfeldt
 #define RK_CONTACT speed_contact
 #define RK_LLF_SPEEDS ruth_euler_llf_speeds_nv5

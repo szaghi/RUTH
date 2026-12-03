@@ -15,6 +15,9 @@ private
 public :: ruth_euler_llf_nv10, ruth_euler_llf_speeds_nv10, ruth_euler_llf_waves_nv10
 public :: ruth_euler_hll_nv10, ruth_euler_hll_speeds_nv10, ruth_euler_hll_waves_nv10
 public :: ruth_euler_hllc_nv10, ruth_euler_hllc_speeds_nv10, ruth_euler_hllc_waves_nv10
+public :: ruth_euler_conservative_to_auxiliary_nv10, ruth_euler_primitive_to_conservative_nv10
+public :: ruth_euler_flux_nv10, ruth_euler_eigenvalues_nv10, ruth_euler_eigenvectors_nv10
+public :: ruth_euler_roe_average_nv10
 
 contains
 #define RK_NV_DUMMY
@@ -25,12 +28,12 @@ contains
 #define RK_NVL 10_I4P
 #define RK_NAL 13_I4P
 #define RK_SCALARS 1
-#define RK_C2A c2a
-#define RK_FLUX flux
-#define RK_ROE roe_average
-#define RK_EIGVAL eigenvalues
-#define RK_EIGVEC eigenvectors
-#define RK_P2C primitive_to_conservative
+#define RK_C2A ruth_euler_conservative_to_auxiliary_nv10
+#define RK_FLUX ruth_euler_flux_nv10
+#define RK_ROE ruth_euler_roe_average_nv10
+#define RK_EIGVAL ruth_euler_eigenvalues_nv10
+#define RK_EIGVEC ruth_euler_eigenvectors_nv10
+#define RK_P2C ruth_euler_primitive_to_conservative_nv10
 #define RK_EINFELDT speeds_einfeldt
 #define RK_CONTACT speed_contact
 #define RK_LLF_SPEEDS ruth_euler_llf_speeds_nv10

@@ -1,0 +1,16 @@
+job 1371387 on gnode19.e4-cluster.lan, NVIDIA A30, 545.23.08
+built bench main
+built bench s12
+built tests nofma: 0 warnings
+tests nofma exit 0 14/14 passed
+device nofma exit 0
+a30 main 1 exit 0 06:57:37
+a30 s12 1 exit 0 06:59:30
+a30 main 2 exit 0 07:01:24
+a30 s12 2 exit 0 07:03:18
+a30 main 3 exit 0 07:05:12
+a30 s12 3 exit 0 07:07:06
+a30 main 4 exit 0 07:09:01
+a30 s12 4 exit 0 07:10:56
+a30 main 5 exit 0 07:12:50
+a30 s12 5 exit 0 07:14:45

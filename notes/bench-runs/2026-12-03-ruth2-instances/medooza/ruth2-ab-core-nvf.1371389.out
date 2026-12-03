@@ -1,0 +1,9 @@
+job 1371389 on gnode22.e4-cluster.lan, cpus 1, Intel(R) Xeon(R) Gold 6338 CPU @ 2.00GHz
+built main
+built s12
+corenvf main 1 exit 0 07:00:42
+corenvf s12 1 exit 0 07:09:16
+corenvf main 2 exit 0 07:17:52
+corenvf s12 2 exit 0 07:26:26
+corenvf main 3 exit 0 07:35:03
+corenvf s12 3 exit 0 07:43:37

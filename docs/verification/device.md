@@ -2,16 +2,23 @@
 
 Every RUTH kernel is meant to run inside a caller's device loop, so the device must compute what the host computes.
 `src/tests/ruth_test_device.F90` calls each kernel in an `!$acc parallel loop` and in a host loop on the same 100,000
-random pairs (`nv` = 10, three directions) and compares the results (plan step 3.4).
+random pairs (`nv` = 10, three directions) and compares the results (plan step 3.4). The instances of the system
+layer that FLUME calls in its face kernels (szaghi/RUTH#2) are there at widths 10 and 5, width 5 on the Euler
+components of the same states: 5 is the one width compiled with its advected loops removed, 10 the widest, and 6 and
+9 compile the same source as 10 with another constant.
 
 | Kernel | `tests-nvf-oac-lto --varset nofma` (FMA off) | `tests-nvf-oac-lto` (FMA on, ADAM's production flags) |
 |---|---|---|
-| conversions, physical flux, eigenvectors, Einfeldt's speeds | bitwise | bitwise |
+| conversions, physical flux, left eigenvectors, Einfeldt's speeds | bitwise | bitwise |
 | LLF, HLL, HLLC, the dispatcher | bitwise | bitwise |
+| the instances of widths 10 and 5: both conversions, flux, left eigenvectors, eigenvalues, Roe average | bitwise | bitwise |
+| the instances' right eigenvectors, widths 10 and 5 | bitwise | 2.2e-16 (52,106 values differ at each width) |
 | the exact solver's Godunov flux | 3.3e-14 of the flux (18,136 values differ) | 1.9e-14 of the flux |
 
-RTX 4070 (device 1), nvfortran 26.9, 2026-11-30. Gates: with `nofma` every kernel bitwise except the exact flux, which
-agrees to 1e-13; without it every kernel to 1e-13.
+RTX 4070 (device 1), nvfortran 26.9, 2026-11-30, the instances 2026-12-03; the instances also on an A30 with
+`nofma` (`--varset iac,nofma`), bitwise. Gates: with `nofma` every kernel bitwise except the exact flux, which agrees
+to 1e-13; without it every kernel to 1e-13. With FMA on, host and device contract differently, and the right
+eigenvectors are where it shows (the run-time right eigenvectors were not in the test before the instances were).
 
 **Why the exact flux cannot be bitwise.** Its star pressure comes from powers with real exponents, `(p/p_K)^{(γ-1)/(2γ)}`,
 which the device's and the host's math libraries compute without correct rounding and differently in the last bits;

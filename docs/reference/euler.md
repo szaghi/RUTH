@@ -33,6 +33,22 @@ All are `pure`, `!$acc routine seq` and `!$omp declare target`. The six have one
 compiled here with the width a dummy and once per width in the solvers' modules, where the width is a constant (see
 [Performance](./performance)).
 
+**The instances of FLUME's widths.** A caller whose width is a compile-time constant, as FLUME's face kernels are,
+calls the instance of its width: `ruth_euler_<routine>_nv<w>` for the six routines above and $w$ = 5, 6, 9, 10 (24
+names, public in `ruth_euler_solvers_nv<w>` and re-exported by `ruth`). They take the same arguments without `nv`,
+under FLUME's dummy names, so FLUME's keyword calls carry over with an import (szaghi/adam#167):
+
+```fortran
+use ruth, only : conservative_to_auxiliary => ruth_euler_conservative_to_auxiliary_nv5, &
+                 compute_flux => ruth_euler_flux_nv5, compute_eigenvectors => ruth_euler_eigenvectors_nv5
+call compute_eigenvectors(gamma=gamma, d=d, qa=roe, el=el, er=er)
+```
+
+The arrays are explicit-shape, so an instance of one width silently accepts a longer array of another: import the
+instance of the caller's own width. Each instance returns bit for bit what its run-time twin returns (both
+precisions) and what FLUME's routine of that width returns (double precision); the solvers call the instances of their
+own module, so the whole face still inlines.
+
 ## The eigensystem as written
 
 In direction $d$: normal $\mathbf{n} = \mathbf{e}_d$, tangents $\mathbf{t}_1 = \mathbf{e}_{\mathrm{mod}(d,3)+1}$ and
@@ -77,6 +93,10 @@ with the temperature of the average set to zero (it is not defined). `roe` is an
     error 3.2e-16 (gate 1e-12);
   - `R Λ L` against central differences of the flux: largest error 3.6e-9 of the largest entry (gate 1e-6).
 
-  In single precision the same program measures 2.3e-7, 1.6e-7 and 2.4e-3, against 5e-4, 5e-4 and 2e-2.
+  In single precision the same program measures 2.3e-7, 1.6e-7 and 2.4e-3, against 5e-4, 5e-4 and 2e-2. It also
+  compares every instance of each width with its run-time twin on 10,000 random pairs: 0 of 31,980,000 values differ
+  bitwise, in double precision (gfortran, nvfortran, ifx) and in single (gfortran), the one check of the instances in
+  single precision, where the FLUME comparison does not build.
 - `ruth_test_adam_euler_system` compares every value with the frozen FLUME routine of the same width, on 10,000
-  random pairs in the three directions: **0 of 31,880,000 values differ bitwise** (gfortran, double precision).
+  random pairs in the three directions, both forms (the run-time routines and the instances of the width, the latter
+  called with FLUME's keywords): **0 of 63,760,000 values differ bitwise** (gfortran, double precision).

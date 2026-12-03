@@ -3,7 +3,9 @@ program ruth_test_device
 !< RUTH test: every kernel computes the same on the device as on the host (plan #1, step 3.4).
 !<
 !< 100,000 random pairs, nv = 10, three directions: each kernel (the conversions, the physical flux, the eigenvectors,
-!< Einfeldt's speeds, LLF, HLL, HLLC, the dispatcher, the exact solver's Godunov flux) called in an `!$acc parallel loop`
+!< Einfeldt's speeds, LLF, HLL, HLLC, the dispatcher, the system layer's instances of widths 10 and 5 that FLUME calls
+!< in its face kernels, szaghi/adam#167, width 5 on the Euler components of the same states, the exact solver's Godunov
+!< flux) called in an `!$acc parallel loop`
 !< and in a host loop over the same inputs. Built with `--varset nofma` (FMA contraction off on the host and the device,
 !< `-DRUTH_NOFMA`) the two must agree bitwise, except the exact solver's flux: its powers with real exponents come from
 !< the device's and the host's math libraries, which are not correctly rounded and differ in the last bits, and Newton
@@ -11,17 +13,28 @@ program ruth_test_device
 !< 1e-13. Without `nofma` every kernel agrees to 1e-13 of the size of its output. In a host build the parallel loop runs
 !< on the host and the check is trivial.
 use penf, only : I4P, I8P
-use ruth, only : R_P, RUTH_EULER_SOLVER_HLLC, ruth_euler_conservative_to_auxiliary, ruth_euler_eigenvectors,         &
-                 ruth_euler_exact_flux, ruth_euler_flux, ruth_euler_hll, ruth_euler_hllc, ruth_euler_llf,           &
-                 ruth_euler_riemann, ruth_euler_speeds_einfeldt
+use ruth, only : R_P, RUTH_EULER_SOLVER_HLLC, RUTH_IA_P, RUTH_IA_R, RUTH_IA_U, RUTH_IA_V, RUTH_IA_W,                &
+                 ruth_euler_conservative_to_auxiliary, ruth_euler_eigenvectors, ruth_euler_exact_flux,              &
+                 ruth_euler_flux, ruth_euler_hll, ruth_euler_hllc, ruth_euler_llf, ruth_euler_riemann,              &
+                 ruth_euler_speeds_einfeldt,                                                                        &
+                 ruth_euler_conservative_to_auxiliary_nv10, ruth_euler_eigenvalues_nv10,                            &
+                 ruth_euler_eigenvectors_nv10, ruth_euler_flux_nv10, ruth_euler_primitive_to_conservative_nv10,     &
+                 ruth_euler_roe_average_nv10,                                                                       &
+                 ruth_euler_conservative_to_auxiliary_nv5, ruth_euler_eigenvalues_nv5,                              &
+                 ruth_euler_eigenvectors_nv5, ruth_euler_flux_nv5, ruth_euler_primitive_to_conservative_nv5,        &
+                 ruth_euler_roe_average_nv5
 implicit none
 
 integer(I4P), parameter :: N = 100000_I4P  !< Pairs.
 integer(I4P), parameter :: NV = 10_I4P     !< Conservative variables.
-integer(I4P), parameter :: NK = 9_I4P      !< Kernels.
+integer(I4P), parameter :: NK = 23_I4P     !< Kernels (the exact flux last).
 integer(I4P), parameter :: NOUT = NV*NV    !< Values per kernel and pair (the largest: the eigenvectors).
 character(12), parameter :: NAMES(NK) = ['c2a         ', 'flux        ', 'eigenvectors', 'einfeldt    ', 'llf         ', &
-                                         'hll         ', 'hllc        ', 'dispatcher  ', 'exact       ']
+                                         'hll         ', 'hllc        ', 'dispatcher  ', 'c2a nv10    ', &
+                                         'flux nv10   ', 'el nv10     ', 'er nv10     ', 'eigval nv10 ', &
+                                         'roe nv10    ', 'p2c nv10    ', 'c2a nv5     ', 'flux nv5    ', &
+                                         'el nv5      ', 'er nv5      ', 'eigval nv5  ', 'roe nv5     ', &
+                                         'p2c nv5     ', 'exact       ']
 real(R_P), allocatable  :: qL(:,:), qR(:,:), host(:,:,:), dev(:,:,:) !< Inputs, outputs (pair last: contiguous).
 real(R_P)               :: x(20), r, p                     !< Deviates, primitives.
 integer(I8P)            :: differing(NK)                   !< Values differing bitwise, per kernel.
@@ -82,6 +95,7 @@ contains
    real(R_P),    intent(in)  :: qL(NV), qR(NV)        !< States.
    real(R_P),    intent(out) :: out(NOUT,NK)          !< Results.
    real(R_P)                 :: qaL(NV+3), qaR(NV+3), el(NV,NV), er(NV,NV) !< Auxiliary states, eigenvectors.
+   real(R_P)                 :: q5L(5), q5R(5), qa5L(8), qa5R(8), el5(5,5), er5(5,5) !< The same at width 5.
    integer(I4P)              :: j                     !< Counter.
 
    do j=1, NK
@@ -100,6 +114,34 @@ contains
    call ruth_euler_hll(NV, 1.4_R_P, d, qL, qR, out(1:NV,6))
    call ruth_euler_hllc(NV, 1.4_R_P, d, qL, qR, out(1:NV,7))
    call ruth_euler_riemann(RUTH_EULER_SOLVER_HLLC, NV, 1.4_R_P, d, qL, qR, out(1:NV,8))
-   call ruth_euler_exact_flux(NV, 1.4_R_P, d, qL, qR, out(1:NV,9))
+   call ruth_euler_conservative_to_auxiliary_nv10(1.4_R_P, 1._R_P, qL, out(1:NV+3,9))
+   call ruth_euler_flux_nv10(d, qL, qaL, out(1:NV,10))
+   call ruth_euler_eigenvectors_nv10(1.4_R_P, d, qaL, el, er)
+   do j=1, NV
+      out((j-1)*NV+1:j*NV,11) = el(:,j)
+      out((j-1)*NV+1:j*NV,12) = er(:,j)
+   enddo
+   call ruth_euler_eigenvalues_nv10(d, qaL, out(1:NV,13))
+   call ruth_euler_roe_average_nv10(1.4_R_P, qaL, qaR, out(1:NV+3,14))
+   out(1:NV,15) = qL ! the advected components are the caller's: they stay as they are
+   call ruth_euler_primitive_to_conservative_nv10(1.4_R_P, qaL(RUTH_IA_R), qaL(RUTH_IA_U), qaL(RUTH_IA_V), &
+                                                  qaL(RUTH_IA_W), qaL(RUTH_IA_P), out(1:NV,15))
+   ! width 5: the instances compiled with the advected loops removed, on the Euler components of the same states
+   q5L = qL(1:5)
+   q5R = qR(1:5)
+   call ruth_euler_conservative_to_auxiliary_nv5(1.4_R_P, 1._R_P, q5L, qa5L)
+   call ruth_euler_conservative_to_auxiliary_nv5(1.4_R_P, 1._R_P, q5R, qa5R)
+   out(1:8,16) = qa5L
+   call ruth_euler_flux_nv5(d, q5L, qa5L, out(1:5,17))
+   call ruth_euler_eigenvectors_nv5(1.4_R_P, d, qa5L, el5, er5)
+   do j=1, 5
+      out((j-1)*5+1:j*5,18) = el5(:,j)
+      out((j-1)*5+1:j*5,19) = er5(:,j)
+   enddo
+   call ruth_euler_eigenvalues_nv5(d, qa5L, out(1:5,20))
+   call ruth_euler_roe_average_nv5(1.4_R_P, qa5L, qa5R, out(1:8,21))
+   call ruth_euler_primitive_to_conservative_nv5(1.4_R_P, qa5L(RUTH_IA_R), qa5L(RUTH_IA_U), qa5L(RUTH_IA_V), &
+                                                 qa5L(RUTH_IA_W), qa5L(RUTH_IA_P), out(1:5,22))
+   call ruth_euler_exact_flux(NV, 1.4_R_P, d, qL, qR, out(1:NV,NK))
    endsubroutine kernels
 endprogram ruth_test_device
