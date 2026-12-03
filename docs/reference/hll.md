@@ -67,7 +67,7 @@ et al. (1997) are credited with the estimates of $S_L$ and $S_R$ and with the po
 | HLLC exact on an isolated contact (moving and at rest, transverse velocity and scalars jumping) | `ruth_test_euler_fluxes` | 1.6e-14 from the exact flux (gate 1e-12) |
 | first-order update across six decades of density and pressure, CFL 0.5 of the speeds the solver used | `ruth_test_euler_fluxes` | 0 inadmissible of 10^5, each solver |
 | HLLC carries an advected component's specific value upwind of the contact: $F(\rho\phi) = \phi_K F(\rho)$, every region | `ruth_test_euler_fluxes` | 1.5e-16 (gate 1e-12) |
-| mirror symmetry | `ruth_test_euler_fluxes` | LLF and HLL **bitwise**; HLLC 1.0e-14 relative (see below) |
+| mirror symmetry | `ruth_test_euler_fluxes` | LLF and HLL **bitwise** (a zero equal to a zero of the other sign); HLLC 1.0e-14 relative (see below) |
 | against the exact flux at Toro's five discontinuities, relative to the larger of the exact and the data fluxes | `ruth_test_euler_fluxes` | LLF 0.38, HLL 0.16, HLLC 0.16 (frozen budgets 1.0, 0.5, 0.5) |
 | in a scheme: 1D order, conservation, Toro's tests at three resolutions, positivity; 2D vortex order, x/y bitwise, configuration 3 | `ruth_vv_euler1d`, `ruth_vv_euler2d` | [Euler 1D](../verification/euler1d), [Euler 2D](../verification/euler2d) |
 

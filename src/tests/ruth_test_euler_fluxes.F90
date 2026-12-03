@@ -17,7 +17,9 @@ program ruth_test_euler_fluxes
 !<    positivity of HLL and HLLC holds under the CFL condition of the speeds they use): 0 inadmissible updates;
 !< 4. mirror symmetry: with the states swapped and their normal velocities reversed, the flux is the mirror of the flux
 !<    (mass, tangential momenta, energy and advected components reversed, normal momentum equal), on 10,000 random
-!<    pairs: bitwise for LLF and HLL where FMA contraction is off (gfortran, `--varset nofma`; a fused `a*b - c*d` is not
+!<    pairs: bitwise for LLF and HLL where FMA contraction is off (a zero equal to a zero of the other sign: the mirror
+!<    of a flux component that is exactly zero may carry the other sign, the same value; gfortran, `--varset nofma`; a
+!<    fused `a*b - c*d` is not
 !<    symmetric under the mirror: the plan's envelope elsewhere, 1e-13); for HLLC to TOL_MIRROR_HLLC, because FLUME's
 !<    arithmetic of Batten's contact speed (decision D2) adds `(p_R - p_L) + A - B` in one order and its mirror in the
 !<    other;
@@ -210,7 +212,7 @@ contains
    endsubroutine positivity
 
    subroutine mirror
-   !< 4: mirror symmetry, bitwise.
+   !< 4: mirror symmetry, bitwise (signed zeros equal).
    real(R_P)    :: x(15), qL(10), qR(10), mL(10), mR(10), f(10), g(10), sgn(10) !< States, mirrors, fluxes, signs.
    integer(I4P) :: n, d, k                                                    !< Counters.
    integer(I8P) :: differing(3)                                               !< Values differing bitwise.
@@ -228,7 +230,7 @@ contains
       do k=1, 3
          call solve(k, 10_I4P, d, qL, qR, f)
          call solve(k, 10_I4P, d, mL, mR, g)
-         differing(k) = differing(k) + count(transfer(g, [0_I8P]) /= transfer(sgn * f, [0_I8P]))
+         differing(k) = differing(k) + count(g /= sgn * f) ! by value: -0 = +0, a NaN differs
          worst_mirror(k) = max(worst_mirror(k), maxval(abs(g - sgn * f)) / maxval(abs(f)))
       enddo
    enddo
