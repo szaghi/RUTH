@@ -91,9 +91,21 @@ with the temperature of the average set to zero (it is not defined). `roe` is an
   - `L R = I`, each entry measured against the size of its summands: largest error 4.3e-16 (gate 1e-12);
   - `L F(q) = Λ L q`, which holds because the flux is homogeneous of degree one, $\mathbf{F} = A\mathbf{q}$: largest
     error 3.2e-16 (gate 1e-12);
-  - `R Λ L` against central differences of the flux: largest error 3.6e-9 of the largest entry (gate 1e-6).
+  - `R Λ L` against central differences of the flux: largest error 3.6e-9 of the largest entry (gate 1e-6);
+  - cyclic invariance: the flux and both eigenvector matrices in direction $d$ equal those in direction 1 of the
+    state whose velocity is cyclically permuted, components permuted back: largest error at most 5.7e-14 of the
+    largest entry over 200 runs (gate 1e-12). It is the check that sees eigenvectors transposed or rotated wrongly:
+    a tangent basis of $z$ mis-rotated (a valid eigensystem, not the rotated image of $x$'s) leaves the three checks
+    above at round-off and fails this one on exactly the 40,000 $z$ checks;
+  - the Roe average of a state with itself is the state (density, velocity, total enthalpy, speed of sound, pressure,
+    advected components): largest error at most 3.1e-15 of `max(1, |value|)` over 200 runs (gate 1e-12).
 
-  In single precision the same program measures 2.3e-7, 1.6e-7 and 2.4e-3, against 5e-4, 5e-4 and 2e-2. It also
+  Both last checks come from FLUME's unit test (`check_cyclic`, `check_roe`), which FLUME drops with the routines
+  (szaghi/adam#167). A failing one prints its width, direction and state, the only way to replay a rare failure of an
+  unseeded test.
+
+  In single precision the same program measures 2.3e-7, 1.6e-7 and 2.4e-3, against 5e-4, 5e-4 and 2e-2, and the
+  cyclic and Roe checks at most 3.1e-5 and 1.7e-6 over 200 runs, against 5e-4. It also
   compares every instance of each width with its run-time twin on 10,000 random pairs: 0 of 31,980,000 values differ
   bitwise, in double precision (gfortran, nvfortran, ifx) and in single (gfortran), the one check of the instances in
   single precision, where the FLUME comparison does not build.

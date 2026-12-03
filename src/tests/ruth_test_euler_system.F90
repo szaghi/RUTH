@@ -7,14 +7,23 @@ program ruth_test_euler_system
 !< * `L R = I`, each entry within TOL_EIGEN of the magnitude of its summands `sum_v |l_kv r_vj|`;
 !< * `L F(q) = Lambda L q` (the flux is homogeneous of degree one, `F = A q`, and `L A = Lambda L`), each component
 !<   within TOL_EIGEN of the magnitude of its summands;
-!< * `R Lambda L` equals the Jacobian of the flux by central differences, within TOL_JACOBIAN of its largest entry.
+!< * `R Lambda L` equals the Jacobian of the flux by central differences, within TOL_JACOBIAN of its largest entry;
+!< * cyclic invariance: the flux and the eigenvectors in direction `d` equal those in direction 1 of the state whose
+!<   velocity is cyclically permuted, components permuted back, within TOL_EIGEN of their largest entry (the check that
+!<   exposes transposed or mis-rotated eigenvectors; FLUME's `check_cyclic`, moved here by szaghi/adam#167 step 0.1);
+!< * the Roe average of a state with itself is the state (density, velocity, total enthalpy, speed of sound, pressure,
+!<   advected components), within TOL_EIGEN of `max(1, |value|)` (FLUME's `check_roe`, the same move).
+!<
+!< The tests draw their states from an unseeded generator, so a failing cyclic or Roe check prints its width, direction
+!< and state: the only way to replay a rare failure.
 !<
 !< At each width, every instance of the width (`ruth_euler_<routine>_nv<width>`, szaghi/adam#167 step 0.1) returns bit
 !< for bit what its run-time twin returns on the same inputs, so the properties checked on the run-time routines hold
 !< for the instances too, in both precisions. The bitwise comparison with FLUME's routines is
 !< `ruth_test_adam_euler_system` (R8P only).
 use penf,                 only : I4P, I8P, R8P
-use ruth,                 only : RUTH_IA_P, RUTH_IA_R, RUTH_IA_U, RUTH_IA_V, RUTH_IA_W, RUTH_NV_EULER, RUTH_NV_MAX,   &
+use ruth,                 only : RUTH_IA_A, RUTH_IA_H, RUTH_IA_P, RUTH_IA_R, RUTH_IA_S, RUTH_IA_U, RUTH_IA_V,       &
+                                 RUTH_IA_W, RUTH_NV_EULER, RUTH_NV_MAX,                                               &
                                  R_P, ruth_euler_conservative_to_auxiliary, ruth_euler_eigenvalues,                   &
                                  ruth_euler_eigenvectors, ruth_euler_flux, ruth_euler_primitive_to_conservative,      &
                                  ruth_euler_roe_average
@@ -39,6 +48,8 @@ real(R_P),    parameter :: GAMMA = 1.4_R_P                 !< Specific heats rat
 real(R_P)               :: worst_identity                  !< Largest relative error of L R = I.
 real(R_P)               :: worst_flux                      !< Largest relative error of L F = Lambda L q.
 real(R_P)               :: worst_jacobian                  !< Largest relative error of the Jacobian.
+real(R_P)               :: worst_cyclic                    !< Largest relative error of the cyclic invariance.
+real(R_P)               :: worst_roe                       !< Largest relative error of the Roe average of equal states.
 integer(I4P)            :: failures                        !< Checks beyond their tolerance.
 integer,      parameter :: IK = merge(I8P, I4P, R_P == R8P) !< The integer kind of R_P's size, for bitwise comparisons.
 integer(I8P)            :: twin_values                     !< Values of the instances compared with their twins.
@@ -49,6 +60,8 @@ integer(I4P)            :: w                               !< Counter.
 worst_identity = 0._R_P
 worst_flux = 0._R_P
 worst_jacobian = 0._R_P
+worst_cyclic = 0._R_P
+worst_roe = 0._R_P
 failures = 0_I4P
 checks = 0_I4P
 twin_values = 0_I8P
@@ -59,6 +72,8 @@ do w=1, size(WIDTHS)
 enddo
 print '(A,3ES10.2)', '# largest relative errors (L R = I, L F = Lambda L q, Jacobian): ', worst_identity, worst_flux, &
                      worst_jacobian
+print '(A,2ES10.2)', '# largest relative errors (cyclic invariance, Roe average of equal states): ', worst_cyclic, &
+                     worst_roe
 print '(A,I0,A,I0)', '# instances against their run-time twins: values ', twin_values, ', differing bitwise ', &
                      twin_differing
 if (twin_differing > 0_I8P) then
@@ -124,6 +139,7 @@ contains
    do n=1, N_STATES
       call random_state(nv=nv, q=q)
       call ruth_euler_conservative_to_auxiliary(nv=nv, gamma=GAMMA, R=1._R_P, q=q, qa=qa)
+      call check_roe(nv=nv, q=q, qa=qa)
       do d=1, 3
          call ruth_euler_eigenvectors(nv=nv, gamma=GAMMA, d=d, qa=qa, el=el, er=er)
          call ruth_euler_eigenvalues(nv=nv, d=d, qa=qa, lambda=lambda)
@@ -163,9 +179,67 @@ contains
             a_fd(:,j) = (fp - fm) / (qp(j) - qm(j))
          enddo
          call record(error=maxval(abs(a - a_fd)) / maxval(abs(a)), tolerance=TOL_JACOBIAN, worst=worst_jacobian)
+         call check_cyclic(nv=nv, d=d, q=q, f=f, el=el, er=er)
       enddo
    enddo
    endsubroutine check_width
+
+   subroutine check_cyclic(nv, d, q, f, el, er)
+   !< Direction `d` of a state against direction 1 of the state with its velocity cyclically permuted, permuted back.
+   integer(I4P), intent(in) :: nv                     !< Conservative variables.
+   integer(I4P), intent(in) :: d                      !< Direction.
+   real(R_P),    intent(in) :: q(nv)                  !< State.
+   real(R_P),    intent(in) :: f(nv)                  !< Flux of the state in direction `d`.
+   real(R_P),    intent(in) :: el(nv,nv), er(nv,nv)   !< Eigenvectors of the state in direction `d`.
+   real(R_P)                :: qp(nv), qap(nv+3)      !< Permuted state, its auxiliary variables.
+   real(R_P)                :: fp(nv)                 !< Flux of the permuted state in direction 1.
+   real(R_P)                :: elp(nv,nv), erp(nv,nv) !< Eigenvectors of the permuted state in direction 1.
+   real(R_P)                :: error                  !< Relative error.
+   integer(I4P)             :: perm(nv)               !< The component of the state that each permuted component holds.
+   integer(I4P)             :: v                      !< Counter.
+
+   perm = [(v, v=1, nv)]
+   perm(2:4) = [1 + mod(d - 1, 3) + 1, 1 + mod(d, 3) + 1, 1 + mod(d + 1, 3) + 1] ! normal, then the two tangents
+   qp = q(perm)
+   call ruth_euler_conservative_to_auxiliary(nv=nv, gamma=GAMMA, R=1._R_P, q=qp, qa=qap)
+   call ruth_euler_flux(nv=nv, d=1_I4P, q=qp, qa=qap, f=fp)
+   call ruth_euler_eigenvectors(nv=nv, gamma=GAMMA, d=1_I4P, qa=qap, el=elp, er=erp)
+   error = max(maxval(abs(f(perm) - fp)) / maxval(abs(fp)),       &
+               maxval(abs(er(perm,:) - erp)) / maxval(abs(erp)),   &
+               maxval(abs(el(:,perm) - elp)) / maxval(abs(elp)))
+   if (.not.(error <= TOL_EIGEN)) call report(name='cyclic invariance', nv=nv, d=d, q=q, error=error)
+   call record(error=error, tolerance=TOL_EIGEN, worst=worst_cyclic)
+   endsubroutine check_cyclic
+
+   subroutine check_roe(nv, q, qa)
+   !< The Roe average of a state with itself against the state.
+   integer(I4P), intent(in) :: nv           !< Conservative variables.
+   real(R_P),    intent(in) :: q(nv)        !< State.
+   real(R_P),    intent(in) :: qa(nv+3)     !< Its auxiliary variables.
+   real(R_P)                :: roe(nv+3)    !< Roe average.
+   real(R_P)                :: error        !< Relative error.
+   integer(I4P)             :: idx(nv+2)    !< Compared auxiliary variables (the temperature is not the average's).
+   integer(I4P)             :: v            !< Counter.
+
+   idx(1:7) = [RUTH_IA_R, RUTH_IA_U, RUTH_IA_V, RUTH_IA_W, RUTH_IA_H, RUTH_IA_A, RUTH_IA_P]
+   idx(8:) = [(RUTH_IA_S + v, v=0, nv - RUTH_NV_EULER - 1)]
+   call ruth_euler_roe_average(nv=nv, gamma=GAMMA, qaL=qa, qaR=qa, roe=roe)
+   error = maxval(abs(roe(idx) - qa(idx)) / max(1._R_P, abs(qa(idx))))
+   if (.not.(error <= TOL_EIGEN)) call report(name='Roe average of equal states', nv=nv, d=0_I4P, q=q, error=error)
+   call record(error=error, tolerance=TOL_EIGEN, worst=worst_roe)
+   endsubroutine check_roe
+
+   subroutine report(name, nv, d, q, error)
+   !< Print a failing check with its state, so that a rare failure of the unseeded tests can be replayed.
+   character(*), intent(in) :: name  !< Check.
+   integer(I4P), intent(in) :: nv    !< Conservative variables.
+   integer(I4P), intent(in) :: d     !< Direction (0: none).
+   real(R_P),    intent(in) :: q(nv) !< State.
+   real(R_P),    intent(in) :: error !< Relative error.
+
+   print '(A,A,A,I0,A,I0,A,ES12.4)', 'FAILED ', name, ': nv ', nv, ', d ', d, ', error ', error
+   print '(A,*(ES24.16))', '  q = ', q
+   endsubroutine report
 
    subroutine check_twins(nv)
    !< Every instance of the width against its run-time twin, bit for bit, on N_STATES random pairs, three directions.
