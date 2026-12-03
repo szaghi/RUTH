@@ -11,6 +11,9 @@
 #define RK_C2A ruth_euler_conservative_to_auxiliary
 #define RK_FLUX ruth_euler_flux
 #define RK_ROE ruth_euler_roe_average
+#define RK_EIGVAL ruth_euler_eigenvalues
+#define RK_EIGVEC ruth_euler_eigenvectors
+#define RK_P2C ruth_euler_primitive_to_conservative
 #define RK_EINFELDT ruth_euler_speeds_einfeldt
 #define RK_CONTACT ruth_euler_speed_contact
 #define RK_LLF_SPEEDS ruth_euler_llf_speeds_any

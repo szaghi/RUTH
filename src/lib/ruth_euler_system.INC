@@ -1,4 +1,5 @@
-!< RUTH, the Euler system routines the solvers call: one body (plan #1, step 3.8, decision D3 fallback C).
+!< RUTH, the Euler system layer: one body (plan #1, step 3.8, decision D3 fallback C; the eigensystem and the
+!< primitive conversion joined it for szaghi/adam#167 step 0.1).
 !<
 !< Compiled with a run-time width (`nv` a dummy, the locals sized by the largest width) and once per fixed width (the
 !< loops and locals of constant size, as FLUME's instances): the including module defines the width and routine-name
@@ -98,3 +99,128 @@
    enddo
 #endif
    endsubroutine RK_ROE
+
+   pure subroutine RK_EIGVAL(RK_NV_DUMMY d, qa, lambda)
+   !< The eigenvalues of the flux Jacobian in direction `d`: `(u_n - a, u_n, u_n, u_n, u_n + a, u_n, ...)`.
+   RK_NV_DECL
+   integer(I4P), intent(in)  :: d          !< Direction, 1=x, 2=y, 3=z.
+   real(R_P),    intent(in)  :: qa(RK_NA)   !< Auxiliary variables.
+   real(R_P),    intent(out) :: lambda(RK_NV) !< Eigenvalues.
+   real(R_P)                 :: un         !< Normal velocity.
+#if RK_SCALARS
+   integer(I4P)              :: v          !< Counter.
+#endif
+   !$acc routine seq
+   !$omp declare target
+
+   un = qa(RUTH_IA_U+d-1)
+   lambda(1) = un - qa(RUTH_IA_A)
+   lambda(2) = un
+   lambda(3) = un
+   lambda(4) = un
+   lambda(5) = un + qa(RUTH_IA_A)
+#if RK_SCALARS
+   do v=RUTH_NV_EULER+1, RK_NV ! advected components
+      lambda(v) = un
+   enddo
+#endif
+   endsubroutine RK_EIGVAL
+
+   pure subroutine RK_EIGVEC(RK_NV_DUMMY gamma, d, qa, el, er)
+   !< The left (rows) and right (columns) eigenvectors of the flux Jacobian in direction `d` at the state `qa`.
+   RK_NV_DECL
+   real(R_P),    intent(in)  :: gamma       !< Specific heats ratio.
+   integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
+   real(R_P),    intent(in)  :: qa(RK_NA)    !< Auxiliary variables (e.g. a Roe average).
+   real(R_P),    intent(out) :: el(RK_NV,RK_NV)   !< Left eigenvectors, el(k,:) = l_k.
+   real(R_P),    intent(out) :: er(RK_NV,RK_NV)   !< Right eigenvectors, er(:,k) = r_k.
+   real(R_P)                 :: u(3)        !< Velocity.
+   real(R_P)                 :: a, H        !< Speed of sound, total specific enthalpy.
+   real(R_P)                 :: b1, b2      !< Eigenvector coefficients.
+#if RK_SCALARS
+   real(R_P)                 :: sc          !< Specific advected component.
+#endif
+   integer(I4P)              :: d1, d2      !< Tangential directions.
+   integer(I4P)              :: c           !< Counter.
+#if RK_SCALARS
+   integer(I4P)              :: v           !< Counter.
+#endif
+   !$acc routine seq
+   !$omp declare target
+
+   d1 = mod(d, 3) + 1
+   d2 = mod(d + 1, 3) + 1
+   u(1) = qa(RUTH_IA_U) ; u(2) = qa(RUTH_IA_V) ; u(3) = qa(RUTH_IA_W)
+   a  = qa(RUTH_IA_A)
+   H  = qa(RUTH_IA_H)
+   b2 = (gamma - 1._R_P) / (a * a)
+   b1 = 0.5_R_P * b2 * (u(1)**2 + u(2)**2 + u(3)**2)
+   er = 0._R_P
+   el = 0._R_P
+   ! right eigenvectors (columns)
+   er(1,1) = 1._R_P
+   er(1,2) = 1._R_P
+   er(1,5) = 1._R_P
+   do c=1, 3
+      er(1+c,1) = u(c)
+      er(1+c,2) = u(c)
+      er(1+c,5) = u(c)
+   enddo
+   er(1+d,1)  = u(d) - a
+   er(1+d,5)  = u(d) + a
+   er(1+d1,3) = 1._R_P
+   er(1+d2,4) = 1._R_P
+   er(5,1)    = H - a * u(d)
+   er(5,2)    = 0.5_R_P * (u(1)**2 + u(2)**2 + u(3)**2)
+   er(5,3)    = u(d1)
+   er(5,4)    = u(d2)
+   er(5,5)    = H + a * u(d)
+   ! left eigenvectors (rows)
+   el(1,1) = 0.5_R_P * (b1 + u(d) / a)
+   el(2,1) = 1._R_P - b1
+   el(3,1) = -u(d1)
+   el(4,1) = -u(d2)
+   el(5,1) = 0.5_R_P * (b1 - u(d) / a)
+   do c=1, 3
+      el(1,1+c) = -0.5_R_P * b2 * u(c)
+      el(2,1+c) = b2 * u(c)
+      el(5,1+c) = -0.5_R_P * b2 * u(c)
+   enddo
+   el(1,1+d)  = el(1,1+d) - 0.5_R_P / a
+   el(5,1+d)  = el(5,1+d) + 0.5_R_P / a
+   el(3,1+d1) = 1._R_P
+   el(4,1+d2) = 1._R_P
+   el(1,5)    = 0.5_R_P * b2
+   el(2,5)    = -b2
+   el(5,5)    = 0.5_R_P * b2
+#if RK_SCALARS
+   do v=RUTH_NV_EULER+1, RK_NV ! advected components: s rides the acoustic and entropy waves, its own wave is e_v
+      sc = qa(RUTH_IA_S+v-RUTH_NV_EULER-1)
+      er(v,1) = sc
+      er(v,2) = sc
+      er(v,5) = sc
+      er(v,v) = 1._R_P
+      el(v,1) = -sc
+      el(v,v) = 1._R_P
+   enddo
+#endif
+   endsubroutine RK_EIGVEC
+
+   pure subroutine RK_P2C(RK_NV_DUMMY gamma, r, u, v, w, p, q)
+   !< The Euler components of the conservative variables from the primitive ones; the advected components `q(6:nv)`
+   !< are the caller's (they have no primitive argument here) and are left as they are.
+   RK_NV_DECL
+   real(R_P),    intent(in)    :: gamma   !< Specific heats ratio.
+   real(R_P),    intent(in)    :: r       !< Density.
+   real(R_P),    intent(in)    :: u, v, w !< Velocity components.
+   real(R_P),    intent(in)    :: p       !< Pressure.
+   real(R_P),    intent(inout) :: q(RK_NV)   !< Conservative variables.
+   !$acc routine seq
+   !$omp declare target
+
+   q(RUTH_IQ_R)  = r
+   q(RUTH_IQ_RU) = r * u
+   q(RUTH_IQ_RV) = r * v
+   q(RUTH_IQ_RW) = r * w
+   q(RUTH_IQ_RE) = p / (gamma - 1._R_P) + 0.5_R_P * r * (u**2 + v**2 + w**2)
+   endsubroutine RK_P2C

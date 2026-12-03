@@ -28,6 +28,9 @@ contains
 #define RK_C2A c2a
 #define RK_FLUX flux
 #define RK_ROE roe_average
+#define RK_EIGVAL eigenvalues
+#define RK_EIGVEC eigenvectors
+#define RK_P2C primitive_to_conservative
 #define RK_EINFELDT speeds_einfeldt
 #define RK_CONTACT speed_contact
 #define RK_LLF_SPEEDS ruth_euler_llf_speeds_nv9

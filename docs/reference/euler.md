@@ -29,7 +29,9 @@ with `nv - 5` advected components $\rho s_k$ (the layout is in [Conventions](../
 | `ruth_euler_eigenvectors(nv, gamma, d, qa, el, er)` | left eigenvectors as rows, right ones as columns |
 | `ruth_euler_roe_average(nv, gamma, qaL, qaR, roe)` | the Roe average of two auxiliary states |
 
-All are `pure`, `!$acc routine seq` and `!$omp declare target`.
+All are `pure`, `!$acc routine seq` and `!$omp declare target`. The six have one body, `src/lib/ruth_euler_system.INC`,
+compiled here with the width a dummy and once per width in the solvers' modules, where the width is a constant (see
+[Performance](./performance)).
 
 ## The eigensystem as written
 
