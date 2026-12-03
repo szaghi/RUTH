@@ -34,8 +34,8 @@ program ruth_test_euler_fluxes
 !<    flux and state sizes, 10,000 random pairs, nv = 10, three directions. Checks 1 to 5 hold the advected components
 !<    only where the star state equals the data state (equal states, an isolated contact); step 3.5's mutation run found
 !<    two defects of the star flux's advected components that only the bitwise FLUME test and the golden file caught.
-use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
-use penf,                 only : I4P, I8P
+use, intrinsic :: ieee_arithmetic, only : ieee_class, ieee_is_nan, ieee_negative_zero, ieee_positive_zero, operator(==)
+use penf,                 only : I4P, I8P, R8P
 use ruth,                 only : R_P, ruth_euler_conservative_to_auxiliary, ruth_euler_exact_flux, ruth_euler_flux,  &
                                  ruth_euler_hll, ruth_euler_hll_waves, ruth_euler_hllc,              &
                                  ruth_euler_hllc_waves, ruth_euler_llf, ruth_euler_llf_waves
@@ -46,6 +46,7 @@ implicit none
 real(R_P),     parameter :: GAMMA = 1.4_R_P !< Specific heats ratio.
 character(4),  parameter :: NAMES(3) = ['llf ', 'hll ', 'hllc'] !< Solvers.
 integer(I4P)             :: failures, checks !< Checks failed, checks made.
+integer,      parameter  :: IK = merge(I8P, I4P, R_P == R8P) !< The integer kind of R_P's size, for bitwise counts.
 
 call ruth_test_seed('ruth_test_euler_fluxes')
 failures = 0_I4P
@@ -229,7 +230,8 @@ contains
       do k=1, 3
          call solve(k, 10_I4P, d, qL, qR, f)
          call solve(k, 10_I4P, d, mL, mR, g)
-         differing(k) = differing(k) + count(g /= sgn * f) ! by value: -0 = +0, a NaN differs
+         differing(k) = differing(k) + count(transfer(g, [0_IK]) /= transfer(sgn * f, [0_IK]) &
+                                             .and. .not.(is_zero(g) .and. is_zero(sgn * f))) ! -0 = +0
          worst_mirror(k) = max(worst_mirror(k), maxval(abs(g - sgn * f)) / maxval(abs(f)))
       enddo
    enddo
@@ -304,4 +306,11 @@ contains
    print '(A,ES10.2)', '# hllc advected components, upwind specific value: ', worst
    call check(worst <= TOL_EXACT_FLUX, '6. hllc carries the advected components upwind of the contact')
    endsubroutine advection
+
+   elemental logical function is_zero(x)
+   !< Whether `x` is a zero of either sign: by its IEEE class, not a real comparison (gfortran's -Wcompare-reals).
+   real(R_P), intent(in) :: x !< Value.
+
+   is_zero = ieee_class(x) == ieee_positive_zero .or. ieee_class(x) == ieee_negative_zero
+   endfunction is_zero
 endprogram ruth_test_euler_fluxes
