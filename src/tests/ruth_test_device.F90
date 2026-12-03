@@ -12,7 +12,7 @@ program ruth_test_device
 !< amplifies that to a few units of its own tolerance (measured 3.3e-14 of the flux, RTX 4070, 2026-11-30); it agrees to
 !< 1e-13. Without `nofma` every kernel agrees to 1e-13 of the size of its output. In a host build the parallel loop runs
 !< on the host and the check is trivial.
-use penf, only : I4P, I8P
+use penf, only : I4P, I8P, R8P
 use ruth, only : R_P, RUTH_EULER_SOLVER_HLLC, RUTH_IA_P, RUTH_IA_R, RUTH_IA_U, RUTH_IA_V, RUTH_IA_W,                &
                  ruth_euler_conservative_to_auxiliary, ruth_euler_eigenvectors, ruth_euler_exact_flux,              &
                  ruth_euler_flux, ruth_euler_hll, ruth_euler_hllc, ruth_euler_llf, ruth_euler_riemann,              &
@@ -27,6 +27,8 @@ implicit none
 
 integer(I4P), parameter :: N = 100000_I4P  !< Pairs.
 integer(I4P), parameter :: NV = 10_I4P     !< Conservative variables.
+integer,      parameter :: IK = merge(I8P, I4P, R_P == R8P) !< The integer kind of R_P's size: a transfer to a
+                                                      !< wider integer leaves bytes processor-dependent.
 integer(I4P), parameter :: NK = 23_I4P     !< Kernels (the exact flux last).
 integer(I4P), parameter :: NOUT = NV*NV    !< Values per kernel and pair (the largest: the eigenvectors).
 character(12), parameter :: NAMES(NK) = ['c2a         ', 'flux        ', 'eigenvectors', 'einfeldt    ', 'llf         ', &
@@ -68,7 +70,7 @@ do d=1, 3
    do k=1, NK ! loops, not whole-array expressions: ifx puts their temporaries (80 MB here) on the stack
       do i=1, N
          do j=1, NOUT
-            if (transfer(dev(j,k,i), 0_I8P) /= transfer(host(j,k,i), 0_I8P)) differing(k) = differing(k) + 1_I8P
+            if (transfer(dev(j,k,i), 0_IK) /= transfer(host(j,k,i), 0_IK)) differing(k) = differing(k) + 1_I8P
          enddo
          ! relative to the size of the kernel's output for that pair
          worst(k) = max(worst(k), maxval(abs(dev(:,k,i) - host(:,k,i))) / max(maxval(abs(host(:,k,i))), tiny(1._R_P)))

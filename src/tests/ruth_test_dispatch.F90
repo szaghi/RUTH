@@ -6,13 +6,15 @@ program ruth_test_dispatch
 !< directions: every id gives its entry point's flux bitwise (3 of 3 solvers); an unknown id (0, 4, -1) gives a flux
 !< that is NaN in every component.
 use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
-use penf,                 only : I4P, I8P
+use penf,                 only : I4P, I8P, R8P
 use ruth,                 only : R_P, RUTH_EULER_SOLVER_HLL, RUTH_EULER_SOLVER_HLLC, RUTH_EULER_SOLVER_LLF,         &
                                  ruth_euler_hll, ruth_euler_hllc, ruth_euler_llf, ruth_euler_riemann
 implicit none
 
 real(R_P)    :: x(20), qL(10), qR(10), f(10), g(10) !< Deviates, states, fluxes.
 integer(I8P) :: differing(3)                         !< Values differing bitwise, per solver.
+integer,      parameter :: IK = merge(I8P, I4P, R_P == R8P) !< The integer kind of R_P's size: a transfer to
+                                                       !< a wider integer leaves bytes processor-dependent.
 logical      :: unknown_nan                          !< Unknown ids give NaN.
 integer(I4P) :: n, d, w, nv, k, bad                  !< Counters, width.
 integer(I4P), parameter :: UNKNOWN(3) = [0_I4P, 4_I4P, -1_I4P] !< Ids no solver has.
@@ -29,13 +31,13 @@ do w=1, size(WIDTHS)
       do d=1, 3
          call ruth_euler_riemann(RUTH_EULER_SOLVER_LLF, nv, 1.4_R_P, d, qL(1:nv), qR(1:nv), f(1:nv))
          call ruth_euler_llf(nv, 1.4_R_P, d, qL(1:nv), qR(1:nv), g(1:nv))
-         differing(1) = differing(1) + count(transfer(f(1:nv), [0_I8P]) /= transfer(g(1:nv), [0_I8P]))
+         differing(1) = differing(1) + count(transfer(f(1:nv), [0_IK]) /= transfer(g(1:nv), [0_IK]))
          call ruth_euler_riemann(RUTH_EULER_SOLVER_HLL, nv, 1.4_R_P, d, qL(1:nv), qR(1:nv), f(1:nv))
          call ruth_euler_hll(nv, 1.4_R_P, d, qL(1:nv), qR(1:nv), g(1:nv))
-         differing(2) = differing(2) + count(transfer(f(1:nv), [0_I8P]) /= transfer(g(1:nv), [0_I8P]))
+         differing(2) = differing(2) + count(transfer(f(1:nv), [0_IK]) /= transfer(g(1:nv), [0_IK]))
          call ruth_euler_riemann(RUTH_EULER_SOLVER_HLLC, nv, 1.4_R_P, d, qL(1:nv), qR(1:nv), f(1:nv))
          call ruth_euler_hllc(nv, 1.4_R_P, d, qL(1:nv), qR(1:nv), g(1:nv))
-         differing(3) = differing(3) + count(transfer(f(1:nv), [0_I8P]) /= transfer(g(1:nv), [0_I8P]))
+         differing(3) = differing(3) + count(transfer(f(1:nv), [0_IK]) /= transfer(g(1:nv), [0_IK]))
          do k=1, 3
             call ruth_euler_riemann(UNKNOWN(k), nv, 1.4_R_P, d, qL(1:nv), qR(1:nv), f(1:nv))
             unknown_nan = unknown_nan .and. all(ieee_is_nan(f(1:nv)))
