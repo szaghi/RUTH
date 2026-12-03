@@ -31,6 +31,7 @@ use penf,                 only : I4P
 use ruth,                 only : R_P, RUTH_EXACT_ITERATIONS_MAX, ruth_euler_conservative_to_auxiliary,               &
                                  ruth_euler_exact_flux, ruth_euler_exact_sample, ruth_euler_exact_star, ruth_euler_flux
 use ruth_test_parameters, only : TOL_EXACT_CROSS, TOL_EXACT_FLUX, TOL_EXACT_RESIDUAL, TOL_EXACT_VACUUM
+use ruth_test_random,     only : ruth_test_seed
 implicit none
 
 real(R_P),    parameter :: GAMMA = 1.4_R_P     !< Specific heats ratio.
@@ -39,6 +40,7 @@ integer(I4P)            :: failures            !< Checks failed.
 integer(I4P)            :: checks              !< Checks made.
 integer(I4P)            :: max_iterations      !< Largest number of Newton steps.
 
+call ruth_test_seed('ruth_test_exact')
 failures = 0_I4P
 checks = 0_I4P
 max_iterations = 0_I4P

@@ -19,11 +19,13 @@ use penf,                 only : I4P
 use ruth,                 only : R_P, ruth_euler_conservative_to_auxiliary, ruth_euler_exact_star, ruth_euler_roe_average, &
                                  ruth_euler_speed_contact, ruth_euler_speeds_davis, ruth_euler_speeds_einfeldt
 use ruth_test_parameters, only : TOL_ROE_SHOCK, ULPS_EQUAL_STATES
+use ruth_test_random,     only : ruth_test_seed
 implicit none
 
 real(R_P),    parameter :: GAMMA = 1.4_R_P !< Specific heats ratio.
 integer(I4P)            :: failures, checks !< Checks failed, checks made.
 
+call ruth_test_seed('ruth_test_speeds')
 failures = 0_I4P
 checks = 0_I4P
 call equal_states

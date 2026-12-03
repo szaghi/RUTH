@@ -20,7 +20,9 @@ is welcome. The project follows a KISS (Keep It Simple and Stupid) philosophy.
    ```bash
    git checkout -b fix/my_contribution
    ```
-3. Test your changes with `fobis build && bash scripts/run_tests.sh`
+3. Test your changes with `fobis build && bash scripts/run_tests.sh`. The tests with random inputs draw them from a
+   fixed seed, which each prints (`# <program>: seed ...`); run them on other states with `RUTH_TEST_SEED=<integer>`
+   or `RUTH_TEST_SEED=random`, and replay a failure with the seed it printed
 4. Check for unnecessary whitespace: `git diff --check`
 5. Submit a pull request with a clear commit message
 

@@ -9,6 +9,7 @@ use penf,                   only : I4P, I8P, R8P
 use ruth,                   only : ruth_euler_conservative_to_auxiliary, ruth_euler_speeds_einfeldt
 use ruth_test_flume_open5,  only : f5_speeds=>compute_einfeldt_speeds
 use ruth_test_flume_open10, only : f10_speeds=>compute_einfeldt_speeds
+use ruth_test_random,     only : ruth_test_seed
 implicit none
 
 real(R8P),    parameter :: GAMMA = 1.4_R8P   !< Specific heats ratio.
@@ -17,6 +18,7 @@ real(R8P)               :: x(20), qL(10), qR(10), qaL(13), qaR(13), sL, sR, fL, 
 integer(I8P)            :: compared, differing !< Values compared, differing bitwise.
 integer(I4P)            :: n, d, w, nv         !< Counters, width.
 
+call ruth_test_seed('ruth_test_adam_speeds')
 compared = 0_I8P
 differing = 0_I8P
 do w=1, 2

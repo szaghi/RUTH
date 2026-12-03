@@ -40,6 +40,7 @@ use ruth,                 only : ruth_euler_conservative_to_auxiliary_nv10, ruth
                                  ruth_euler_eigenvectors_nv10, ruth_euler_flux_nv10, ruth_euler_roe_average_nv10,          &
                                  ruth_euler_primitive_to_conservative_nv10
 use ruth_test_parameters, only : TOL_EIGEN, TOL_JACOBIAN
+use ruth_test_random,     only : ruth_test_seed
 implicit none
 
 integer(I4P), parameter :: N_STATES = 10000_I4P            !< Random states per width.
@@ -57,6 +58,7 @@ integer(I8P)            :: twin_differing                  !< Of those, the valu
 integer(I4P)            :: checks                          !< Checks made.
 integer(I4P)            :: w                               !< Counter.
 
+call ruth_test_seed('ruth_test_euler_system')
 worst_identity = 0._R_P
 worst_flux = 0._R_P
 worst_jacobian = 0._R_P

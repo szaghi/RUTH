@@ -37,6 +37,7 @@ use ruth,                           only : ruth_euler_conservative_to_auxiliary,
                                            ruth_euler_conservative_to_auxiliary_nv10, ruth_euler_eigenvalues_nv10, &
                                            ruth_euler_eigenvectors_nv10, ruth_euler_flux_nv10, &
                                            ruth_euler_primitive_to_conservative_nv10, ruth_euler_roe_average_nv10
+use ruth_test_random,     only : ruth_test_seed
 implicit none
 
 integer(I4P), parameter :: N_STATES = 10000_I4P !< Random pairs per width.
@@ -45,6 +46,7 @@ real(R8P),    parameter :: R_GAS = 287.05_R8P   !< Gas constant (the temperature
 integer(I8P)            :: compared             !< Values compared.
 integer(I8P)            :: differing            !< Values that differ bitwise.
 
+call ruth_test_seed('ruth_test_adam_euler_system')
 compared = 0_I8P
 differing = 0_I8P
 call width_5

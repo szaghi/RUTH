@@ -37,6 +37,7 @@ use adam_flume_mhd_baro_library,    only : mb_c2a=>mhd_conservative_to_auxiliary
 use adam_flume_parameters,          only : NV_AUX, NV_AUX_DE, NV_AUX_DE_PS, NV_AUX_MHD, NV_AUX_PS, NV_EULER,          &
                                            NV_EULER_DE, NV_EULER_DE_PS, NV_EULER_PS, NV_MHD
 use penf,                           only : I4P, R8P
+use ruth_test_random,     only : ruth_test_seed
 implicit none
 
 integer(I4P), parameter :: N_STATES = 1000_I4P     !< Random states per model.
@@ -48,6 +49,7 @@ integer(I4P)            :: checks                  !< Comparisons made.
 integer(I4P)            :: failures                !< Comparisons failed.
 integer(I4P)            :: id                      !< Table id.
 
+call ruth_test_seed('ruth_test_adam_reference')
 checks = 0_I4P
 failures = 0_I4P
 id = register_barotropic_table(c0=1._R8P, rho_ref=1._R8P, breaks=[1.5_R8P], exponents=[1._R8P, 1.4_R8P])

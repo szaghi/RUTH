@@ -23,6 +23,7 @@ use ruth, only : R_P, RUTH_EULER_SOLVER_HLLC, RUTH_IA_P, RUTH_IA_R, RUTH_IA_U, R
                  ruth_euler_conservative_to_auxiliary_nv5, ruth_euler_eigenvalues_nv5,                              &
                  ruth_euler_eigenvectors_nv5, ruth_euler_flux_nv5, ruth_euler_primitive_to_conservative_nv5,        &
                  ruth_euler_roe_average_nv5
+use ruth_test_random,     only : ruth_test_seed
 implicit none
 
 integer(I4P), parameter :: N = 100000_I4P  !< Pairs.
@@ -43,6 +44,7 @@ integer(I8P)            :: differing(NK)                   !< Values differing b
 real(R_P)               :: worst(NK)                       !< Largest relative difference, per kernel.
 integer(I4P)            :: i, d, k, j                      !< Counters.
 
+call ruth_test_seed('ruth_test_device')
 allocate(qL(NV,N), qR(NV,N), host(NOUT,NK,N), dev(NOUT,NK,N))
 do i=1, N
    call random_number(x)

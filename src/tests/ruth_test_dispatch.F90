@@ -9,6 +9,7 @@ use, intrinsic :: ieee_arithmetic, only : ieee_is_nan
 use penf,                 only : I4P, I8P, R8P
 use ruth,                 only : R_P, RUTH_EULER_SOLVER_HLL, RUTH_EULER_SOLVER_HLLC, RUTH_EULER_SOLVER_LLF,         &
                                  ruth_euler_hll, ruth_euler_hllc, ruth_euler_llf, ruth_euler_riemann
+use ruth_test_random,     only : ruth_test_seed
 implicit none
 
 real(R_P)    :: x(20), qL(10), qR(10), f(10), g(10) !< Deviates, states, fluxes.
@@ -20,6 +21,7 @@ integer(I4P) :: n, d, w, nv, k, bad                  !< Counters, width.
 integer(I4P), parameter :: UNKNOWN(3) = [0_I4P, 4_I4P, -1_I4P] !< Ids no solver has.
 integer(I4P), parameter :: WIDTHS(5) = [5_I4P, 6_I4P, 7_I4P, 9_I4P, 10_I4P] !< The instances' widths and one other.
 
+call ruth_test_seed('ruth_test_dispatch')
 differing = 0_I8P
 unknown_nan = .true.
 do w=1, size(WIDTHS)

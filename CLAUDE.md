@@ -85,7 +85,10 @@ regression and the performance gate (3 % per kernel) also apply.
   non-zero, `*mpi*` runs under `mpirun -np N`, and a `<name>.result` file anywhere in the tree turns the
   test into an exact output comparison. Each new test **also needs a `[[test]]` entry in `fpm.toml`**
   (`auto-tests = false`), except one that uses the frozen ADAM modules: fpm does not search
-  `src/tests/adam_reference/` for a test's modules.
+  `src/tests/adam_reference/` for a test's modules. A test that draws random inputs calls
+  `ruth_test_seed('<program>')` (`src/tests/ruth_test_random.F90`) before its first `random_number`: a fixed default
+  seed, printed; `RUTH_TEST_SEED=<integer>` or `RUTH_TEST_SEED=random` draws other states, and a failure replays with
+  the printed seed.
 - **The frozen ADAM reference:** `notes/adam-reference/` and `src/tests/adam_reference/` hold FLUME's kernels byte for
   byte from one ADAM commit (`ADAM_COMMIT`, `SHA256SUMS`), the reference of the bitwise gates. Never edit them; a
   refresh is a commit of its own. They are R8P, so the `-r4` modes exclude them (and every test that uses them).

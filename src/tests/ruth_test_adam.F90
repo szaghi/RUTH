@@ -23,6 +23,7 @@ use ruth,                           only : ruth_euler_conservative_to_auxiliary,
                                            ruth_euler_hllc_speeds, ruth_euler_hllc_waves, ruth_euler_llf,          &
                                            ruth_euler_llf_speeds, ruth_euler_llf_waves
 use ruth_euler_solvers_any,         only : ruth_euler_hll_any, ruth_euler_hllc_any, ruth_euler_llf_any
+use ruth_test_random,     only : ruth_test_seed
 implicit none
 
 real(R8P),    parameter :: GAMMA = 1.4_R8P       !< Specific heats ratio.
@@ -32,6 +33,7 @@ integer(I8P)            :: compared, differing   !< Values compared, differing b
 real(R8P)               :: worst                 !< Largest relative difference (envelope of FMA compilers).
 integer(I4P)            :: w                     !< Counter.
 
+call ruth_test_seed('ruth_test_adam')
 compared = 0_I8P ; differing = 0_I8P ; worst = 0._R8P
 do w=1, size(WIDTHS)
    call width(WIDTHS(w))
