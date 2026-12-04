@@ -56,3 +56,7 @@ Support modules: `ruth_test_parameters` (tolerances and budgets per kind) and `r
 inputs; `RUTH_TEST_SEED` overrides the seed).
 
 The suite's power to catch defects is measured by [mutation testing](./mutation).
+
+Inside ADAM the same kernels are checked by ADAM's own programs, whole runs A against B: every FLUME regression case
+and a matrix of every ideal-gas model with every solver, bitwise on the CPU and on an A30
+([in ADAM](./adam#in-adam-flume-s-ideal-gas-euler-models-on-ruth)).

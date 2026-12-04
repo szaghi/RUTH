@@ -54,6 +54,7 @@ export default withMermaid({
           items: [
             { text: 'Choosing the solver at run time', link: '/cookbook/run-time-solver' },
             { text: 'Which kernel to call', link: '/cookbook/performance' },
+            { text: 'RUTH in ADAM', link: '/cookbook/adam' },
           ],
         },
         {

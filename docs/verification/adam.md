@@ -66,3 +66,37 @@ What RUTH has ported so far, and how each port is held to its frozen original (g
 | `ruth_mhd_llf`, `_hll`, `_hlld`, `ruth_mhd_riemann` | `mhd_riemann_llf`, `_hll`, `_hlld` (fallback flags equal, every HLLD branch taken) | `ruth_test_adam_mhd` | 144,000,000 | 0 |
 | `ruth_mhd_glm_*`, `ruth_mhd_eglm_*`, the two backbones, their dispatchers | `mhd_glm_riemann_*`, `mhd_eglm_riemann_*`, `mhd_backbone_flux`, `mhd_eglm_backbone_flux` | `ruth_test_adam_glm` | 375,000,000 | 0 |
 | `ruth_mhd_iso_*`, `ruth_mhd_baro_*` (system layer, solvers, GLM, backbone, dispatchers) | `adam_flume_mhd_iso_library`, `adam_flume_mhd_baro_library` (a three-segment table) | `ruth_test_adam_mhd_baro` | 1,674,000,000 | 0 |
+
+## In ADAM: FLUME's ideal-gas Euler models on RUTH
+
+The kernels above are equal to ADAM's in isolation. [szaghi/adam#167](https://github.com/szaghi/adam/issues/167)
+(RUTH's plan step 4.2) put them inside FLUME: the four ideal-gas Euler libraries (`euler`, `euler-de`, with or without
+passive scalars: widths 5, 6, 9, 10) import RUTH's instances of their width under ADAM's names, and ADAM's own copies
+are deleted ([the cookbook page](/cookbook/adam)). Measured on medooza, ADAM `develop` e47afa81 (A) against the same tree
+on RUTH (B, RUTH 0842b02), both built clean (`iac_gnu`, gfortran 16.2; `iac_nvf`, nvfortran 26.9 with device LTO,
+A30):
+
+| Check | CPU | FNL (A30) |
+|---|---|---|
+| A against B, bit for bit, every FLUME regression case | 69 of 69 | 69 of 69 |
+| A against B, the Riemann matrix: 12 variants of `sod-hllc` (widths 5, 6, 9, 10 by LLF, HLL, HLLC) and the LLF backbone of the positivity limiter at each width (`sinks-shu`) | 16 of 16 | 16 of 16 |
+| FLUME's regression suite with B against its goldens | 69 PASS | 69 PASS |
+| a planted sign error in ADAM's former HLL, the same matrix | the 4 HLL variants fail, the other 12 bitwise | |
+
+The cost, B over A (the FNL face kernel per launch, one A30, 4 rounds alternating, spreads at most 0.22 %; the CPU
+forest loop, 16 ranks, 3 rounds):
+
+| Kernel | A30 | CPU node |
+|---|---|---|
+| flux splitting, width 5 (the eigensystem and the Roe average of every face) | 0.9996 | 1.016 |
+| HLLC (`weno-riemann`), width 5 | 1.0007 | 1.013 |
+| HLLC, width 10 | 1.0003 | |
+| flux splitting, width 10 | 0.9994 | |
+
+On the A30 the device link inlines RUTH's routines into FLUME's fused face kernels as it inlined ADAM's (the HLLC
+kernel keeps its 244 and 255 registers). ADAM's CPU build has no link-time optimisation, so gfortran no longer inlines
+the flux and the eigenvalues into ADAM's split routine (they now live in another module): the 1-2 % of the CPU column.
+RUTH's run-time dispatcher in place of the named instance in the fused HLLC kernel (the id a run-time value) runs at
+0.980 (width 5) and 0.989 (width 10) of the named instance, bitwise: in FLUME's kernel the dispatcher costs nothing.
+The jobs and the record are in ADAM's issue and in its
+[performance page](https://szaghi.github.io/adam/applications/flume/performance).
