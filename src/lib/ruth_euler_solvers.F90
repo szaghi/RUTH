@@ -38,19 +38,24 @@ use penf,                    only : I4P
 use ruth_kind_parameters,    only : R_P
 use ruth_euler_solvers_any, only : ruth_euler_llf_any, ruth_euler_hll_any, ruth_euler_hllc_any, &
                                  ruth_euler_llf_waves_any, ruth_euler_hll_waves_any, ruth_euler_hllc_waves_any, &
-                                 ruth_euler_llf_speeds_any, ruth_euler_hll_speeds_any, ruth_euler_hllc_speeds_any
+                                 ruth_euler_llf_speeds_any, ruth_euler_hll_speeds_any, ruth_euler_hllc_speeds_any, &
+                                 ruth_euler_hllc_fast_any
 use ruth_euler_solvers_nv5, only : ruth_euler_llf_nv5, ruth_euler_hll_nv5, ruth_euler_hllc_nv5, &
                                  ruth_euler_llf_waves_nv5, ruth_euler_hll_waves_nv5, ruth_euler_hllc_waves_nv5, &
-                                 ruth_euler_llf_speeds_nv5, ruth_euler_hll_speeds_nv5, ruth_euler_hllc_speeds_nv5
+                                 ruth_euler_llf_speeds_nv5, ruth_euler_hll_speeds_nv5, ruth_euler_hllc_speeds_nv5, &
+                                 ruth_euler_hllc_fast_nv5
 use ruth_euler_solvers_nv6, only : ruth_euler_llf_nv6, ruth_euler_hll_nv6, ruth_euler_hllc_nv6, &
                                  ruth_euler_llf_waves_nv6, ruth_euler_hll_waves_nv6, ruth_euler_hllc_waves_nv6, &
-                                 ruth_euler_llf_speeds_nv6, ruth_euler_hll_speeds_nv6, ruth_euler_hllc_speeds_nv6
+                                 ruth_euler_llf_speeds_nv6, ruth_euler_hll_speeds_nv6, ruth_euler_hllc_speeds_nv6, &
+                                 ruth_euler_hllc_fast_nv6
 use ruth_euler_solvers_nv9, only : ruth_euler_llf_nv9, ruth_euler_hll_nv9, ruth_euler_hllc_nv9, &
                                  ruth_euler_llf_waves_nv9, ruth_euler_hll_waves_nv9, ruth_euler_hllc_waves_nv9, &
-                                 ruth_euler_llf_speeds_nv9, ruth_euler_hll_speeds_nv9, ruth_euler_hllc_speeds_nv9
+                                 ruth_euler_llf_speeds_nv9, ruth_euler_hll_speeds_nv9, ruth_euler_hllc_speeds_nv9, &
+                                 ruth_euler_hllc_fast_nv9
 use ruth_euler_solvers_nv10, only : ruth_euler_llf_nv10, ruth_euler_hll_nv10, ruth_euler_hllc_nv10, &
                                  ruth_euler_llf_waves_nv10, ruth_euler_hll_waves_nv10, ruth_euler_hllc_waves_nv10, &
-                                 ruth_euler_llf_speeds_nv10, ruth_euler_hll_speeds_nv10, ruth_euler_hllc_speeds_nv10
+                                 ruth_euler_llf_speeds_nv10, ruth_euler_hll_speeds_nv10, ruth_euler_hllc_speeds_nv10, &
+                                 ruth_euler_hllc_fast_nv10
 implicit none
 private
 public :: ruth_euler_llf, ruth_euler_llf_speeds, ruth_euler_llf_waves
@@ -59,6 +64,8 @@ public :: ruth_euler_hllc, ruth_euler_hllc_speeds, ruth_euler_hllc_waves
 public :: ruth_euler_llf_nv5, ruth_euler_llf_nv6, ruth_euler_llf_nv9, ruth_euler_llf_nv10
 public :: ruth_euler_hll_nv5, ruth_euler_hll_nv6, ruth_euler_hll_nv9, ruth_euler_hll_nv10
 public :: ruth_euler_hllc_nv5, ruth_euler_hllc_nv6, ruth_euler_hllc_nv9, ruth_euler_hllc_nv10
+public :: ruth_euler_hllc_fast, ruth_euler_hllc_fast_nv5, ruth_euler_hllc_fast_nv6, ruth_euler_hllc_fast_nv9
+public :: ruth_euler_hllc_fast_nv10
 
 contains
    pure subroutine ruth_euler_llf(nv, gamma, d, qL, qR, f)
@@ -123,6 +130,28 @@ contains
    case default ; call ruth_euler_hllc_any(nv, gamma, d, qL, qR, f)
    endselect
    endsubroutine ruth_euler_hllc
+
+   pure subroutine ruth_euler_hllc_fast(nv, gamma, d, qL, qR, f)
+   !< The tuned HLLC twin (plan step 6.4, `ruth_euler_hllc_fast.INC`): the flux of `ruth_euler_hllc` in fewer operations,
+   !< equal to it to roundoff, not bit for bit. Width 5, 6, 9 or 10: the instance of that width; any other: the
+   !< run-time-width body.
+   integer(I4P), intent(in)  :: nv          !< Conservative variables.
+   real(R_P),    intent(in)  :: gamma       !< Specific heats ratio.
+   integer(I4P), intent(in)  :: d           !< Direction, 1=x, 2=y, 3=z.
+   real(R_P),    intent(in)  :: qL(nv)      !< Left state.
+   real(R_P),    intent(in)  :: qR(nv)      !< Right state.
+   real(R_P),    intent(out) :: f(nv)       !< Flux.
+   !$acc routine seq
+   !$omp declare target
+
+   select case(nv)
+   case(5_I4P) ; call ruth_euler_hllc_fast_nv5(gamma, d, qL, qR, f)
+   case(6_I4P) ; call ruth_euler_hllc_fast_nv6(gamma, d, qL, qR, f)
+   case(9_I4P) ; call ruth_euler_hllc_fast_nv9(gamma, d, qL, qR, f)
+   case(10_I4P) ; call ruth_euler_hllc_fast_nv10(gamma, d, qL, qR, f)
+   case default ; call ruth_euler_hllc_fast_any(nv, gamma, d, qL, qR, f)
+   endselect
+   endsubroutine ruth_euler_hllc_fast
 
    pure subroutine ruth_euler_llf_waves(nv, gamma, d, qL, qR, f, s)
    !< The LLF flux of two ideal-gas states and the speeds it used, any width. Width 5, 6, 9 or 10: the instance of

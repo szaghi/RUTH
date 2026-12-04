@@ -15,6 +15,7 @@ private
 public :: ruth_euler_llf_nv6, ruth_euler_llf_speeds_nv6, ruth_euler_llf_waves_nv6
 public :: ruth_euler_hll_nv6, ruth_euler_hll_speeds_nv6, ruth_euler_hll_waves_nv6
 public :: ruth_euler_hllc_nv6, ruth_euler_hllc_speeds_nv6, ruth_euler_hllc_waves_nv6
+public :: ruth_euler_hllc_fast_nv6
 public :: ruth_euler_conservative_to_auxiliary_nv6, ruth_euler_primitive_to_conservative_nv6
 public :: ruth_euler_flux_nv6, ruth_euler_eigenvalues_nv6, ruth_euler_eigenvectors_nv6
 public :: ruth_euler_roe_average_nv6
@@ -45,6 +46,7 @@ contains
 #define RK_HLLC_SPEEDS ruth_euler_hllc_speeds_nv6
 #define RK_HLLC_WAVES ruth_euler_hllc_waves_nv6
 #define RK_HLLC ruth_euler_hllc_nv6
+#define RK_HLLC_FAST ruth_euler_hllc_fast_nv6
 #define RK_LLF_CORE llf_core
 #define RK_HLL_CORE hll_core
 #define RK_HLLC_CORE hllc_core
@@ -52,4 +54,5 @@ contains
 #include "ruth_euler_system.INC"
 #include "ruth_euler_speeds.INC"
 #include "ruth_euler_solvers.INC"
+#include "ruth_euler_hllc_fast.INC"
 endmodule ruth_euler_solvers_nv6

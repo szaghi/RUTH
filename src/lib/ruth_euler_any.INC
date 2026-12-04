@@ -25,6 +25,7 @@
 #define RK_HLLC_SPEEDS ruth_euler_hllc_speeds_any
 #define RK_HLLC_WAVES ruth_euler_hllc_waves_any
 #define RK_HLLC ruth_euler_hllc_any
+#define RK_HLLC_FAST ruth_euler_hllc_fast_any
 #define RK_LLF_CORE llf_core
 #define RK_HLL_CORE hll_core
 #define RK_HLLC_CORE hllc_core

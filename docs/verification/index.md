@@ -32,6 +32,7 @@ because SETH, SELAH and GIDEON are test-only dependencies. `fpm test` runs the p
 | `ruth_test_roe` | Roe with Harten's and Harten and Hyman's fixes: exact shocks, entropy fluxes at a sonic point, the HLL fallback; HLLEM with Roe's speeds is Roe | [Roe](../reference/roe) |
 | `ruth_xfail_roe_nofix` | expected failure: Roe without a fix is not an entropy flux at a sonic point | [Roe](../reference/roe) |
 | `ruth_test_lowmach` | Thornber's and Chen's corrections: momentum dissipation linear in the Mach number, HLLC's constant; equal to HLLC above Mach 1 | [Low-Mach HLLC](../reference/low-mach) |
+| `ruth_test_hllc_fast` | the tuned HLLC twin against the verbatim HLLC, widths 5, 6, 7, 9, 10, $10^6$ pairs | [Performance](../reference/performance) |
 | `ruth_test_dispatch` | the Euler dispatcher gives its solver's flux, bit for bit; an unknown id gives NaN | [Run-time solver](../cookbook/run-time-solver) |
 | `ruth_test_dispatch_phase5` | the eight dispatchers of phase 5: each id gives the named solver, an unknown id gives NaN | |
 | `ruth_test_device` | Euler kernels: host against device (`--varset nofma`: bitwise) | [Host against device](./device) |

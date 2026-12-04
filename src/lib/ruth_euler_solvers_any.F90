@@ -15,8 +15,10 @@ private
 public :: ruth_euler_llf_any, ruth_euler_llf_speeds_any, ruth_euler_llf_waves_any
 public :: ruth_euler_hll_any, ruth_euler_hll_speeds_any, ruth_euler_hll_waves_any
 public :: ruth_euler_hllc_any, ruth_euler_hllc_speeds_any, ruth_euler_hllc_waves_any
+public :: ruth_euler_hllc_fast_any
 
 contains
 #include "ruth_euler_any.INC"
 #include "ruth_euler_solvers.INC"
+#include "ruth_euler_hllc_fast.INC"
 endmodule ruth_euler_solvers_any

@@ -104,3 +104,8 @@ main = "ruth_xfail_roe_nofix.F90"
 name = "ruth_test_lowmach"
 source-dir = "src/tests"
 main = "ruth_test_lowmach.F90"
+
+[[test]]
+name = "ruth_test_hllc_fast"
+source-dir = "src/tests"
+main = "ruth_test_hllc_fast.F90"

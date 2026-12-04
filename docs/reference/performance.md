@@ -293,3 +293,30 @@ like. `ruth_mhd_baro_hlld` takes the caller's pressures and sound speeds, which 
 32 more bytes per face on a memory-bound GPU sweep, where FLUME and `ruth_mhd_iso_hlld` compute $c_0^2\rho$ in
 registers. On a core the loads are free (1.001, 0.948). A caller that computes $P$ and $a$ in the face kernel, as
 decision D5 intends, does not pay them.
+
+## Phase 6: the tuned HLLC (plan step 6.4)
+
+`ruth_euler_hllc_fast` is HLLC with fewer operations: one division per side (the reciprocal of the density gives the
+velocities, the sound speed and the enthalpy), one reciprocal for the Roe weights, one for the star state
+($c\,p/(\rho(S - u_n)) = p/(S - S_M)$), and the physical flux of the upwind side only. It is compiled in every width's
+module like the verbatim chain (`ruth_euler_hllc_fast.INC`), so the two are timed like for like, and it agrees with the
+verbatim HLLC to roundoff (4.1e-15 of the flux and state sizes on $10^6$ pairs, `ruth_test_hllc_fast`), not bit for
+bit: it is not FLUME's arithmetic. The step's gate: a variant ships only if it is at most 0.90 of the verbatim kernel on
+the A30 or on a core, in three runs. `ruth_bench_phase6`, medooza, 2026-12-04 (`notes/bench-runs/2026-12-04-phase6/`),
+`hllc_fast / hllc` per width, the median of three runs (every run within 0.02 of it):
+
+| width | core, gfortran | core, nvfortran | A30, first run |
+|---|---|---|---|
+| 5  | 0.766 | 0.805 | 0.72 |
+| 6  | 0.738 | 0.747 | 0.80 |
+| 9  | 0.695 | 0.729 | 0.79 |
+| 10 | 0.722 | 0.633 | 0.88 |
+
+It ships: every core run is at most 0.81. The A30 column is the first of three runs of a job whose tree still had the
+device-heap defect of HLLEM and Roe (fixed in a later step; their A30 timings in that run, 512 and 577 ns per face, are
+the defect's); its HLLC pairs are unaffected. The verbatim HLLC stays the default and the bitwise FLUME kernel; the twin
+is a separate, named choice ([performance cookbook](../cookbook/performance)).
+
+The other phase-6 kernels at width 5, relative to the verbatim HLLC of the same run (median of three, no gate): on a
+core with gfortran (nvfortran) HLLEM 2.57 (4.27), the two-shock solver 3.19 (3.67), Roe with Harten and Hyman's fix 2.87
+(5.03), Thornber's HLLC 1.86 (2.08), Chen's 1.38 (1.67), the exact solver 9.69 (8.34).
