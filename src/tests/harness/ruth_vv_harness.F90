@@ -17,7 +17,8 @@ module ruth_vv_harness
 !<   scheme is second order in 2D, this one is fifth.
 !< * **Time** (SELAH): SSP-RK(3,3) in the two-register Shu-Osher form, `stepper` over the whole field.
 !< * **Flux** (RUTH): the solver chosen by `flux_id`: the exact solver's Godunov flux (step 2.3, FLUX_EXACT), LLF, HLL
-!<   and HLLC (step 3.2, RUTH's solver ids).
+!<   and HLLC (step 3.2, RUTH's solver ids), and the phase-6 kernels, which have no dispatcher id (harness ids
+!<   FLUX_HLLEM, FLUX_TWO_SHOCK, FLUX_ROE_HH (Roe with Harten and Hyman's fix), FLUX_THORNBER, FLUX_APC, FLUX_HLLC_FAST).
 !<
 !< Test harness, not library API: R8P, host memory, one face at a time.
 use gideon, only : gideon_fd_face_d2_c4, gideon_fd_face_d4_c2
@@ -25,18 +26,27 @@ use penf,   only : I4P, R_P
 use ruth,   only : RUTH_EULER_SOLVER_HLL, RUTH_EULER_SOLVER_HLLC, RUTH_EULER_SOLVER_LLF, RUTH_IA_A, RUTH_IA_P,    &
                    RUTH_IA_U, RUTH_IQ_R, RUTH_IQ_RE, RUTH_IQ_RU, ruth_euler_conservative_to_auxiliary,           &
                    ruth_euler_eigenvectors, ruth_euler_exact_flux, ruth_euler_flux, ruth_euler_hll,             &
-                   ruth_euler_hllc, ruth_euler_llf, ruth_euler_roe_average
+                   ruth_euler_hllc, ruth_euler_llf, ruth_euler_roe_average, RUTH_ROE_FIX_HARTEN_HYMAN,          &
+                   ruth_euler_hllc_apc, ruth_euler_hllc_fast, ruth_euler_hllc_thornber, ruth_euler_hllem,       &
+                   ruth_euler_roe, ruth_euler_two_shock
 use selah,  only : box, box_interior, stepper, FORM_SHU_OSHER_2R, SCHEME_SSP_33
 use seth,   only : SETH_WENO_JS_EPS, seth_positivity_euler, seth_weno5_js_interp
 implicit none
 private
 public :: GAMMA, NG, NV, FLUX_EXACT, BC_PERIODIC, BC_TRANSMISSIVE
+public :: FLUX_HLLEM, FLUX_TWO_SHOCK, FLUX_ROE_HH, FLUX_THORNBER, FLUX_APC, FLUX_HLLC_FAST
 public :: admissible, conservative, dt_1d, dt_2d, step_1d, step_2d
 
 real(R_P),    parameter :: GAMMA = 1.4_R_P           !< Specific heats ratio.
 integer(I4P), parameter :: NG = 3_I4P                !< Ghost cells: WENO5 reads cells -2..3 around a face.
 integer(I4P), parameter :: NV = 5_I4P                !< Conservative variables: rho, rho u, rho v, rho w, E.
 integer(I4P), parameter :: FLUX_EXACT = 0_I4P        !< The exact solver's Godunov flux.
+integer(I4P), parameter :: FLUX_HLLEM = 11_I4P       !< HLLEM (step 6.1).
+integer(I4P), parameter :: FLUX_TWO_SHOCK = 12_I4P   !< The two-shock solver (step 6.1).
+integer(I4P), parameter :: FLUX_ROE_HH = 13_I4P      !< Roe with Harten and Hyman's fix (step 6.2).
+integer(I4P), parameter :: FLUX_THORNBER = 14_I4P    !< HLLC with Thornber et al.'s low-Mach correction (step 6.3).
+integer(I4P), parameter :: FLUX_APC = 15_I4P         !< HLLC with Chen et al.'s low-Mach correction (step 6.3).
+integer(I4P), parameter :: FLUX_HLLC_FAST = 16_I4P   !< The tuned HLLC (step 6.4).
 integer(I4P), parameter :: BC_PERIODIC = 1_I4P       !< Periodic boundaries.
 integer(I4P), parameter :: BC_TRANSMISSIVE = 2_I4P   !< Zero-gradient boundaries.
 real(R_P),    parameter :: EPS_FLOOR = 1.e-13_R_P    !< Floors of density and pressure of the positivity limiter.
@@ -66,6 +76,7 @@ contains
    real(R_P),    intent(in)  :: qL(NV)     !< Left state.
    real(R_P),    intent(in)  :: qR(NV)     !< Right state.
    real(R_P),    intent(out) :: f(NV)      !< Flux.
+   logical                   :: fallback   !< Roe's HLL fallback (not reported).
 
    select case(flux_id)
    case(FLUX_EXACT)
@@ -76,6 +87,19 @@ contains
       call ruth_euler_hll(nv=NV, gamma=GAMMA, d=d, qL=qL, qR=qR, f=f)
    case(RUTH_EULER_SOLVER_HLLC)
       call ruth_euler_hllc(nv=NV, gamma=GAMMA, d=d, qL=qL, qR=qR, f=f)
+   case(FLUX_HLLEM)
+      call ruth_euler_hllem(nv=NV, gamma=GAMMA, d=d, qL=qL, qR=qR, f=f)
+   case(FLUX_TWO_SHOCK)
+      call ruth_euler_two_shock(nv=NV, gamma=GAMMA, d=d, qL=qL, qR=qR, f=f)
+   case(FLUX_ROE_HH)
+      call ruth_euler_roe(nv=NV, gamma=GAMMA, d=d, fix=RUTH_ROE_FIX_HARTEN_HYMAN, eps=0.1_R_P, qL=qL, qR=qR, f=f, &
+                          fallback=fallback)
+   case(FLUX_THORNBER)
+      call ruth_euler_hllc_thornber(nv=NV, gamma=GAMMA, d=d, qL=qL, qR=qR, f=f)
+   case(FLUX_APC)
+      call ruth_euler_hllc_apc(nv=NV, gamma=GAMMA, d=d, qL=qL, qR=qR, f=f)
+   case(FLUX_HLLC_FAST)
+      call ruth_euler_hllc_fast(nv=NV, gamma=GAMMA, d=d, qL=qL, qR=qR, f=f)
    case default
       f = huge(1._R_P)
    endselect

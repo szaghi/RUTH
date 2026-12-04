@@ -10,7 +10,8 @@ them. A mutant that does not build, or whose text is not found, counts as a surv
 Mutants are grouped by the module they plant a defect in (`euler`: ruth_euler; `exact`: ruth_euler_exact; `speeds`:
 ruth_euler_speeds; `solvers`: ruth_euler_solvers and the EOS-free flux; `dispatch`: ruth_euler_dispatch; phase 5, G5:
 `baro`: ruth_euler_baro; `barodispatch`: ruth_euler_baro_dispatch; `mhd`: ruth_mhd; `mhdsolvers`: ruth_mhd_solvers;
-`mhddispatch`: ruth_mhd_dispatch; `mhdbaro`: ruth_mhd_baro); `--only` takes group names, `--names` mutant names.
+`mhddispatch`: ruth_mhd_dispatch; `mhdbaro`: ruth_mhd_baro; phase 6, G6: `hllem`, `twoshock`, `roe`, `lowmach`,
+`hllcfast`: their modules); `--only` takes group names, `--names` mutant names.
 `--programs` runs only the named test programs instead of the whole suite (a mutant they kill, the suite kills): the
 phase-5 groups are run with the programs that test those modules, so that a run of 80 mutants takes an hour, not ten.
 
@@ -45,6 +46,11 @@ MHD = 'src/lib/ruth_mhd.F90'
 MHD_SOLVERS = 'src/lib/ruth_mhd_solvers.F90'
 MHD_DISPATCH = 'src/lib/ruth_mhd_dispatch.F90'
 MHD_BARO = 'src/lib/ruth_mhd_baro.F90'
+HLLEM = 'src/lib/ruth_euler_solver_hllem.F90'
+TWO_SHOCK = 'src/lib/ruth_euler_solver_two_shock.F90'
+ROE = 'src/lib/ruth_euler_solver_roe.F90'
+LOWMACH = 'src/lib/ruth_euler_hllc_lowmach.F90'
+HLLC_FAST = 'src/lib/ruth_euler_hllc_fast.INC'
 
 # (group, name, file, anchor, old, new): replace the first `old` at or after `anchor`. Anchors in code, never in a
 # comment: a mutated comment is an equivalent mutant. No mutant only slows a convergence (a wrong Newton derivative, a
@@ -231,6 +237,42 @@ MUTANTS = [
     ('mhdbaro', 'iso-star-degenerate', MHD_BARO, 'if (abs(den) * rs <= RUTH_MHD_EPS_HLLD', 'if (abs(den) * rs <=', 'if (abs(den) * rs < 0._R_P *'),
     ('mhdbaro', 'baro-face-average-sound', MHD_BARO, 'avg(RUTH_IA_A)  = a', 'avg(RUTH_IA_A)  = a', 'avg(RUTH_IA_A)  = 0.99_R_P * a'),
     ('mhdbaro', 'iso-backbone-side', MHD_BARO, 'pure subroutine ruth_mhd_iso_backbone_flux(', 'q=qR, qa=qaR', 'q=qL, qa=qaR'),
+    # phase 6 (G6): HLLEM and the two-shock solver (6.1), Roe (6.2), low-Mach HLLC (6.3), the tuned HLLC (6.4)
+    ('hllem', 'hllem-clip-left', HLLEM, 'bL = min(sL, 0._R_P)', 'bL = min(sL, 0._R_P)', 'bL = sL'),
+    ('hllem', 'hllem-hll-dissipation', HLLEM, 'f(v) = (bR * fL(v) - bL * fR(v)) / (bR - bL)', '+ c * dq(v)', '- c * dq(v)'),
+    ('hllem', 'hllem-delta-left', HLLEM, 'if (lambda(p) < 0._R_P) delta = ', 'delta - lambda(p) / bL', 'delta + lambda(p) / bL'),
+    ('hllem', 'hllem-delta-right', HLLEM, 'if (lambda(p) > 0._R_P) delta = ', 'delta - lambda(p) / bR', 'delta - 0.5_R_P * lambda(p) / bR'),
+    ('hllem', 'hllem-skip-contact', HLLEM, 'do p=2, nv ! the intermediate fields', 'do p=2, nv', 'do p=3, nv'),
+    ('hllem', 'hllem-acoustic-included', HLLEM, 'if (p == RUTH_NV_EULER) cycle', 'if (p == RUTH_NV_EULER) cycle', 'if (p == 1) cycle'),
+    ('hllem', 'hllem-strength-transposed', HLLEM, 'alpha = alpha + el(p+(v-1)*nv) * dq(v)', 'el(p+(v-1)*nv)', 'el(v+(p-1)*nv)'),
+    ('hllem', 'hllem-antidiffusion-sign', HLLEM, 'f(v) = f(v) - c * delta * alpha * er(v+(p-1)*nv)', 'f(v) - c *', 'f(v) + c *'),
+    ('twoshock', 'ts-pvrs-sign', TWO_SHOCK, 'p0 = max(0._R_P, ', '0.125_R_P * (uL - uR)', '0.125_R_P * (uR - uL)'),
+    ('twoshock', 'ts-shock-function', TWO_SHOCK, 'gL = sqrt((2._R_P / ((gamma + 1._R_P) * rL))', 'gL = sqrt((2._R_P /', 'gL = sqrt((2.2_R_P /'),
+    ('twoshock', 'ts-pstar-sign', TWO_SHOCK, 'p_star = (gL * pL + gR * pR', '- (uR - uL)) / (gL + gR)', '+ (uR - uL)) / (gL + gR)'),
+    ('twoshock', 'ts-ustar-sign', TWO_SHOCK, 'u_star = 0.5_R_P * (uL + uR) + 0.5_R_P * (wave_function(', 'wave_function(gamma, p_star, rR, pR, cR) -', 'wave_function(gamma, p_star, rR, pR, cR) +'),
+    ('twoshock', 'ts-rarefaction-exponent', TWO_SHOCK, 'pure function wave_function(', '(2._R_P * gamma)) - 1._R_P)', '(2.2_R_P * gamma)) - 1._R_P)'),
+    ('twoshock', 'ts-tangential-side', TWO_SHOCK, 'if (side < 0_I4P) then\n      ut1 = qL', 'ut1 = qL(RUTH_IQ_RU+d1-1) / qL(RUTH_IQ_R)', 'ut1 = qR(RUTH_IQ_RU+d1-1) / qR(RUTH_IQ_R)'),
+    ('twoshock', 'ts-scalar-side', TWO_SHOCK, 'f(v) = r * un * qL(v) / qL(RUTH_IQ_R)', 'qL(v) / qL(RUTH_IQ_R)', 'qR(v) / qR(RUTH_IQ_R)'),
+    ('roe', 'roe-centred-average', ROE, 'f(v) = 0.5_R_P * (fL(v) + fR(v))', '(fL(v) + fR(v))', '(fL(v) + fL(v))'),
+    ('roe', 'roe-dissipation-half', ROE, 'f(v) = f(v) - 0.5_R_P * q(k) * alpha(k)', '0.5_R_P * q(k)', '0.25_R_P * q(k)'),
+    ('roe', 'roe-harten-width', ROE, 'if (abs(lambda(1)) < 2._R_P * delta) q(1) =', '/ (4._R_P * delta) + delta', '/ (4._R_P * delta) + 0.5_R_P * delta'),
+    ('roe', 'roe-hh-left-sign', ROE, 'if (sl < 0._R_P .and. sr > 0._R_P) q(1) =', 'lambda(1) - 2._R_P * sl', 'lambda(1) + 2._R_P * sl'),
+    ('roe', 'roe-hh-left-detect', ROE, 'sr = us - as', 'sr = us - as', 'sr = us + as'),
+    ('roe', 'roe-hh-right-sign', ROE, 'if (sl < 0._R_P .and. sr > 0._R_P) q(5) =', '2._R_P * sr * (lambda(5) - sl)', '-2._R_P * sr * (lambda(5) - sl)'),
+    ('roe', 'roe-star-left', ROE, 'qsL(v) = qL(v) + alpha(1) * er(v)', '+ alpha(1)', '- alpha(1)'),
+    ('roe', 'roe-fallback-off', ROE, 'if (.not.(ok_L .and. ok_R)) then', 'if (.not.(ok_L .and. ok_R)) then', 'if (.false.) then'),
+    ('roe', 'roe-unknown-fix', ROE, 'f = RUTH_NAN', 'f = RUTH_NAN', 'f = 0._R_P'),
+    ('lowmach', 'thornber-jump-sign', LOWMACH, 'vd = 0.5_R_P * z * (vL - vR)', '(vL - vR)', '(vR - vL)'),
+    ('lowmach', 'thornber-mean', LOWMACH, 'vm = 0.5_R_P * (vL + vR)', 'vm = 0.5_R_P * (vL + vR)', 'vm = vL'),
+    ('lowmach', 'thornber-energy', LOWMACH, 'mL(RUTH_IQ_RE) = qaL(RUTH_IA_P) / (gamma - 1._R_P)', 'qaL(RUTH_IA_P) / (gamma - 1._R_P)', 'qaL(RUTH_IA_P) / gamma'),
+    ('lowmach', 'apc-momentum-sign', LOWMACH, 'f(RUTH_IQ_RU+d-1) = f(RUTH_IQ_RU+d-1) + (z - 1._R_P) * pd', '(z - 1._R_P) * pd', '(1._R_P - z) * pd'),
+    ('lowmach', 'apc-energy-speed', LOWMACH, 'f(RUTH_IQ_RE)     = f(RUTH_IQ_RE) + (z - 1._R_P) * pd * sM', 'pd * sM', 'pd * sL'),
+    ('lowmach', 'apc-pd-denominator', LOWMACH, 'pd = qL(RUTH_IQ_R) * qR(RUTH_IQ_R)', '(qR(RUTH_IQ_R) * (sR - uR) - qL(RUTH_IQ_R) * (sL - uL))', '(qR(RUTH_IQ_R) * (sR - uR) + qL(RUTH_IQ_R) * (sL - uL))'),
+    ('hllcfast', 'fast-roe-weight', HLLC_FAST, 'ua(1) = (wL * uL(1) + wR * uR(1)) * w', 'wR * uR(1)', 'wL * uR(1)'),
+    ('hllcfast', 'fast-sound-speed', HLLC_FAST, 'aL = sqrt(gamma * pL * riL)', 'sqrt(gamma * pL * riL)', 'sqrt(gamma * pL)'),
+    ('hllcfast', 'fast-upwind-side', HLLC_FAST, 'if (sL >= 0._R_P .or. sM >= 0._R_P) then', 'sM >= 0._R_P) then', 'sM > 0.1_R_P) then'),
+    ('hllcfast', 'fast-star-energy', HLLC_FAST, 'qs(RUTH_IQ_RE) = c * qk(RUTH_IQ_RE) * ri', '(c * sM + p * rs)', '(c * sM + p)'),
+    ('hllcfast', 'fast-star-scalar', HLLC_FAST, 'qs(v) = c * qk(v) * ri', 'qs(v) = c * qk(v) * ri', 'qs(v) = c * qk(v)'),
 ]
 DEPENDENCIES = ('PENF', 'FUNDAL', 'SELAH', 'GIDEON', 'SETH')
 

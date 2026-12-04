@@ -5,7 +5,10 @@ module ruth_test_roe_cases
 !< Three pairs of states of one left (u - a) rarefaction, `gamma = 1.4`, which straddle its sonic point: the sonic state
 !< `rho = 1`, `p = 1`, `u = a`; along the wave `p / rho^gamma` and `u + 2 a/(gamma - 1)` are constant, and the two states
 !< have `u - a = -theta a_s` (left) and `+theta a_s` (right), `theta = 0.25, 0.5, 0.75` (pre-registered with the budget,
-!< before the Roe kernel was written). The exact Godunov flux at the face is the sonic state's.
+!< before the Roe kernel was written). The exact Godunov flux at the face is the sonic state's. Each pair also comes
+!< mirrored (`mirror = .true.`: the states swapped, their velocities reversed), a right (u + a) rarefaction, so that
+!< both acoustic fields' fixes are exercised (added with G6's mutation run: a sign defect in Harten and Hyman's 5-wave
+!< survived the left pairs).
 !<
 !< Two measures of a flux `F` there:
 !<
@@ -28,21 +31,27 @@ private
 public :: GAMMA, NSONIC, sonic_pair, sonic_error, sonic_entropy
 
 real(R_P),    parameter :: GAMMA = 1.4_R_P  !< Specific heats ratio.
-integer(I4P), parameter :: NSONIC = 3_I4P   !< Sonic pairs.
+integer(I4P), parameter :: NSONIC = 3_I4P   !< Sonic pairs of each wave (left rarefaction; its mirror, the right one).
 
 contains
-   subroutine sonic_pair(k, qL, qR)
-   !< The pair `k` (1 to 3) of states straddling the sonic point of a left rarefaction, along x.
+   subroutine sonic_pair(k, qL, qR, mirror)
+   !< The pair `k` (1 to 3) of states straddling the sonic point of a left rarefaction along x, or its mirror.
    integer(I4P), intent(in)  :: k        !< Pair.
    real(R_P),    intent(out) :: qL(5)    !< Left state.
    real(R_P),    intent(out) :: qR(5)    !< Right state.
+   logical,      intent(in)  :: mirror   !< The mirror pair: a right rarefaction.
    real(R_P)                 :: as, j, theta !< Sonic sound speed, Riemann invariant, straddle.
+   real(R_P)                 :: swap(5)  !< Swap buffer.
 
    theta = 0.25_R_P * real(k, R_P)
    as = sqrt(GAMMA)
    j = as + 2._R_P * as / (GAMMA - 1._R_P)
    call on_wave(as * (j / as + theta) / (j / as), qL) ! u - a = j - (j/as) a = -theta as
    call on_wave(as * (j / as - theta) / (j / as), qR)
+   if (mirror) then
+      swap = qL ; qL = qR ; qR = swap
+      qL(2) = -qL(2) ; qR(2) = -qR(2)
+   endif
 
    contains
       subroutine on_wave(a, q)
@@ -58,16 +67,17 @@ contains
       endsubroutine on_wave
    endsubroutine sonic_pair
 
-   function sonic_error(fix, k) result(e)
+   function sonic_error(fix, k, mirror) result(e)
    !< The largest component of |F - F_exact| of Roe's flux with `fix` (Harten's width 0.1) on the pair `k`, relative to
    !< the largest component of the central average's defect |(f_L + f_R)/2 - F_exact|.
    integer(I4P), intent(in) :: fix   !< Entropy fix.
    integer(I4P), intent(in) :: k     !< Pair.
+   logical,      intent(in) :: mirror !< The mirror pair.
    real(R_P)                :: e     !< Relative error.
    real(R_P)                :: qL(5), qR(5), f(5), g(5), fl(5), fr(5) !< States, fluxes.
    logical                  :: fallback                              !< HLL used.
 
-   call sonic_pair(k, qL, qR)
+   call sonic_pair(k, qL, qR, mirror)
    call ruth_euler_roe(5_I4P, GAMMA, 1_I4P, fix, 0.1_R_P, qL, qR, f, fallback)
    call ruth_euler_exact_flux(5_I4P, GAMMA, 1_I4P, qL, qR, g)
    call ruth_euler_exact_flux(5_I4P, GAMMA, 1_I4P, qL, qL, fl)
@@ -76,26 +86,29 @@ contains
    if (fallback .or. any(ieee_is_nan(f))) e = huge(1._R_P)
    endfunction sonic_error
 
-   function sonic_entropy(fix, k) result(e)
+   function sonic_entropy(fix, k, mirror) result(e)
    !< `l_1 . (F - F_exact) / l_1 . ((f_L + f_R)/2 - F_exact)` of Roe's flux with `fix` (Harten's width 0.1) on the pair
    !< `k`, `l_1` the sonic state's left eigenvector of the u - a wave: `<= 0` when the flux is an entropy flux there.
    integer(I4P), intent(in) :: fix   !< Entropy fix.
    integer(I4P), intent(in) :: k     !< Pair.
+   logical,      intent(in) :: mirror !< The mirror pair (the sonic wave is then the u + a one).
    real(R_P)                :: e     !< Ratio.
    real(R_P)                :: qL(5), qR(5), f(5), g(5), fl(5), fr(5), qs(5), qa(8), el(5,5), er(5,5) !< Data.
    real(R_P)                :: as    !< Sonic sound speed.
    logical                  :: fallback !< HLL used.
+   integer(I4P)             :: w     !< The sonic wave's field.
 
-   call sonic_pair(k, qL, qR)
+   call sonic_pair(k, qL, qR, mirror)
    call ruth_euler_roe(5_I4P, GAMMA, 1_I4P, fix, 0.1_R_P, qL, qR, f, fallback)
    call ruth_euler_exact_flux(5_I4P, GAMMA, 1_I4P, qL, qR, g)
    call ruth_euler_exact_flux(5_I4P, GAMMA, 1_I4P, qL, qL, fl)
    call ruth_euler_exact_flux(5_I4P, GAMMA, 1_I4P, qR, qR, fr)
-   as = sqrt(GAMMA)
+   as = merge(-1._R_P, 1._R_P, mirror) * sqrt(GAMMA)
    qs = [1._R_P, as, 0._R_P, 0._R_P, 1._R_P / (GAMMA - 1._R_P) + 0.5_R_P * as**2] ! the sonic state
    call ruth_euler_conservative_to_auxiliary(5_I4P, GAMMA, 1._R_P, qs, qa)
    call ruth_euler_eigenvectors(5_I4P, GAMMA, 1_I4P, qa, el, er)
-   e = dot_product(el(1,:), f - g) / dot_product(el(1,:), 0.5_R_P * (fl + fr) - g)
+   w = merge(5_I4P, 1_I4P, mirror)
+   e = dot_product(el(w,:), f - g) / dot_product(el(w,:), 0.5_R_P * (fl + fr) - g)
    if (fallback .or. any(ieee_is_nan(f))) e = huge(1._R_P)
    endfunction sonic_entropy
 endmodule ruth_test_roe_cases

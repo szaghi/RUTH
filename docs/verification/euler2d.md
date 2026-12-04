@@ -40,3 +40,17 @@ exe/ruth_vv_euler2d /tmp/vv && PYTHONNOUSERSITE=1 python3 docs/scripts/make_doc_
 ```
 
 <img class="light-only" src="/verification/euler2d-config3-light.png" alt="Configuration 3 of Lax and Liu"><img class="dark-only" src="/verification/euler2d-config3-dark.png" alt="Configuration 3 of Lax and Liu">
+
+## Phase 6 fluxes
+
+HLLEM, the two-shock solver, Roe with Harten and Hyman's fix, Thornber's low-Mach HLLC and the tuned HLLC run the same
+three gates, unchanged, and pass them (gfortran 16.2, 2026-12-04): the vortex at order 5.19–5.20 (Thornber 5.195, the
+others equal to HLLC's errors to three digits), Sod's problem along x and y bitwise equal, configuration 3 admissible
+with diagonal asymmetries 9.4e-15 (HLLEM), 1.2e-14 (two-shock), 1.7e-14 (Roe), 9.5e-15 (tuned HLLC) and 6.1e-13
+(Thornber).
+
+**Chen et al.'s low-Mach HLLC is not in the 2D program.** On configuration 3 its asymmetry measured 1.07e-12 of the
+field, against the gate's 1e-12. Its face flux is bitwise symmetric under the x-y swap (a probe of $10^6$ pairs): the
+asymmetry is the scheme's own roundoff (HLLC's run: 1.2e-14), and the measured figures suggest it grows further under
+the less dissipative fluxes (Thornber's 6.1e-13, Chen's 1.07e-12); that mechanism is not tested. The gate was decided
+before the first run and is not widened for one flux; it runs in the 1D program, where it passes every gate.

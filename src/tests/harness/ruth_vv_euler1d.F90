@@ -19,14 +19,18 @@ program ruth_vv_euler1d
 use penf,            only : I4P, R_P
 use ruth,            only : RUTH_EULER_SOLVER_HLL, RUTH_EULER_SOLVER_HLLC, RUTH_EULER_SOLVER_LLF, ruth_euler_exact_sample, &
                             ruth_euler_exact_star
-use ruth_vv_harness, only : GAMMA, NG, NV, FLUX_EXACT, BC_PERIODIC, BC_TRANSMISSIVE, conservative, &
+use ruth_vv_harness, only : GAMMA, NG, NV, FLUX_EXACT, FLUX_HLLEM, FLUX_TWO_SHOCK, FLUX_ROE_HH, FLUX_THORNBER, &
+                            FLUX_APC, FLUX_HLLC_FAST, BC_PERIODIC, BC_TRANSMISSIVE, conservative, &
                             dt_1d, step_1d
 implicit none
 
-integer(I4P),  parameter :: FLUXES(4) = [FLUX_EXACT, RUTH_EULER_SOLVER_LLF, RUTH_EULER_SOLVER_HLL, &
-                                         RUTH_EULER_SOLVER_HLLC] !< RUTH's solvers under test.
-character(16), parameter :: FLUX_NAMES(4) = ['exact           ', 'llf             ', 'hll             ', &
-                                             'hllc            '] !< Their names.
+integer(I4P),  parameter :: FLUXES(10) = [FLUX_EXACT, RUTH_EULER_SOLVER_LLF, RUTH_EULER_SOLVER_HLL,         &
+                                          RUTH_EULER_SOLVER_HLLC, FLUX_HLLEM, FLUX_TWO_SHOCK, FLUX_ROE_HH,       &
+                                          FLUX_THORNBER, FLUX_APC, FLUX_HLLC_FAST] !< RUTH's solvers under test.
+character(16), parameter :: FLUX_NAMES(10) = ['exact           ', 'llf             ', 'hll             ', &
+                                              'hllc            ', 'hllem           ', 'two-shock       ', &
+                                              'roe-hh          ', 'hllc-thornber   ', 'hllc-apc        ', &
+                                              'hllc-fast       '] !< Their names.
 real(R_P),     parameter :: PI = acos(-1._R_P)        !< Pi.
 real(R_P),     parameter :: TORO(6,5) = reshape([                                            &
    1._R_P,       0._R_P,      1._R_P,     0.125_R_P,   0._R_P,       0.1_R_P,     &

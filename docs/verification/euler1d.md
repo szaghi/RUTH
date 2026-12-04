@@ -78,3 +78,15 @@ exe/ruth_vv_euler1d /tmp/vv && PYTHONNOUSERSITE=1 python3 docs/scripts/make_doc_
 <img class="light-only" src="/verification/euler1d-test4-light.png" alt="Toro's test 4 in the harness"><img class="dark-only" src="/verification/euler1d-test4-dark.png" alt="Toro's test 4 in the harness">
 
 <img class="light-only" src="/verification/euler1d-test5-light.png" alt="Toro's test 5 in the harness"><img class="dark-only" src="/verification/euler1d-test5-dark.png" alt="Toro's test 5 in the harness">
+
+## Phase 6 fluxes
+
+The phase-6 kernels joined the harness (harness ids, as they have no dispatcher id): HLLEM, the two-shock solver, Roe
+with Harten and Hyman's fix, Thornber's and Chen's low-Mach HLLC and the tuned HLLC. The same gates, unchanged:
+**240 of 240 gates** with the ten fluxes (gfortran 16.2, 2026-12-04).
+
+* The smooth wave is a pure contact, which each of them resolves exactly: their errors equal the exact flux's (first
+  order 0.965, fifth 5.004, drift at most 1.1e-13).
+* Toro's five tests, fifth order with the limiter, L1 density error at N = 400: within 2 % of HLLC's on every test
+  (test 1: two-shock 2.65e-3, the low-Mach variants 2.58–2.60e-3, HLLEM, Roe and the tuned HLLC 2.77–2.86e-3; test 5:
+  2.28–2.31e-1). Every stage admissible for every flux, Roe's and HLLEM's included on the near-vacuum test 2.

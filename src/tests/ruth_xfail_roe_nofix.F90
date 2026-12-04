@@ -16,7 +16,7 @@ real(R_P)    :: e(NSONIC) !< Relative errors.
 integer(I4P) :: k         !< Counter.
 
 do k=1, NSONIC
-   e(k) = sonic_entropy(RUTH_ROE_FIX_NONE, k)
+   e(k) = sonic_entropy(RUTH_ROE_FIX_NONE, k, .false.)
 enddo
 print '(A,3F8.4,A)', '# Roe without a fix, l_1 . (F - F_exact) over the central defect: ', e, ' (<= 0 is an entropy flux)'
 if (any(e > 0._R_P)) error stop 'ruth_xfail_roe_nofix: not an entropy flux at the sonic point, as expected'

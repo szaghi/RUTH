@@ -46,6 +46,7 @@ export default withMermaid({
             { text: 'Quick Start',  link: '/guide/quickstart' },
             { text: 'Conventions',  link: '/guide/conventions' },
             { text: 'Sources',      link: '/guide/sources' },
+            { text: 'Choosing a solver', link: '/guide/choose' },
           ],
         },
         {

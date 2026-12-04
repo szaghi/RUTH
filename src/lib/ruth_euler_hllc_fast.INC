@@ -1,10 +1,11 @@
 !< RUTH, the tuned HLLC twin: one body compiled per width like the verbatim chain (plan #1, step 6.4).
 !<
-!< The same flux as RK_HLLC (Einfeldt's outer speeds on the Roe average, Batten's contact speed, the HLLC star flux of
+!< The same flux as the verbatim HLLC (Einfeldt's outer speeds on the Roe average, Batten's contact speed, the HLLC star flux of
 !< Toro, Spruce & Speares) in fewer operations: one division per side (the reciprocal of the density, which gives the
 !< velocities, the sound speed and the enthalpy), one reciprocal for the Roe weights, one for the star state
 !< (`c p / (rho (S - u_n)) = p / (S - S_M)`), and the physical flux of the upwind side only. It is not FLUME's arithmetic
-!< (decision D2 holds for RK_HLLC, not for this twin): it agrees with RK_HLLC to roundoff, not bit for bit.
+!< (decision D2 holds for the verbatim HLLC, not for this twin): it agrees with it to roundoff, not bit
+!< for bit.
    pure subroutine RK_HLLC_FAST(RK_NV_DUMMY gamma, d, qL, qR, f)
    !< The HLLC flux of two ideal-gas states with Einfeldt's outer speeds and Batten's contact speed, tuned.
    RK_NV_DECL

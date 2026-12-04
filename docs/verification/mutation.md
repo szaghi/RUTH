@@ -91,3 +91,27 @@ On the strengthened suite all 85 are killed. The run also found a defect of the 
 (`eigenvalue-*`, `tangent-collapsed`, the eigenvector ones and `p2c-kinetic-energy`) still targeted
 `ruth_euler.F90`, whose code szaghi/RUTH#2 moved into `ruth_euler_system.INC` (017d08d). From then on they reported
 "NOT APPLIED", which the script counts as a survivor. Repointed, all eight are killed by the whole suite.
+
+## G6: phase 6, beyond ADAM's set
+
+35 mutants in the phase-6 kernels (`scripts/mutation_test.py --only hllem,twoshock,roe,lowmach,hllcfast`): eight in
+HLLEM (the clipped speeds, the anti-diffusion coefficient and sign, the fields it acts on, the strengths), seven in the
+two-shock solver (the PVRS estimate, the shock function, $p^*$ and $u^*$, the rarefaction exponent, the upwind side of
+the tangential velocity and of the scalars), nine in Roe (the central average, the dissipation, Harten's width, Harten
+and Hyman's detection and both acoustic fields, the star state, the fallback, an unknown fix), six in the low-Mach
+variants and five in the tuned HLLC. Run with the programs that test those modules (`ruth_test_euler_fluxes`,
+`ruth_test_roe`, `ruth_test_lowmach`, `ruth_test_hllc_fast`); `notes/mutation-run-2026-12-04-phase6.txt` holds both
+runs.
+
+The first run killed 32. The three survivors were real gaps, each closed by a check that follows from the solver's
+theory rather than from the mutant:
+
+| Survivor | Why the suite could not see it | Check added |
+|---|---|---|
+| `ts-pvrs-sign` (the PVRS estimate's velocity term reversed) | the estimate only freezes the shock functions; Toro's five tests stayed within the budget | in weak waves the two-shock flux misses the exact one by $O(\varepsilon^3)$ (shock and rarefaction relations agree to second order): order at least 2.5 between jumps of $10^{-2}$ and $10^{-3}$; measured 3.02 |
+| `ts-rarefaction-exponent` (the rarefaction branch's exponent) | the same | the same |
+| `roe-hh-right-sign` (Harten and Hyman's 5-wave speed reversed) | every sonic pair was a left rarefaction | the pairs' mirrors (right rarefactions), the entropy property along $\mathbf l_5$ |
+
+A fourth check followed from choosing the mutants: no test read the energy term of Chen's correction. It is now checked
+as what it is, a pressure term: the energy correction is $S_M$ times the momentum one and nothing else changes
+(1.1e-16). On the strengthened suite all 35 are killed.

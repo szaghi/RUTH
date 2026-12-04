@@ -10,14 +10,16 @@ program ruth_test_roe
 !<    TOL_ROE_SHOCK of the flux size, on 10,000 shocks of either family (Mach 1.1 to 5 in the shock frame, the frame
 !<    moving at -3 to 3 times the upstream sound speed, three directions). Harten's fix is not exact on shocks slower than
 !<    its width (it raises their dissipation by construction) and is not checked here;
-!< 3. at a sonic point, on the three pairs of ruth_test_roe_cases: Harten and Hyman's flux is an entropy flux on the
-!<    sonic wave (`sonic_entropy <= 0`; the same check without a fix is ruth_xfail_roe_nofix) on every pair; Harten's
+!< 3. at a sonic point, on the three pairs of ruth_test_roe_cases and their mirrors: Harten and Hyman's flux is an
+!<    entropy flux on the sonic wave (`sonic_entropy <= 0`; the same check without a fix is ruth_xfail_roe_nofix) on
+!<    every pair; Harten's
 !<    (width 0.1) on the pairs whose straddle fits its band, `theta a_s <= 2 delta`, `delta = 0.1 (|u_n| + a)` at the Roe
 !<    average. That condition is the scalar one (Burgers, `u_L = -u_R = -theta`: the parabola's flux `theta^2/2 - delta
 !<    theta` is below Godunov's 0 iff `theta <= 2 delta`), stated after the measurement showed Harten's flux an entropy
-!<    flux on the first pair only (-0.59; +0.16, +0.27 on the wider two): a wider straddle needs a wider width. The pre-registered measure, `sonic_error` against BUDGET_ROE_SONIC, is printed and not
-!<    checked: measured, Harten and Hyman's flux misses it on every pair (1.06, 1.04, 0.91) by construction (see
-!<    ruth_test_roe_cases), so it cannot be plan step 6.2's gate; the amendment is the owner's;
+!<    flux on the first pair only (-0.59; +0.16, +0.27 on the wider two): a wider straddle needs a wider width. The
+!<    pre-registered measure, `sonic_error` against BUDGET_ROE_SONIC, is printed and not checked: measured, Harten and
+!<    Hyman's flux misses it on every pair (1.06, 1.04, 0.91) by construction (see ruth_test_roe_cases), so it cannot be
+!<    plan step 6.2's gate; the amendment is the owner's;
 !< 4. the fallback: on Einfeldt et al.'s low-density pair (two strong rarefactions, `u = -+3`, `rho = 1`, `p = 0.4`), the
 !<    linearisation's star state has a negative density, `fallback` is set and the flux is HLL's (to TOL_EXACT_FLUX);
 !<    on 10,000 random pairs of weak waves (density and pressure within 10 %, velocity jumps within 0.1 of the sound
@@ -172,18 +174,21 @@ contains
    endsubroutine put
 
    subroutine sonic
-   !< 3: Harten's and Harten and Hyman's fixes are entropy fluxes at a sonic point; the pre-registered measure printed.
-   real(R_P)    :: e(NSONIC, 3), h(NSONIC, 3) !< Pre-registered errors, entropy ratios (none, harten, harten-hyman).
+   !< 3: Harten's and Harten and Hyman's fixes are entropy fluxes at a sonic point, on both acoustic fields; the
+   !< pre-registered measure printed.
+   real(R_P)    :: e(NSONIC, 3), h(NSONIC, 3, 2) !< Pre-registered errors, entropy ratios (fix; left, mirrored pair).
    real(R_P)    :: qL(5), qR(5), qaL(8), qaR(8), roe(8), delta !< A pair, its Roe average, Harten's width.
    logical      :: inside(NSONIC)             !< The straddle fits Harten's band.
-   integer(I4P) :: k, j                       !< Counters.
+   integer(I4P) :: k, j, m                    !< Counters.
 
    do k=1, NSONIC
       do j=1, 3
-         e(k,j) = sonic_error(FIXES(j), k)
-         h(k,j) = sonic_entropy(FIXES(j), k)
+         e(k,j) = sonic_error(FIXES(j), k, .false.)
+         do m=1, 2
+            h(k,j,m) = sonic_entropy(FIXES(j), k, m == 2)
+         enddo
       enddo
-      call sonic_pair(k, qL, qR)
+      call sonic_pair(k, qL, qR, .false.)
       call ruth_euler_conservative_to_auxiliary(5_I4P, GAMMA, 1._R_P, qL, qaL)
       call ruth_euler_conservative_to_auxiliary(5_I4P, GAMMA, 1._R_P, qR, qaR)
       call ruth_euler_roe_average(5_I4P, GAMMA, qaL, qaR, roe)
@@ -193,11 +198,16 @@ contains
    print '(A,3(A,3F8.4))', '# sonic pairs, pre-registered |F - F_exact| of the central defect (not checked):', &
                            ' none', e(:,1), ', harten', e(:,2), ', harten-hyman', e(:,3)
    print '(A,3(A,3F8.4))', '# sonic pairs, l_1 . (F - F_exact) over the central defect (<= 0 is an entropy flux):', &
-                           ' none', h(:,1), ', harten', h(:,2), ', harten-hyman', h(:,3)
+                           ' none', h(:,1,1), ', harten', h(:,2,1), ', harten-hyman', h(:,3,1)
+   print '(A,3(A,3F8.4))', '# mirrored pairs (right rarefaction), along l_5:', &
+                           ' none', h(:,1,2), ', harten', h(:,2,2), ', harten-hyman', h(:,3,2)
    print '(A,3L2)', '# sonic pairs inside Harten''s band: ', inside
-   call check(any(inside) .and. all(h(:,2) <= 0._R_P .or. .not.inside), &
-              '3. entropy flux at the sonic point within its band, fix harten')
-   call check(all(h(:,3) <= 0._R_P), '3. entropy flux at the sonic point, fix harten-hyman')
+   do m=1, 2
+      call check(any(inside) .and. all(h(:,2,m) <= 0._R_P .or. .not.inside), &
+                 '3. entropy flux at the sonic point within its band, fix harten, '//trim(merge('right', 'left ', m == 2)))
+      call check(all(h(:,3,m) <= 0._R_P), '3. entropy flux at the sonic point, fix harten-hyman, '// &
+                 trim(merge('right', 'left ', m == 2)))
+   enddo
    endsubroutine sonic
 
    subroutine fallback_pair

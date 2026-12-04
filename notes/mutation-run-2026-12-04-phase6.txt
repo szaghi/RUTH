@@ -1,0 +1,81 @@
+# RUTH mutation run, phase 6 (plan #1, G6), 2026-12-04, tests-gnu, --only hllem,twoshock,roe,lowmach,hllcfast
+# --programs ruth_test_euler_fluxes,ruth_test_roe,ruth_test_lowmach,ruth_test_hllc_fast
+# run 1 (the tests of steps 03-07):
+baseline green in /tmp/claude-1000/s/369879897639/scratchpad/mut6/work; 35 mutants
+hllem-clip-left              killed by ruth_test_euler_fluxes, ruth_test_roe
+hllem-hll-dissipation        killed by ruth_test_euler_fluxes, ruth_test_roe
+hllem-delta-left             killed by ruth_test_euler_fluxes, ruth_test_roe
+hllem-delta-right            killed by ruth_test_euler_fluxes, ruth_test_roe
+hllem-skip-contact           killed by ruth_test_euler_fluxes, ruth_test_roe
+hllem-acoustic-included      killed by ruth_test_euler_fluxes
+hllem-strength-transposed    killed by ruth_test_euler_fluxes, ruth_test_roe
+hllem-antidiffusion-sign     killed by ruth_test_euler_fluxes, ruth_test_roe
+ts-pvrs-sign                 SURVIVED
+ts-shock-function            killed by ruth_test_euler_fluxes
+ts-pstar-sign                killed by ruth_test_euler_fluxes
+ts-ustar-sign                killed by ruth_test_euler_fluxes
+ts-rarefaction-exponent      SURVIVED
+ts-tangential-side           killed by ruth_test_euler_fluxes
+ts-scalar-side               killed by ruth_test_euler_fluxes
+roe-centred-average          killed by ruth_test_roe
+roe-dissipation-half         killed by ruth_test_roe
+roe-harten-width             killed by ruth_test_roe
+roe-hh-left-sign             killed by ruth_test_roe
+roe-hh-left-detect           killed by ruth_test_roe
+roe-hh-right-sign            SURVIVED
+roe-star-left                killed by ruth_test_roe
+roe-fallback-off             killed by ruth_test_roe
+roe-unknown-fix              killed by ruth_test_roe
+thornber-jump-sign           killed by ruth_test_lowmach
+thornber-mean                killed by ruth_test_lowmach
+thornber-energy              killed by ruth_test_lowmach
+apc-momentum-sign            killed by ruth_test_lowmach
+apc-energy-speed             killed by ruth_test_lowmach
+apc-pd-denominator           killed by ruth_test_lowmach
+fast-roe-weight              killed by ruth_test_hllc_fast
+fast-sound-speed             killed by ruth_test_hllc_fast
+fast-upwind-side             killed by ruth_test_hllc_fast
+fast-star-energy             killed by ruth_test_hllc_fast
+fast-star-scalar             killed by ruth_test_hllc_fast
+32 of 35 mutants killed
+survivors: ts-pvrs-sign, ts-rarefaction-exponent, roe-hh-right-sign
+
+# run 2 (with the three checks added in step 08: ts weak-wave order, mirrored sonic pairs, APC structure;
+# anchors of three mutants moved by step 07's fix):
+baseline green in /tmp/claude-1000/s/369879897639/scratchpad/mut6/work2; 35 mutants
+hllem-clip-left              killed by ruth_test_euler_fluxes, ruth_test_roe
+hllem-hll-dissipation        killed by ruth_test_euler_fluxes, ruth_test_roe
+hllem-delta-left             killed by ruth_test_euler_fluxes, ruth_test_roe
+hllem-delta-right            killed by ruth_test_euler_fluxes, ruth_test_roe
+hllem-skip-contact           killed by ruth_test_euler_fluxes, ruth_test_roe
+hllem-acoustic-included      killed by ruth_test_euler_fluxes
+hllem-strength-transposed    killed by ruth_test_euler_fluxes, ruth_test_roe
+hllem-antidiffusion-sign     killed by ruth_test_euler_fluxes, ruth_test_roe
+ts-pvrs-sign                 killed by ruth_test_euler_fluxes
+ts-shock-function            killed by ruth_test_euler_fluxes
+ts-pstar-sign                killed by ruth_test_euler_fluxes
+ts-ustar-sign                killed by ruth_test_euler_fluxes
+ts-rarefaction-exponent      killed by ruth_test_euler_fluxes
+ts-tangential-side           killed by ruth_test_euler_fluxes
+ts-scalar-side               killed by ruth_test_euler_fluxes
+roe-centred-average          killed by ruth_test_roe
+roe-dissipation-half         killed by ruth_test_roe
+roe-harten-width             killed by ruth_test_roe
+roe-hh-left-sign             killed by ruth_test_roe
+roe-hh-left-detect           killed by ruth_test_roe
+roe-hh-right-sign            killed by ruth_test_roe
+roe-star-left                killed by ruth_test_roe
+roe-fallback-off             killed by ruth_test_roe
+roe-unknown-fix              killed by ruth_test_roe
+thornber-jump-sign           killed by ruth_test_lowmach
+thornber-mean                killed by ruth_test_lowmach
+thornber-energy              killed by ruth_test_lowmach
+apc-momentum-sign            killed by ruth_test_lowmach
+apc-energy-speed             killed by ruth_test_lowmach
+apc-pd-denominator           killed by ruth_test_lowmach
+fast-roe-weight              killed by ruth_test_hllc_fast
+fast-sound-speed             killed by ruth_test_hllc_fast
+fast-upwind-side             killed by ruth_test_hllc_fast
+fast-star-energy             killed by ruth_test_hllc_fast
+fast-star-scalar             killed by ruth_test_hllc_fast
+35 of 35 mutants killed

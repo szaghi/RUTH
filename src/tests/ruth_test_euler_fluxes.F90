@@ -38,6 +38,12 @@ program ruth_test_euler_fluxes
 !<    flux and state sizes, 10,000 random pairs, nv = 10, three directions. Checks 1 to 5 hold the advected components
 !<    only where the star state equals the data state (equal states, an isolated contact); step 3.5's mutation run found
 !<    two defects of the star flux's advected components that only the bitwise FLUME test and the golden file caught.
+!< 7. the two-shock solver's order in weak waves (added with G6's mutation run: a wrong PVRS estimate and a wrong
+!<    rarefaction exponent stayed within check 5's budget): shock and rarefaction relations agree to second order in the
+!<    jump, so its flux misses the exact one by O(eps^3) for jumps of relative size eps. 1,000 random pairs about a
+!<    subsonic base state (rho = 1, p = 1, u_n = 0.3 a, every wave away from the face), jumps eps (2x - 1) in density,
+!<    velocity and pressure, at eps = 1e-2 and 1e-3: the order log10(e(1e-2)/e(1e-3)) of the largest error relative to
+!<    the flux size is at least 2.5 (R8P only: at eps = 1e-3 the error is below R4P's roundoff).
 use, intrinsic :: ieee_arithmetic, only : ieee_class, ieee_is_nan, ieee_negative_zero, ieee_positive_zero, operator(==)
 use penf,                 only : I4P, I8P, R8P
 use ruth,                 only : R_P, ruth_euler_conservative_to_auxiliary, ruth_euler_exact_flux, ruth_euler_flux,  &
@@ -64,6 +70,7 @@ call positivity
 call mirror
 call toro
 call advection
+call weak_waves
 if (failures > 0_I4P) then
    print '(A,I0,A,I0,A)', 'ruth_test_euler_fluxes: ', failures, ' of ', checks, ' checks failed'
    error stop 1
@@ -338,6 +345,41 @@ contains
    call check(worst <= TOL_EXACT_FLUX, '6. hllc carries the advected components upwind of the contact')
    call check(worst_ts <= TOL_EXACT_FLUX, '6. ts carries the advected components upwind of the contact')
    endsubroutine advection
+
+   subroutine weak_waves
+   !< 7: the two-shock solver's error in weak waves falls like the cube of the jump.
+   real(R_P)    :: xs(6,1000), x(6), qL(5), qR(5), f(5), g(5), e(2), eps, order !< Deviates, states, errors, order.
+   integer(I4P) :: n, k                                                        !< Counters.
+
+   call random_number(xs) ! the same pairs at both sizes
+   e = 0._R_P
+   do k=1, 2
+      eps = merge(1.e-2_R_P, 1.e-3_R_P, k == 1)
+      do n=1, 1000
+         x = xs(:,n)
+         call weak(1._R_P + eps * (2._R_P * x(1) - 1._R_P), 0.3_R_P * sqrt(GAMMA) + eps * (2._R_P * x(2) - 1._R_P), &
+                   1._R_P + eps * (2._R_P * x(3) - 1._R_P), qL)
+         call weak(1._R_P + eps * (2._R_P * x(4) - 1._R_P), 0.3_R_P * sqrt(GAMMA) + eps * (2._R_P * x(5) - 1._R_P), &
+                   1._R_P + eps * (2._R_P * x(6) - 1._R_P), qR)
+         call ruth_euler_two_shock(5_I4P, GAMMA, 1_I4P, qL, qR, f)
+         call ruth_euler_exact_flux(5_I4P, GAMMA, 1_I4P, qL, qR, g)
+         e(k) = max(e(k), maxval(abs(f - g)) / maxval(abs(g)))
+      enddo
+   enddo
+   order = log10(e(1) / max(e(2), tiny(1._R_P)))
+   print '(A,2ES10.2,A,F6.2)', '# ts in weak waves, largest error at eps 1e-2, 1e-3: ', e, ', order ', order
+#ifndef _R_P_IS_R4P
+   call check(order >= 2.5_R_P, '7. ts third order in weak waves')
+#endif
+   endsubroutine weak_waves
+
+   pure subroutine weak(r, u, p, q)
+   !< A state of density `r`, velocity `u` along x, pressure `p`.
+   real(R_P), intent(in)  :: r, u, p !< Primitives.
+   real(R_P), intent(out) :: q(5)    !< State.
+
+   q = [r, r * u, 0._R_P, 0._R_P, p / (GAMMA - 1._R_P) + 0.5_R_P * r * u**2]
+   endsubroutine weak
 
    elemental logical function is_zero(x)
    !< Whether `x` is a zero of either sign: by its IEEE class, not a real comparison (gfortran's -Wcompare-reals).
