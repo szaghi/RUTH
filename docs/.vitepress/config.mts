@@ -62,6 +62,7 @@ export default withMermaid({
             { text: 'Wave speeds',  link: '/reference/speeds' },
             { text: 'LLF, HLL, HLLC, HLLEM', link: '/reference/hll' },
             { text: 'Roe and entropy fixes', link: '/reference/roe' },
+            { text: 'Low-Mach HLLC', link: '/reference/low-mach' },
             { text: 'Equations of state', link: '/reference/eos' },
             { text: 'MHD system', link: '/reference/mhd' },
             { text: 'MHD solvers: HLLD', link: '/reference/hlld' },
