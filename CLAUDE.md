@@ -96,7 +96,9 @@ regression and the performance gate (3 % per kernel) also apply.
   `ruth_vv_euler2d` solve the Euler equations with SETH's WENO5 interpolation, GIDEON's face derivatives, SETH's
   positivity limiter and SELAH's SSP-RK3 around RUTH's face flux. SETH, SELAH, GIDEON and FUNDAL are **test-only**
   dependencies (`fobos` `$DEPS_TESTONLY`, which also holds `src/tests/harness/`): the library modes never use them; the R4P,
-  OpenACC and bench modes exclude them, and fpm does not search the harness's directory. Every new solver joins the harness's `FLUXES` and passes its gates.
+  OpenACC and bench modes exclude them, and fpm does not search the harness's directory. Every new solver joins the harness's `FLUXES` and passes its gates. Phase 5's systems (isothermal Euler, MHD with or without
+  GLM) have their own module, `ruth_vv_harness_sys.F90`, with the same scheme, and the programs `ruth_vv_baro1d`,
+  `ruth_vv_mhd1d` and `ruth_vv_mhd2d`.
 - **Files `fobis scaffold` manages:** `.github/workflows/ci.yml` and `matrix.yml`. Change them through the
   `fobos` `[scaffold]` section and then `fobis scaffold sync`, not by hand. `scripts/ci/matrix.sh` belongs to
   the project and may be edited; it builds `tests-$TOOLCHAIN_FAMILY` on gnu, nvf and intel.
