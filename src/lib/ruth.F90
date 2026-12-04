@@ -14,6 +14,8 @@ use ruth_euler_exact
 use ruth_euler_solvers
 use ruth_euler_speeds
 use ruth_mhd
+use ruth_mhd_dispatch
+use ruth_mhd_solvers
 use ruth_euler_solvers_nv5, only : ruth_euler_conservative_to_auxiliary_nv5, ruth_euler_eigenvalues_nv5, &
                                    ruth_euler_eigenvectors_nv5, ruth_euler_flux_nv5, &
                                    ruth_euler_primitive_to_conservative_nv5, ruth_euler_roe_average_nv5
@@ -88,4 +90,7 @@ public :: ruth_mhd_flux, ruth_mhd_fast_speed, ruth_mhd_eigenvalues, ruth_mhd_eig
 public :: ruth_mhd_face_average, ruth_mhd_frame_indexes, ruth_mhd_sum3
 public :: ruth_mhd_glm_flux, ruth_mhd_glm_eigenvalues, ruth_mhd_glm_eigenvectors
 public :: ruth_mhd_eglm_conservative_to_auxiliary, ruth_mhd_eglm_flux, ruth_mhd_eglm_eigenvectors
+! MHD solvers (ruth_mhd_solvers) and their dispatcher (ruth_mhd_dispatch)
+public :: ruth_mhd_llf, ruth_mhd_hll, ruth_mhd_hlld
+public :: ruth_mhd_riemann
 endmodule ruth
