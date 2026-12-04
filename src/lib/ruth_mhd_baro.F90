@@ -20,10 +20,9 @@ module ruth_mhd_baro
 !< degenerate values (`RUTH_MHD_EPS_BT`, `RUTH_MHD_EPS_FS`).
 !<
 !< **HLLD** (Mignone 2007, J. Comput. Phys. 225, 1427, section 3): three states between the outer speeds (Miyoshi &
-!< Kusano 2005, eq. 67) and the rotational speeds `S*_{L,R} = u* -+ |B_n| / sqrt(rho*)`; `rho*`, `m_n*` and the first
-!< two
-!< flux components the HLL averages, `u* = F_rho^hll / rho^hll`, the transverse components from eqs. 30-37, the flux by
-!< eq. 38; `(S - S*_L)(S - S*_R) -> 0` keeps the outer transverse state. HLL is used, and `fallback` set, when
+!< Kusano 2005, eq. 67) and the rotational speeds `S*_{L,R} = u* -+ |B_n| / sqrt(rho*)`; `rho*`, `m_n*` and the
+!< first two flux components the HLL averages, `u* = F_rho^hll / rho^hll`, the transverse components from eqs. 30-37,
+!< the flux by eq. 38; `(S - S*_L)(S - S*_R) -> 0` keeps the outer transverse state. HLL is used, and `fallback` set, when
 !< `rho* <= 0` or the speeds are out of order. With `B = 0` the flux is the isothermal HLLC's.
 !<
 !< **Frame**: FLUME's frame primitive state `w` (`rho, u_n, u_t1, u_t2, p, B_n, B_t1, B_t2`) carries, here, the side's

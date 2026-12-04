@@ -98,8 +98,23 @@ $\mathbf B^c_t u^* - B_n (\rho\mathbf v_t)^c/\rho^*$. HLL is used, and `fallback
 $S_L < S^*_L$, $S^*_R < S_R$ fails. An isolated rotational discontinuity is resolved exactly, and with $\mathbf B = 0$
 the flux is the isothermal HLLC's.
 
-Mignone (2007, J. Comput. Phys. 225, 1427) is not yet compiled in the literature wiki. Step 5.5's gate asks for it,
-and its page will be cited here once it exists.
+The construction is Mignone's (2007, J. Comput. Phys. 225, 1427), compiled in the literature wiki as
+[isothermal-hlld-solver](https://szaghi.github.io/llm-wiki/bundles/div-free-amr/methods/isothermal-hlld-solver)
+(source page `div-free-amr/sources/mignone-2007-b`). The kernel follows the paper in the HLL-averaged density, normal
+momentum and their fluxes; the fan velocity $u^* = F^{hll}_\rho/\rho^{hll}$, which Mignone shows is the only choice
+that lets the transverse velocities be passively advected when $\mathbf B \to 0$; the rotational speeds, forced by
+the compatibility of the inner jump conditions; the outer and centre states (his eqs. 30–37); the flux (eq. 38); and
+the degenerate case of a vanishing $D_a$. It differs from the paper in two places, both FLUME's (decision D2 keeps
+them):
+
+* **Outer speeds.** Miyoshi & Kusano's eq. 67, $S_L = \min(u_{nL}, u_{nR}) - \max(c_{fL}, c_{fR})$ and its mirror,
+  where Mignone adopts Davis's estimate from the fast speeds of both sides (his eq. 39; it prints `min` for $S_R$
+  too, a slip: Davis's estimate takes the maximum).
+* **HLL fallback.** The paper has none: it calls positivity "trivial" because $\rho^*$ is the HLL average. The kernel
+  falls back to HLL when $\rho^* \le 0$ or the speeds are out of order.
+
+At $B_n = 0$ the exact solution has one tangential discontinuity moving with $u^*$; this solver, unlike the ideal-gas
+HLLD, keeps the HLL density across it and resolves only the tangential jumps (Mignone, p. 1433).
 
 ## Verification
 
