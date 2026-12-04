@@ -14,6 +14,7 @@ implicit none
 private
 public :: R_P
 public :: RUTH_BARO_SECANT_MIN
+public :: RUTH_MHD_EPS_BT, RUTH_MHD_EPS_FS, RUTH_MHD_EPS_HLLD
 public :: RUTH_EXACT_TOLERANCE
 public :: RUTH_NAN
 
@@ -28,6 +29,9 @@ real(R_P), parameter :: RUTH_BARO_SECANT_MIN = 5.e-3_R_P !< Relative density gap
                                                          !< speed is c(rho mean), not the secant: eps^(1/3) of R4P,
                                                          !< where the secant's cancellation error eps / gap equals the
                                                          !< mean's O(gap^2) (FLUME's rule, R8P only, gives 1e-6).
+real(R_P), parameter :: RUTH_MHD_EPS_BT = 5.e-4_R_P   !< MHD degenerate thresholds: FLUME's 1e-12 of R8P is about
+real(R_P), parameter :: RUTH_MHD_EPS_FS = 5.e-4_R_P   !< 4500 epsilon; the same multiple of R4P's epsilon.
+real(R_P), parameter :: RUTH_MHD_EPS_HLLD = 5.e-4_R_P !<
 #elif defined _R_P_IS_R16P
 #error "RUTH: R16P is not supported (no device code, no caller)"
 #else
@@ -40,5 +44,11 @@ real(R_P), parameter :: RUTH_EXACT_TOLERANCE = 1.e-12_R_P !< Newton of the exact
 real(R_P), parameter :: RUTH_BARO_SECANT_MIN = 1.e-6_R_P !< Relative density gap below which the barotropic Roe sound
                                                          !< speed is c(rho mean), not the secant (FLUME's
                                                          !< ROE_SECANT_MIN: both errors below 2e-10).
+real(R_P), parameter :: RUTH_MHD_EPS_BT = 1.e-12_R_P   !< Degenerate transverse field: |B_t| <= EPS_BT max(|B|,
+                                                       !< sqrt(rho) a) (FLUME's EPS_BT).
+real(R_P), parameter :: RUTH_MHD_EPS_FS = 1.e-12_R_P   !< Degenerate fast-slow pair (triple umbilic): c_f^2 - c_s^2
+                                                       !< <= EPS_FS c_f^2 (FLUME's EPS_FS).
+real(R_P), parameter :: RUTH_MHD_EPS_HLLD = 1.e-12_R_P !< Degenerate HLLD star: |rho d (S - S_M) - B_n^2| <= EPS_HLLD
+                                                       !< (|rho d (S - S_M)| + B_n^2) (FLUME's EPS_HLLD).
 #endif
 endmodule ruth_kind_parameters

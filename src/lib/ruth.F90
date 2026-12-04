@@ -13,6 +13,7 @@ use ruth_euler_dispatch
 use ruth_euler_exact
 use ruth_euler_solvers
 use ruth_euler_speeds
+use ruth_mhd
 use ruth_euler_solvers_nv5, only : ruth_euler_conservative_to_auxiliary_nv5, ruth_euler_eigenvalues_nv5, &
                                    ruth_euler_eigenvectors_nv5, ruth_euler_flux_nv5, &
                                    ruth_euler_primitive_to_conservative_nv5, ruth_euler_roe_average_nv5
@@ -25,7 +26,8 @@ use ruth_euler_solvers_nv9, only : ruth_euler_conservative_to_auxiliary_nv9, rut
 use ruth_euler_solvers_nv10, only : ruth_euler_conservative_to_auxiliary_nv10, ruth_euler_eigenvalues_nv10, &
                                     ruth_euler_eigenvectors_nv10, ruth_euler_flux_nv10, &
                                     ruth_euler_primitive_to_conservative_nv10, ruth_euler_roe_average_nv10
-use ruth_kind_parameters, only : R_P, RUTH_BARO_SECANT_MIN, RUTH_EXACT_TOLERANCE, RUTH_NAN
+use ruth_kind_parameters, only : R_P, RUTH_BARO_SECANT_MIN, RUTH_EXACT_TOLERANCE, RUTH_MHD_EPS_BT, RUTH_MHD_EPS_FS, &
+                                 RUTH_MHD_EPS_HLLD, RUTH_NAN
 use ruth_parameters
 implicit none
 private
@@ -76,4 +78,14 @@ public :: ruth_euler_baro_llf_speeds, ruth_euler_baro_hll_speeds, ruth_euler_bar
 public :: ruth_euler_baro_llf, ruth_euler_baro_hll, ruth_euler_baro_hllc
 public :: ruth_euler_iso_llf, ruth_euler_iso_hll, ruth_euler_iso_hllc
 public :: ruth_euler_baro_riemann, ruth_euler_iso_riemann
+! MHD: layout and solver ids (ruth_parameters), the system layer (ruth_mhd)
+public :: RUTH_IQ_BX, RUTH_IQ_BY, RUTH_IQ_BZ, RUTH_IQ_PSI, RUTH_IA_BX, RUTH_IA_BY, RUTH_IA_BZ
+public :: RUTH_NV_MHD, RUTH_NV_MHD_GLM, RUTH_NV_MHD_EGLM, RUTH_NA_MHD
+public :: RUTH_MHD_SOLVER_LLF, RUTH_MHD_SOLVER_HLL, RUTH_MHD_SOLVER_HLLD
+public :: RUTH_MHD_EPS_BT, RUTH_MHD_EPS_FS, RUTH_MHD_EPS_HLLD
+public :: ruth_mhd_conservative_to_auxiliary, ruth_mhd_primitive_to_conservative
+public :: ruth_mhd_flux, ruth_mhd_fast_speed, ruth_mhd_eigenvalues, ruth_mhd_eigenvectors
+public :: ruth_mhd_face_average, ruth_mhd_frame_indexes, ruth_mhd_sum3
+public :: ruth_mhd_glm_flux, ruth_mhd_glm_eigenvalues, ruth_mhd_glm_eigenvectors
+public :: ruth_mhd_eglm_conservative_to_auxiliary, ruth_mhd_eglm_flux, ruth_mhd_eglm_eigenvectors
 endmodule ruth

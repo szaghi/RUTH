@@ -62,3 +62,4 @@ What RUTH has ported so far, and how each port is held to its frozen original (g
 | `ruth_euler_speeds_einfeldt` | `compute_einfeldt_speeds` (private: opened by a test wrapper around the unchanged body), widths 5 and 10 | `ruth_test_adam_speeds` | 12,000,000 | 0 |
 | `ruth_euler_llf`, `_hll`, `_hllc`, their `_waves` twins and `_speeds` cores | `compute_riemann_llf`, `_hll`, `_hllc`, widths 5, 6, 9, 10 | `ruth_test_adam` | 822,000,000 | 0 |
 | `ruth_euler_iso_*`, `ruth_euler_baro_*` (system layer, LLF, HLL, HLLC, cores, dispatchers) | `adam_flume_euler_iso_library`, `adam_flume_euler_baro_library` (a three-segment table) | `ruth_test_adam_baro` | 514,000,000 | 0 |
+| `ruth_mhd_*` system layer (conversions, fluxes, fast speed, eigensystems, face average, frame) | `adam_flume_mhd_library` | `ruth_test_mhd_system` | 1,949,000,000 | 0 |

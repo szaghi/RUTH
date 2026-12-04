@@ -21,6 +21,9 @@ public :: RUTH_IA_R, RUTH_IA_U, RUTH_IA_V, RUTH_IA_W, RUTH_IA_P, RUTH_IA_T, RUTH
 public :: RUTH_NV_EULER, RUTH_NA_EULER, RUTH_NV_MAX, RUTH_NA_MAX
 public :: RUTH_EULER_SOLVER_LLF, RUTH_EULER_SOLVER_HLL, RUTH_EULER_SOLVER_HLLC
 public :: RUTH_EXACT_ITERATIONS_MAX
+public :: RUTH_IQ_BX, RUTH_IQ_BY, RUTH_IQ_BZ, RUTH_IQ_PSI, RUTH_IA_BX, RUTH_IA_BY, RUTH_IA_BZ
+public :: RUTH_NV_MHD, RUTH_NV_MHD_GLM, RUTH_NV_MHD_EGLM, RUTH_NA_MHD
+public :: RUTH_MHD_SOLVER_LLF, RUTH_MHD_SOLVER_HLL, RUTH_MHD_SOLVER_HLLD
 
 ! conservative variables
 integer(I4P), parameter :: RUTH_IQ_R  = 1_I4P !< Density.
@@ -51,4 +54,20 @@ integer(I4P), parameter :: RUTH_EULER_SOLVER_HLLC = 3_I4P !< HLLC with Einfeldt'
 integer(I4P), parameter :: RUTH_EXACT_ITERATIONS_MAX = 50_I4P !< Cap on the Newton iterations of the star pressure: a
                                                               !< device routine needs a bound; from Toro's guess the
                                                               !< iteration takes a handful.
+! MHD (plan #1, phase 5): FLUME's layout, the field after the Euler components
+integer(I4P), parameter :: RUTH_IQ_BX  = 6_I4P !< Magnetic field, x component.
+integer(I4P), parameter :: RUTH_IQ_BY  = 7_I4P !< Magnetic field, y component.
+integer(I4P), parameter :: RUTH_IQ_BZ  = 8_I4P !< Magnetic field, z component.
+integer(I4P), parameter :: RUTH_IQ_PSI = 9_I4P !< GLM divergence-cleaning scalar (GLM and EGLM).
+integer(I4P), parameter :: RUTH_IA_BX  = 9_I4P  !< Magnetic field, x component, in the auxiliary state.
+integer(I4P), parameter :: RUTH_IA_BY  = 10_I4P !< Magnetic field, y component, in the auxiliary state.
+integer(I4P), parameter :: RUTH_IA_BZ  = 11_I4P !< Magnetic field, z component, in the auxiliary state.
+integer(I4P), parameter :: RUTH_NV_MHD      = 8_I4P  !< Conservative variables of MHD without divergence control.
+integer(I4P), parameter :: RUTH_NV_MHD_GLM  = 9_I4P  !< Conservative variables of MHD with GLM cleaning.
+integer(I4P), parameter :: RUTH_NV_MHD_EGLM = 9_I4P  !< Conservative variables of MHD with EGLM cleaning.
+integer(I4P), parameter :: RUTH_NA_MHD      = 11_I4P !< Auxiliary variables of MHD (every variant).
+! solver ids of the MHD dispatcher (plan step 5.3)
+integer(I4P), parameter :: RUTH_MHD_SOLVER_LLF  = 1_I4P !< Local Lax-Friedrichs (Rusanov).
+integer(I4P), parameter :: RUTH_MHD_SOLVER_HLL  = 2_I4P !< HLL with Miyoshi & Kusano's speeds.
+integer(I4P), parameter :: RUTH_MHD_SOLVER_HLLD = 3_I4P !< HLLD (Miyoshi & Kusano 2005), HLL fallback flagged.
 endmodule ruth_parameters

@@ -62,6 +62,7 @@ export default withMermaid({
             { text: 'Wave speeds',  link: '/reference/speeds' },
             { text: 'LLF, HLL, HLLC', link: '/reference/hll' },
             { text: 'Equations of state', link: '/reference/eos' },
+            { text: 'MHD system', link: '/reference/mhd' },
             { text: 'Performance',  link: '/reference/performance' },
           ],
         },
