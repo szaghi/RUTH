@@ -20,6 +20,7 @@ public :: RUTH_IQ_R, RUTH_IQ_RU, RUTH_IQ_RV, RUTH_IQ_RW, RUTH_IQ_RE
 public :: RUTH_IA_R, RUTH_IA_U, RUTH_IA_V, RUTH_IA_W, RUTH_IA_P, RUTH_IA_T, RUTH_IA_H, RUTH_IA_A, RUTH_IA_S
 public :: RUTH_NV_EULER, RUTH_NA_EULER, RUTH_NV_MAX, RUTH_NA_MAX
 public :: RUTH_EULER_SOLVER_LLF, RUTH_EULER_SOLVER_HLL, RUTH_EULER_SOLVER_HLLC
+public :: RUTH_ROE_FIX_NONE, RUTH_ROE_FIX_HARTEN, RUTH_ROE_FIX_HARTEN_HYMAN
 public :: RUTH_EXACT_ITERATIONS_MAX
 public :: RUTH_IQ_BX, RUTH_IQ_BY, RUTH_IQ_BZ, RUTH_IQ_PSI, RUTH_IA_BX, RUTH_IA_BY, RUTH_IA_BZ
 public :: RUTH_NV_MHD, RUTH_NV_MHD_GLM, RUTH_NV_MHD_EGLM, RUTH_NA_MHD
@@ -50,6 +51,10 @@ integer(I4P), parameter :: RUTH_NA_MAX   = RUTH_NV_MAX + RUTH_NA_EULER - RUTH_NV
 integer(I4P), parameter :: RUTH_EULER_SOLVER_LLF  = 1_I4P !< Local Lax-Friedrichs (Rusanov).
 integer(I4P), parameter :: RUTH_EULER_SOLVER_HLL  = 2_I4P !< HLL with Einfeldt's speeds.
 integer(I4P), parameter :: RUTH_EULER_SOLVER_HLLC = 3_I4P !< HLLC with Einfeldt's outer and Batten's contact speeds.
+
+integer(I4P), parameter :: RUTH_ROE_FIX_NONE         = 0_I4P !< Roe's flux without an entropy fix.
+integer(I4P), parameter :: RUTH_ROE_FIX_HARTEN       = 1_I4P !< Harten's (1983, eq. 5.4) on the acoustic fields.
+integer(I4P), parameter :: RUTH_ROE_FIX_HARTEN_HYMAN = 2_I4P !< Harten and Hyman's (Toro 2009, section 11.4.2).
 ! exact Riemann solver (plan step 2.3)
 integer(I4P), parameter :: RUTH_EXACT_ITERATIONS_MAX = 50_I4P !< Cap on the Newton iterations of the star pressure: a
                                                               !< device routine needs a bound; from Toro's guess the

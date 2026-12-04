@@ -11,7 +11,8 @@ implicit none
 private
 public :: TOL_EIGEN, TOL_JACOBIAN, TOL_EXACT_RESIDUAL, TOL_EXACT_CROSS, TOL_EXACT_VACUUM, TOL_EXACT_FLUX
 public :: TOL_ROE_SHOCK, ULPS_EQUAL_STATES, TOL_MIRROR_HLLC
-public :: BUDGET_TORO_LLF, BUDGET_TORO_HLL, BUDGET_TORO_HLLC, BUDGET_TORO_HLLEM, BUDGET_TORO_TS, TOL_GOLDEN
+public :: BUDGET_TORO_LLF, BUDGET_TORO_HLL, BUDGET_TORO_HLLC, BUDGET_TORO_HLLEM, BUDGET_TORO_TS, BUDGET_ROE_SONIC
+public :: TOL_GOLDEN
 
 ! Units of roundoff within which the Einfeldt speeds and Batten's contact speed of two equal states are u_n -+ a and
 ! u_n. The Roe-average sound speed sqrt((gamma-1)(H - |u|^2/2)) and sqrt(gamma p/rho) agree only to the roundoff of the
@@ -35,6 +36,13 @@ real(R_P), parameter :: BUDGET_TORO_HLLC = 0.5_R_P !< HLLC against the exact flu
 ! two-shock solver's star values are approximate but its waves are sampled with the exact relations: a tenth of it.
 real(R_P), parameter :: BUDGET_TORO_HLLEM = 0.5_R_P  !< HLLEM against the exact flux.
 real(R_P), parameter :: BUDGET_TORO_TS    = 0.05_R_P !< The two-shock solver against the exact flux.
+
+! Budget of plan step 6.2, frozen before ruth_euler_solver_roe.F90 was written (2026-12-04): on three pairs of states of
+! one left rarefaction straddling its sonic point (u - a = -+0.25 a, -+0.5 a, -+0.75 a of the sonic sound speed), the
+! largest component of |F - F_exact| relative to the largest component of the sonic defect of the central average,
+! |(f_L + f_R)/2 - F_exact|. A fixed Roe flux must remove at least half of that defect; Roe without a fix, whose sonic
+! wave speed is near zero, keeps most of it (ruth_xfail_roe_nofix).
+real(R_P), parameter :: BUDGET_ROE_SONIC = 0.5_R_P !< Roe with an entropy fix at a sonic point, of the central defect.
 
 ! HLLC's mirror symmetry (check 4 of ruth_test_euler_fluxes, and LLF's and HLL's where FMA contraction is on): FLUME's
 ! arithmetic of Batten's contact speed adds `(p_R - p_L) + A - B` in one order and its mirror in the other, so the two
