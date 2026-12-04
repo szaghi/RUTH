@@ -54,6 +54,10 @@ WAIVERS: dict[str, list[tuple[str, str]]] = {
                                                     'index, not a neighbour')],
     't03_advection.F90': [('.', "SETH tutorial chapter 3 writes its SSP-RK3 by hand to show what a time step is (the "
                                  'later chapters take it from SELAH)')],
+    't08_positivity.F90': [(r'\bflow\s*=', 'SETH tutorial chapter 8 shows the first-order Lax-Friedrichs flux the '
+                                            'positivity limiter blends with, beside its condition 2 dt/h a <= 1: the '
+                                            'flux is the lesson (SETH issue #12, D4 C; chapter 7 takes RUTH\'s exact '
+                                            'solution)')],
     'check_install.F90': [(r'bt%a\(i,1:i-1\)', 'the Installation page writes one explicit Runge-Kutta step by hand from '
                                                  'the tableau, to check the install: i is a stage index, not a neighbour')],
     'ruth_vv_harness.F90': [(r'sum\(el\(k,:\)', 'the characteristic projection of the stencil window, the caller\'s '
