@@ -109,3 +109,8 @@ main = "ruth_test_lowmach.F90"
 name = "ruth_test_hllc_fast"
 source-dir = "src/tests"
 main = "ruth_test_hllc_fast.F90"
+
+[[test]]
+name = "ruth_test_device_phase6"
+source-dir = "src/tests"
+main = "ruth_test_device_phase6.F90"

@@ -1,0 +1,17 @@
+# ruth_bench_phase6: 8388608 faces, 50 passes after 5 warm-up, ns per face and direction
+# kernel nv median_ns min_ns max_ns
+hllc 5     0.7825     0.7819     0.8111
+hllc_fast 5     0.5645     0.5640     0.5653
+hllc 6     0.7999     0.7908     0.8287
+hllc_fast 6     0.6256     0.6252     0.6390
+hllc 9     1.0020     1.0013     1.1007
+hllc_fast 9     0.7965     0.7958     0.8609
+hllc 10     1.0378     1.0364     1.0618
+hllc_fast 10     0.9193     0.9185     0.9201
+hllem 5     2.0305     2.0293     2.0314
+two_shock 5     0.6022     0.6021     0.6092
+roe_hh 5     1.7411     1.7402     1.7421
+hllc_thornber 5     0.7720     0.7712     0.8492
+hllc_apc 5     0.9556     0.9551     0.9770
+exact 5     1.7399     1.7394     1.7404
+# checksum   5.6129270583421540E+08

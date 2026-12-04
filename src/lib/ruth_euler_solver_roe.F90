@@ -59,8 +59,8 @@ contains
    real(R_P)                 :: fL(RUTH_NV_MAX), fR(RUTH_NV_MAX)   !< Physical fluxes.
    real(R_P)                 :: roe(RUTH_NA_MAX)                   !< Roe average.
    real(R_P)                 :: lambda(RUTH_NV_MAX)                !< Eigenvalues at the Roe average.
-   real(R_P)                 :: el(RUTH_NV_MAX,RUTH_NV_MAX)        !< Left eigenvectors (rows).
-   real(R_P)                 :: er(RUTH_NV_MAX,RUTH_NV_MAX)        !< Right eigenvectors (columns).
+   real(R_P)                 :: el(RUTH_NV_MAX*RUTH_NV_MAX)        !< Left eigenvectors, el(k + (v-1) nv) = l_k(v).
+   real(R_P)                 :: er(RUTH_NV_MAX*RUTH_NV_MAX)        !< Right eigenvectors, er(v + (k-1) nv) = r_k(v).
    real(R_P)                 :: alpha(RUTH_NV_MAX)                 !< Wave strengths.
    real(R_P)                 :: q(RUTH_NV_MAX)                     !< Dissipation coefficients.
    real(R_P)                 :: qsL(RUTH_NV_EULER), qsR(RUTH_NV_EULER) !< Star states of the linearisation.
@@ -84,18 +84,20 @@ contains
    call ruth_euler_flux(nv=nv, d=d, q=qR, qa=qaR(1:nv+3), f=fR(1:nv))
    call ruth_euler_roe_average(nv=nv, gamma=gamma, qaL=qaL(1:nv+3), qaR=qaR(1:nv+3), roe=roe(1:nv+3))
    call ruth_euler_eigenvalues(nv=nv, d=d, qa=roe(1:nv+3), lambda=lambda(1:nv))
-   call ruth_euler_eigenvectors(nv=nv, gamma=gamma, d=d, qa=roe(1:nv+3), el=el(1:nv,1:nv), er=er(1:nv,1:nv))
+   ! the eigenvectors by sequence association from the first element of a contiguous work array: an nv x nv section of a
+   ! larger 2D array is a non-contiguous actual, copied through the device heap (which overflows on a GPU)
+   call ruth_euler_eigenvectors(nv=nv, gamma=gamma, d=d, qa=roe(1:nv+3), el=el(1), er=er(1))
    do k=1, nv
       alpha(k) = 0._R_P
       do v=1, nv
-         alpha(k) = alpha(k) + el(k,v) * (qR(v) - qL(v))
+         alpha(k) = alpha(k) + el(k+(v-1)*nv) * (qR(v) - qL(v))
       enddo
       q(k) = abs(lambda(k))
    enddo
    ! the star states of the linearisation: their admissibility, and the speeds of Harten and Hyman's fix
    do v=1, RUTH_NV_EULER
-      qsL(v) = qL(v) + alpha(1) * er(v,1)
-      qsR(v) = qR(v) - alpha(5) * er(v,5)
+      qsL(v) = qL(v) + alpha(1) * er(v)
+      qsR(v) = qR(v) - alpha(5) * er(v+4*nv)
    enddo
    call star(gamma, d, qsL, rs, us, ps, as, ok_L)
    if (ok_L .and. fix == RUTH_ROE_FIX_HARTEN_HYMAN) then
@@ -127,7 +129,7 @@ contains
    enddo
    do k=1, nv
       do v=1, nv
-         f(v) = f(v) - 0.5_R_P * q(k) * alpha(k) * er(v,k)
+         f(v) = f(v) - 0.5_R_P * q(k) * alpha(k) * er(v+(k-1)*nv)
       enddo
    enddo
 

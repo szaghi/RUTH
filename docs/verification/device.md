@@ -52,3 +52,25 @@ inputs are 100,000 random pairs in the three directions.
 | RTX 4070 (cc89) | `tests-nvf-oac-lto --varset nofma` | **bitwise**, 25 of 25 kernels |
 | RTX 4070 (cc89) | `tests-nvf-oac-lto` (FMA on) | every kernel within $10^{-13}$, no fallback flag flipped |
 | host builds (gnu, gnu-r4, nvf, intel) | | bitwise (the loop runs on the host) |
+
+## Phase 6 (G6)
+
+`ruth_test_device_phase6` runs HLLEM, the two-shock solver, Roe with each fix (its fallback flag one of the outputs),
+the two low-Mach HLLC variants and the tuned HLLC at widths 5 and 10 on 100,000 random pairs of width 10, three
+directions.
+
+| Device | Build | Result |
+|---|---|---|
+| RTX 4070 (cc89) | `tests-nvf-oac-lto --varset nofma` | **bitwise**: Roe (each fix), Thornber, APC, the tuned HLLC; within $10^{-13}$: HLLEM (3.4e-14), the two-shock solver (5.4e-15) |
+| RTX 4070 (cc89) | `tests-nvf-oac-lto` (FMA on) | every kernel within $10^{-13}$, no fallback flag flipped |
+
+Two kernels are not bitwise under `nofma`. The two-shock solver's rarefaction branch calls the math library's `pow`,
+which host and device libraries may round differently. HLLEM differs in 667,985 values by up to 3.4e-14, and the cause
+is not identified: Roe's kernel shares the eigensystem and the strengths' dot products and is bitwise. Their envelope
+($10^{-13}$) was set after the measurement.
+
+**The defect this test found.** Its first run on the RTX 4070 stopped with `DEVICE FORTRAN ALLOCATION FAILED`. HLLEM
+and Roe passed an $n_v \times n_v$ section of a larger local array (`el(1:nv,1:nv)`, sized by `RUTH_NV_MAX`) to the
+eigenvectors' explicit-shape dummies: a non-contiguous actual, copied through the device heap, which overflowed. On an
+A30 the same kernels did not stop but ran at 512 and 577 ns per face against 0.8 for HLLC. The kernels now pass the
+first element of a contiguous work array (sequence association); on the A30 they cost 2.0 and 1.7 ns per face.

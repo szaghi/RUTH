@@ -70,8 +70,8 @@ contains
    real(R_P)                 :: fL(RUTH_NV_MAX), fR(RUTH_NV_MAX) !< Physical fluxes.
    real(R_P)                 :: roe(RUTH_NA_MAX)                 !< Roe average.
    real(R_P)                 :: lambda(RUTH_NV_MAX)              !< Eigenvalues at the Roe average.
-   real(R_P)                 :: el(RUTH_NV_MAX,RUTH_NV_MAX)      !< Left eigenvectors (rows).
-   real(R_P)                 :: er(RUTH_NV_MAX,RUTH_NV_MAX)      !< Right eigenvectors (columns).
+   real(R_P)                 :: el(RUTH_NV_MAX*RUTH_NV_MAX)      !< Left eigenvectors, el(k + (v-1) nv) = l_k(v).
+   real(R_P)                 :: er(RUTH_NV_MAX*RUTH_NV_MAX)      !< Right eigenvectors, er(v + (k-1) nv) = r_k(v).
    real(R_P)                 :: dq(RUTH_NV_MAX)                  !< State jump.
    real(R_P)                 :: bL, bR      !< Outer speeds clipped at zero.
    real(R_P)                 :: c           !< `bL bR / (bR - bL)`.
@@ -86,7 +86,9 @@ contains
    bL = min(sL, 0._R_P)
    bR = max(sR, 0._R_P)
    if (.not.(bR - bL > 0._R_P)) then ! both speeds zero: the two states do not move, the flux is their mean
-      f = 0.5_R_P * (fL(1:nv) + fR(1:nv))
+      do v=1, nv
+         f(v) = 0.5_R_P * (fL(v) + fR(v))
+      enddo
       return
    endif
    c = bL * bR / (bR - bL)
@@ -97,7 +99,9 @@ contains
    if (.not.(c < 0._R_P)) return ! supersonic: the upwind flux, no fan to restore
    call ruth_euler_roe_average(nv=nv, gamma=gamma, qaL=qaL, qaR=qaR, roe=roe(1:nv+3))
    call ruth_euler_eigenvalues(nv=nv, d=d, qa=roe(1:nv+3), lambda=lambda(1:nv))
-   call ruth_euler_eigenvectors(nv=nv, gamma=gamma, d=d, qa=roe(1:nv+3), el=el(1:nv,1:nv), er=er(1:nv,1:nv))
+   ! the eigenvectors by sequence association from the first element of a contiguous work array: an nv x nv section of a
+   ! larger 2D array is a non-contiguous actual, copied through the device heap (which overflows on a GPU)
+   call ruth_euler_eigenvectors(nv=nv, gamma=gamma, d=d, qa=roe(1:nv+3), el=el(1), er=er(1))
    do p=2, nv ! the intermediate fields: 2 (contact), 3, 4 (shear), RUTH_NV_EULER+1..nv (advected)
       if (p == RUTH_NV_EULER) cycle ! the right acoustic wave
       delta = 1._R_P
@@ -105,10 +109,10 @@ contains
       if (lambda(p) > 0._R_P) delta = delta - lambda(p) / bR
       alpha = 0._R_P
       do v=1, nv
-         alpha = alpha + el(p,v) * dq(v)
+         alpha = alpha + el(p+(v-1)*nv) * dq(v)
       enddo
       do v=1, nv
-         f(v) = f(v) - c * delta * alpha * er(v,p)
+         f(v) = f(v) - c * delta * alpha * er(v+(p-1)*nv)
       enddo
    enddo
    endsubroutine ruth_euler_hllem_speeds

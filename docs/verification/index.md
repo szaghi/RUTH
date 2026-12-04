@@ -37,6 +37,7 @@ because SETH, SELAH and GIDEON are test-only dependencies. `fpm test` runs the p
 | `ruth_test_dispatch_phase5` | the eight dispatchers of phase 5: each id gives the named solver, an unknown id gives NaN | |
 | `ruth_test_device` | Euler kernels: host against device (`--varset nofma`: bitwise) | [Host against device](./device) |
 | `ruth_test_device_phase5` | the 25 kernels of phase 5: host against device | [Host against device](./device) |
+| `ruth_test_device_phase6` | the phase-6 kernels: host against device (`--varset nofma`: bitwise but HLLEM and the two-shock solver) | [Host against device](./device) |
 | `ruth_test_golden` | Euler fluxes against `golden/ruth_golden_v1.txt` | [Golden values](./golden) |
 | `ruth_test_golden_phase5` | phase-5 fluxes and HLLD's flag against `golden/ruth_golden_phase5_v1.txt` | [Golden values](./golden) |
 

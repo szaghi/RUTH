@@ -305,18 +305,28 @@ bit: it is not FLUME's arithmetic. The step's gate: a variant ships only if it i
 the A30 or on a core, in three runs. `ruth_bench_phase6`, medooza, 2026-12-04 (`notes/bench-runs/2026-12-04-phase6/`),
 `hllc_fast / hllc` per width, the median of three runs (every run within 0.02 of it):
 
-| width | core, gfortran | core, nvfortran | A30, first run |
+| width | core, gfortran | core, nvfortran | A30 |
 |---|---|---|---|
-| 5  | 0.766 | 0.805 | 0.72 |
-| 6  | 0.738 | 0.747 | 0.80 |
-| 9  | 0.695 | 0.729 | 0.79 |
-| 10 | 0.722 | 0.633 | 0.88 |
+| 5  | 0.766 | 0.805 | 0.721 |
+| 6  | 0.738 | 0.747 | 0.790 |
+| 9  | 0.695 | 0.729 | 0.794 |
+| 10 | 0.722 | 0.633 | 0.885 |
 
-It ships: every core run is at most 0.81. The A30 column is the first of three runs of a job whose tree still had the
-device-heap defect of HLLEM and Roe (fixed in a later step; their A30 timings in that run, 512 and 577 ns per face, are
-the defect's); its HLLC pairs are unaffected. The verbatim HLLC stays the default and the bitwise FLUME kernel; the twin
+It ships: every run is at most 0.81 on a core and 0.886 on the A30 (job 1371474; width 10 is the closest to the gate).
+A first A30 job (1371470) ran a tree that still had the device-heap defect of HLLEM and Roe (see
+[Host against device](../verification/device)); its HLLC pairs agreed with these. The verbatim HLLC stays the default and the bitwise FLUME kernel; the twin
 is a separate, named choice ([performance cookbook](../cookbook/performance)).
 
-The other phase-6 kernels at width 5, relative to the verbatim HLLC of the same run (median of three, no gate): on a
-core with gfortran (nvfortran) HLLEM 2.57 (4.27), the two-shock solver 3.19 (3.67), Roe with Harten and Hyman's fix 2.87
-(5.03), Thornber's HLLC 1.86 (2.08), Chen's 1.38 (1.67), the exact solver 9.69 (8.34).
+The other phase-6 kernels at width 5, relative to the verbatim HLLC of the same run (median of three, no gate):
+
+| kernel | core, gfortran | core, nvfortran | A30 |
+|---|---|---|---|
+| HLLEM | 2.57 | 4.27 | 2.59 |
+| two-shock | 3.19 | 3.67 | 0.78 |
+| Roe, Harten-Hyman fix | 2.87 | 5.03 | 2.23 |
+| HLLC, Thornber | 1.86 | 2.08 | 0.99 |
+| HLLC, Chen (APC) | 1.38 | 1.67 | 1.22 |
+| exact solver | 9.69 | 8.34 | 2.22 |
+
+On the A30 the sweep is memory-bound, so arithmetic counts less: the two-shock solver, whose state at the face reads
+the two sides only, is cheaper there than HLLC.
