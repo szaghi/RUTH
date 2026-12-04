@@ -11,8 +11,10 @@ use ruth_euler_baro
 use ruth_euler_baro_dispatch
 use ruth_euler_dispatch
 use ruth_euler_exact
+use ruth_euler_solver_hllem
 use ruth_euler_solvers
 use ruth_euler_speeds
+use ruth_euler_solver_two_shock
 use ruth_mhd
 use ruth_mhd_baro
 use ruth_mhd_dispatch
@@ -70,6 +72,7 @@ public :: ruth_euler_hll_nv5, ruth_euler_hll_nv6, ruth_euler_hll_nv9, ruth_euler
 public :: ruth_euler_hllc_nv5, ruth_euler_hllc_nv6, ruth_euler_hllc_nv9, ruth_euler_hllc_nv10
 ! the run-time dispatcher (ruth_euler_dispatch)
 public :: ruth_euler_riemann
+public :: ruth_euler_hllem, ruth_euler_hllem_speeds, ruth_euler_two_shock, ruth_euler_two_shock_star
 ! the barotropic Euler system: system layer, speeds, solvers (ruth_euler_baro), dispatchers (ruth_euler_baro_dispatch)
 public :: ruth_euler_baro_conservative_to_auxiliary, ruth_euler_iso_conservative_to_auxiliary
 public :: ruth_euler_baro_primitive_to_conservative

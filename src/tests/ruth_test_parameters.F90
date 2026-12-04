@@ -11,7 +11,7 @@ implicit none
 private
 public :: TOL_EIGEN, TOL_JACOBIAN, TOL_EXACT_RESIDUAL, TOL_EXACT_CROSS, TOL_EXACT_VACUUM, TOL_EXACT_FLUX
 public :: TOL_ROE_SHOCK, ULPS_EQUAL_STATES, TOL_MIRROR_HLLC
-public :: BUDGET_TORO_LLF, BUDGET_TORO_HLL, BUDGET_TORO_HLLC, TOL_GOLDEN
+public :: BUDGET_TORO_LLF, BUDGET_TORO_HLL, BUDGET_TORO_HLLC, BUDGET_TORO_HLLEM, BUDGET_TORO_TS, TOL_GOLDEN
 
 ! Units of roundoff within which the Einfeldt speeds and Batten's contact speed of two equal states are u_n -+ a and
 ! u_n. The Roe-average sound speed sqrt((gamma-1)(H - |u|^2/2)) and sqrt(gamma p/rho) agree only to the roundoff of the
@@ -28,6 +28,13 @@ real(R_P), parameter :: ULPS_EQUAL_STATES = 4._R_P
 real(R_P), parameter :: BUDGET_TORO_LLF  = 1.0_R_P !< LLF against the exact flux.
 real(R_P), parameter :: BUDGET_TORO_HLL  = 0.5_R_P !< HLL against the exact flux.
 real(R_P), parameter :: BUDGET_TORO_HLLC = 0.5_R_P !< HLLC against the exact flux.
+
+! Budgets of plan step 6.1, frozen before its kernels were written (2026-12-04, night 2026-12-04-ci-phase5-phase6, ahead
+! of ruth_euler_hllem.F90 and ruth_euler_two_shock.F90), on check 5's normalisation (the larger of the exact flux's and
+! the data fluxes' largest components). HLLEM is HLL with the linearly degenerate fields restored: HLL's budget. The
+! two-shock solver's star values are approximate but its waves are sampled with the exact relations: a tenth of it.
+real(R_P), parameter :: BUDGET_TORO_HLLEM = 0.5_R_P  !< HLLEM against the exact flux.
+real(R_P), parameter :: BUDGET_TORO_TS    = 0.05_R_P !< The two-shock solver against the exact flux.
 
 ! HLLC's mirror symmetry (check 4 of ruth_test_euler_fluxes, and LLF's and HLL's where FMA contraction is on): FLUME's
 ! arithmetic of Batten's contact speed adds `(p_R - p_L) + A - B` in one order and its mirror in the other, so the two

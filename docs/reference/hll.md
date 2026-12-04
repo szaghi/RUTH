@@ -89,3 +89,59 @@ flux alone; at the face of Toro's test 2 (two rarefactions, near vacuum) the exa
 measured 580 times it. Relative to the larger of the exact and the data fluxes the three solvers measure 0.38, 0.16 and
 0.16; the budgets themselves are unchanged. Relative to the exact flux alone on the other four tests: LLF 0.38, HLL 0.15,
 HLLC 0.09.
+
+## HLLEM and the two-shock solver (step 6.1)
+
+Two solvers of ADAM's uncalled library (`lib/common/adam_riemann_euler_library.F90`), rewritten from their sources, not
+ported: nothing in ADAM tests them, and the audit found defects in both (F, G, H of `notes/adam-riemann-audit.md`).
+Both take the ideal gas and a run-time width `5 <= nv <= RUTH_NV_MAX`; neither is in `ruth_euler_riemann` (the
+dispatcher's register budget is that of its largest branch, and HLLEM's eigenvectors would set it: D4).
+
+| Routine | Takes | Formula |
+|---|---|---|
+| `ruth_euler_hllem(nv, gamma, d, qL, qR, f)` | two conservative states | HLLEM with Einfeldt's outer speeds |
+| `ruth_euler_hllem_speeds(nv, gamma, d, qL, qaL, qR, qaR, sL, sR, f)` | the states, their auxiliary states, the outer speeds | HLLEM for the given speeds |
+| `ruth_euler_two_shock(nv, gamma, d, qL, qR, f)` | two conservative states | Godunov's flux of the two-shock star values |
+| `ruth_euler_two_shock_star(gamma, rL, uL, pL, rR, uR, pR, p_star, u_star)` | each side's $\rho$, $u_n$, $p$ | the two-shock star pressure, the exact-relation star velocity |
+
+**HLLEM** (Einfeldt 1988, in the form of Dumbser & Balsara 2016, eqs. 26–30; wiki
+[hllem-riemann-solver](https://szaghi.github.io/llm-wiki/bundles/high-order-capturing-schemes/methods/hllem-riemann-solver)).
+With $S_L^- = \min(S_L, 0)$, $S_R^+ = \max(S_R, 0)$ and $c = S_L^- S_R^+/(S_R^+ - S_L^-)$,
+
+$$
+\mathbf F = \frac{S_R^+ \mathbf f_L - S_L^- \mathbf f_R}{S_R^+ - S_L^-} + c\,\Delta\mathbf q
+ - c \sum_{p} \delta_p\, \mathbf r_p\, (\mathbf l_p \cdot \Delta\mathbf q), \qquad
+\delta_p = 1 - \frac{\min(\lambda_p, 0)}{S_L^-} - \frac{\max(\lambda_p, 0)}{S_R^+},
+$$
+
+the sum over the linearly degenerate fields (contact, the two shear waves, the advected components), with eigenvalues
+and eigenvectors at the Roe average. $\delta_p$ is the largest value Einfeldt's stability condition allows: each of
+those fields then gets Roe's dissipation $|\lambda_p|$, so the flux is exact on an isolated contact or shear wave, and
+it is Roe's flux when the outer speeds are the Roe average's $u_n \mp a$ (checked in step 6.2). Resolving the contact
+and shear waves makes HLLEM unstable at strong grid-aligned shocks, like HLLC.
+
+**The two-shock solver** (Toro 2009, §9.4.2, in the improved form the section ends with). The star pressure assumes both
+nonlinear waves are shocks, with the shock functions $g_K(p) = \sqrt{A_K/(p + B_K)}$ frozen at
+$p_0 = \max(0, p_{PVRS})$ (eqs. 9.42, 9.45):
+
+$$
+p^* = \frac{g_L(p_0)\,p_L + g_R(p_0)\,p_R - (u_R - u_L)}{g_L(p_0) + g_R(p_0)},
+$$
+
+floored at `RUTH_EXACT_TOLERANCE` times the smaller data pressure when it is not positive. The star velocity and the
+solution at $x/t = 0$ come from the exact wave relations at that $p^*$ (eq. 9.38 and the exact solver's sampling):
+the tangential velocity and the advected components are the upwind side's, and a vacuum is the sampler's closed form.
+Toro's closed form for the velocity (eq. 9.43) was measured first and rejected: across Sod's rarefaction it gives
+$u^* = 0.738$ against the exact 0.927, and its flux missed the exact one by 0.22 against the budget of 0.05 frozen
+before the kernel was written.
+
+**HLLC-LM is not here.** Its source, Fleischmann, Adami & Adams (2020), is not compiled in the wiki, and step 6.1 ports
+it only after it is ([Sources](../guide/sources)).
+
+| Check | Program | Result |
+|---|---|---|
+| consistency $\mathbf F(\mathbf q, \mathbf q) = \mathbf f(\mathbf q)$ | `ruth_test_euler_fluxes` | HLLEM 2.3e-16, two-shock 4.6e-16 (gate 1e-12) |
+| exact on an isolated contact (moving and at rest, tangential velocity and scalars jumping) | `ruth_test_euler_fluxes` | HLLEM 3.2e-14, two-shock 2.4e-15 (gate 1e-12) |
+| mirror symmetry | `ruth_test_euler_fluxes` | both bitwise with gfortran |
+| against the exact flux at Toro's five discontinuities | `ruth_test_euler_fluxes` | HLLEM 0.16, two-shock 0.045 (budgets 0.5 and 0.05, frozen 2026-12-04 before the kernels) |
+| the two-shock solver carries an advected component upwind of $u^*$ | `ruth_test_euler_fluxes` | 1.0e-16 (gate 1e-12) |

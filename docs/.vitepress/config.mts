@@ -60,7 +60,7 @@ export default withMermaid({
             { text: 'Euler system', link: '/reference/euler' },
             { text: 'Exact solver', link: '/reference/exact' },
             { text: 'Wave speeds',  link: '/reference/speeds' },
-            { text: 'LLF, HLL, HLLC', link: '/reference/hll' },
+            { text: 'LLF, HLL, HLLC, HLLEM', link: '/reference/hll' },
             { text: 'Equations of state', link: '/reference/eos' },
             { text: 'MHD system', link: '/reference/mhd' },
             { text: 'MHD solvers: HLLD', link: '/reference/hlld' },
