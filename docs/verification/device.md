@@ -63,10 +63,13 @@ directions.
 |---|---|---|
 | RTX 4070 (cc89) | `tests-nvf-oac-lto --varset nofma` | **bitwise**: Roe (each fix), Thornber, APC, the tuned HLLC; within $10^{-13}$: HLLEM (3.4e-14), the two-shock solver (5.4e-15) |
 | RTX 4070 (cc89) | `tests-nvf-oac-lto` (FMA on) | every kernel within $10^{-13}$, no fallback flag flipped |
+| A30 (cc80, medooza job 1371480) | `tests-nvf-oac-lto --varset iac,nofma` | the same as the RTX 4070, to the count of differing values; the suite 27/27 |
+| A30 | `--varset iac` (FMA on) | every kernel within $10^{-13}$, no fallback flag flipped; the suite 27/27 |
 
 Two kernels are not bitwise under `nofma`. The two-shock solver's rarefaction branch calls the math library's `pow`,
 which host and device libraries may round differently. HLLEM differs in 667,985 values by up to 3.4e-14, and the cause
-is not identified: Roe's kernel shares the eigensystem and the strengths' dot products and is bitwise. Their envelope
+is not identified: Roe's kernel shares the eigensystem and the strengths' dot products and is bitwise. The counts are
+the same on the RTX 4070 and the A30, which points at the host side of the comparison rather than the device. Their envelope
 ($10^{-13}$) was set after the measurement.
 
 **The defect this test found.** Its first run on the RTX 4070 stopped with `DEVICE FORTRAN ALLOCATION FAILED`. HLLEM

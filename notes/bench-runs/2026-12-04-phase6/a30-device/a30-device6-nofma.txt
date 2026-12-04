@@ -1,0 +1,11 @@
+# ruth_test_device_phase6: seed 20261203 (RUTH_TEST_SEED=<integer> or random to change it)
+# hllem         : differing bitwise 667985, largest relative   3.39E-14
+# two-shock     : differing bitwise 8538, largest relative   5.43E-15
+# roe none      : differing bitwise 0, largest relative   0.00E+00
+# roe harten    : differing bitwise 0, largest relative   0.00E+00
+# roe h-hyman   : differing bitwise 0, largest relative   0.00E+00
+# hllc thornber : differing bitwise 0, largest relative   0.00E+00
+# hllc apc      : differing bitwise 0, largest relative   0.00E+00
+# hllc fast nv5 : differing bitwise 0, largest relative   0.00E+00
+# hllc fast nv10: differing bitwise 0, largest relative   0.00E+00
+ruth_test_device_phase6: ok (bitwise; HLLEM and the two-shock solver to 1e-13)

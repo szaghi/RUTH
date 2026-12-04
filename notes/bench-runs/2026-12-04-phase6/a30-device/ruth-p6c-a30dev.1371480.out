@@ -1,0 +1,7 @@
+job 1371480 on gnode21.e4-cluster.lan, NVIDIA A30, 545.23.08
+built nofma: 0 warnings
+tests nofma exit 0 27/27 passed
+device6 nofma exit 0
+built fma: 0 warnings
+tests fma exit 0 27/27 passed
+device6 fma exit 0

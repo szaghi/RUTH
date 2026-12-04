@@ -1,0 +1,11 @@
+# ruth_test_device_phase6: seed 20261203 (RUTH_TEST_SEED=<integer> or random to change it)
+# hllem         : differing bitwise 725702, largest relative   2.39E-14
+# two-shock     : differing bitwise 8408, largest relative   6.12E-15
+# roe none      : differing bitwise 8030, largest relative   5.67E-14
+# roe harten    : differing bitwise 8146, largest relative   3.02E-14
+# roe h-hyman   : differing bitwise 10693, largest relative   5.67E-14
+# hllc thornber : differing bitwise 0, largest relative   0.00E+00
+# hllc apc      : differing bitwise 1167, largest relative   2.65E-16
+# hllc fast nv5 : differing bitwise 4510, largest relative   1.09E-14
+# hllc fast nv10: differing bitwise 4510, largest relative   1.09E-14
+ruth_test_device_phase6: ok (to 1e-13; build with --varset nofma for bitwise)

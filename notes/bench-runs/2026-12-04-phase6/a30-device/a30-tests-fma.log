@@ -1,0 +1,29 @@
+  PASS  ruth_test_adam
+  PASS  ruth_test_adam_baro
+  PASS  ruth_test_adam_euler_system
+  PASS  ruth_test_adam_glm
+  PASS  ruth_test_adam_mhd
+  PASS  ruth_test_adam_mhd_baro
+  PASS  ruth_test_adam_reference
+  PASS  ruth_test_adam_speeds
+  PASS  ruth_test_device
+  PASS  ruth_test_device_phase5
+  PASS  ruth_test_device_phase6
+  PASS  ruth_test_dispatch
+  PASS  ruth_test_dispatch_phase5
+  PASS  ruth_test_euler_fluxes
+  PASS  ruth_test_euler_system
+  PASS  ruth_test_exact
+  PASS  ruth_test_golden
+  PASS  ruth_test_golden_phase5
+  PASS  ruth_test_hllc_fast
+  PASS  ruth_test_kinds
+  PASS  ruth_test_layout
+  PASS  ruth_test_lowmach
+  PASS  ruth_test_mhd_system
+  PASS  ruth_test_roe
+  PASS  ruth_test_speeds
+  PASS  ruth_vv_riemann
+  XFAIL ruth_xfail_roe_nofix
+
+27/27 passed
