@@ -318,7 +318,7 @@ build_dir    = exe-r4/
 exclude_dirs = $EXDIRS src/tests/adam_reference/ src/tests/adam_open/ $DEPS_TESTONLY
 exclude      = src/tests/ruth_test_adam_reference.F90 src/tests/ruth_test_layout.F90
                src/tests/ruth_test_adam_euler_system.F90 src/tests/ruth_test_adam_speeds.F90
-               src/tests/ruth_test_adam.F90
+               src/tests/ruth_test_adam.F90 src/tests/ruth_test_adam_baro.F90
 
 [template-tests]
 src       = src/lib/ src/tests/

@@ -13,6 +13,7 @@ use penf, only : I4P, I8P, R_P, R4P, R8P
 implicit none
 private
 public :: R_P
+public :: RUTH_BARO_SECANT_MIN
 public :: RUTH_EXACT_TOLERANCE
 public :: RUTH_NAN
 
@@ -23,6 +24,10 @@ real(R_P), parameter :: RUTH_NAN = transfer(-1_I4P, 1._R4P) !< A quiet NaN (all 
 real(R_P), parameter :: RUTH_EXACT_TOLERANCE = 1.e-5_R_P !< Newton of the exact solver stops when the relative change
                                                          !< of the pressure is below it: about 80 epsilon of R4P, so
                                                          !< the quadratic step after it is at roundoff.
+real(R_P), parameter :: RUTH_BARO_SECANT_MIN = 5.e-3_R_P !< Relative density gap below which the barotropic Roe sound
+                                                         !< speed is c(rho mean), not the secant: eps^(1/3) of R4P,
+                                                         !< where the secant's cancellation error eps / gap equals the
+                                                         !< mean's O(gap^2) (FLUME's rule, R8P only, gives 1e-6).
 #elif defined _R_P_IS_R16P
 #error "RUTH: R16P is not supported (no device code, no caller)"
 #else
@@ -32,5 +37,8 @@ real(R_P), parameter :: RUTH_NAN = transfer(-1_I8P, 1._R8P) !< A quiet NaN (all 
 real(R_P), parameter :: RUTH_EXACT_TOLERANCE = 1.e-12_R_P !< Newton of the exact solver stops when the relative change
                                                           !< of the pressure is below it: Newton converges
                                                           !< quadratically, so the last iterate is at roundoff.
+real(R_P), parameter :: RUTH_BARO_SECANT_MIN = 1.e-6_R_P !< Relative density gap below which the barotropic Roe sound
+                                                         !< speed is c(rho mean), not the secant (FLUME's
+                                                         !< ROE_SECANT_MIN: both errors below 2e-10).
 #endif
 endmodule ruth_kind_parameters

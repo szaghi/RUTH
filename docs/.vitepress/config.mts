@@ -61,6 +61,7 @@ export default withMermaid({
             { text: 'Exact solver', link: '/reference/exact' },
             { text: 'Wave speeds',  link: '/reference/speeds' },
             { text: 'LLF, HLL, HLLC', link: '/reference/hll' },
+            { text: 'Equations of state', link: '/reference/eos' },
             { text: 'Performance',  link: '/reference/performance' },
           ],
         },
