@@ -65,6 +65,15 @@ WAIVERS: dict[str, list[tuple[str, str]]] = {
                             (r'fhat\(:,i-1\)|fx\(:,i-1,j\)', 'the conservative difference of the face fluxes, the '
                                                             'residual every finite-difference scheme assembles; no '
                                                             'library of the family has a kernel for it')],
+    'ruth_vv_harness_sys.F90': [(r'sum\(el\(k,1:nv\)', 'the characteristic projection of the stencil window, as in '
+                                                           'ruth_vv_harness.F90 (D1): a gather for SETH\'s interpolation'),
+                                (r'fhat\(1:nv,i-1\)|fx\(:,i-1,j\)', 'the conservative difference of the face fluxes, as '
+                                                                    'in ruth_vv_harness.F90: no library of the family '
+                                                                    'has a kernel for it')],
+    'ruth_vv_baro1d.F90': [(r'ref\(\(i-1\)\*r\+1:i\*r\)', 'the reference density averaged onto the coarse cell i '
+                                                           '(a diagnostic): (i-1)*r is a block offset, not a neighbour')],
+    'ruth_vv_mhd1d.F90': [(r'ref\(\(i-1\)\*r\+1:i\*r\)', 'the reference density averaged onto the coarse cell i '
+                                                          '(a diagnostic): (i-1)*r is a block offset, not a neighbour')],
     'seth_test_tables.F90': [(r'NP_RBF_P|pair\s*=', 'a row of the non-polynomial tables is a 3/4, 1/4 average of '
                                                        'two stencils: a space-operator coefficient, not a time step')],
 }

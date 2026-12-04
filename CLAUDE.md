@@ -52,7 +52,8 @@ production build uses). The compute capability defaults to cc89 (the local RTX 4
 
 **Done** for a step means the standing gates of issue #1 §4 hold. In short, all of these build with no new
 warning and every test passes: `tests-gnu`, `tests-gnu-debug`, `tests-nvf`, `tests-intel`, `tests-gnu-r4`
-and `tests-nvf-oac-lto`, plus the docs build and `scaffold status --strict`. From step 3.2 on, the bitwise
+and `tests-nvf-oac-lto`, plus the docs build, `scaffold status --strict` and
+`python3 scripts/check_separation.py` (CI's Matrix runs it first: a harness or test line it flags fails every toolchain). From step 3.2 on, the bitwise
 regression and the performance gate (3 % per kernel) also apply.
 
 ## Architecture and conventions
