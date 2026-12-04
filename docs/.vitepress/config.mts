@@ -64,6 +64,7 @@ export default withMermaid({
             { text: 'Equations of state', link: '/reference/eos' },
             { text: 'MHD system', link: '/reference/mhd' },
             { text: 'MHD solvers: HLLD', link: '/reference/hlld' },
+            { text: 'GLM, EGLM, backbone', link: '/reference/glm' },
             { text: 'Performance',  link: '/reference/performance' },
           ],
         },

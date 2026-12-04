@@ -64,3 +64,4 @@ What RUTH has ported so far, and how each port is held to its frozen original (g
 | `ruth_euler_iso_*`, `ruth_euler_baro_*` (system layer, LLF, HLL, HLLC, cores, dispatchers) | `adam_flume_euler_iso_library`, `adam_flume_euler_baro_library` (a three-segment table) | `ruth_test_adam_baro` | 514,000,000 | 0 |
 | `ruth_mhd_*` system layer (conversions, fluxes, fast speed, eigensystems, face average, frame) | `adam_flume_mhd_library` | `ruth_test_mhd_system` | 1,949,000,000 | 0 |
 | `ruth_mhd_llf`, `_hll`, `_hlld`, `ruth_mhd_riemann` | `mhd_riemann_llf`, `_hll`, `_hlld` (fallback flags equal, every HLLD branch taken) | `ruth_test_adam_mhd` | 144,000,000 | 0 |
+| `ruth_mhd_glm_*`, `ruth_mhd_eglm_*`, the two backbones, their dispatchers | `mhd_glm_riemann_*`, `mhd_eglm_riemann_*`, `mhd_backbone_flux`, `mhd_eglm_backbone_flux` | `ruth_test_adam_glm` | 375,000,000 | 0 |

@@ -1,6 +1,6 @@
-!< RUTH, the ideal MHD Riemann solvers: LLF, HLL and HLLD in the frame of the face (plan #1, step 5.3).
+!< RUTH, the ideal MHD Riemann solvers: LLF, HLL, HLLD, their GLM and EGLM wrappers, the Wu backbone (plan #1, 5.3-5.4).
 module ruth_mhd_solvers
-!< RUTH, the ideal MHD Riemann solvers: LLF, HLL and HLLD in the frame of the face (plan #1, step 5.3).
+!< RUTH, the ideal MHD Riemann solvers: LLF, HLL, HLLD, their GLM and EGLM wrappers, the Wu backbone (plan #1, 5.3-5.4).
 !<
 !< FLUME's `adam_flume_mhd_riemann_library`, operation for operation (decision D2), the routines prefixed `ruth_` and
 !< the layout constants those of `ruth_parameters`; the face states of the scheme `weno-riemann` stay the caller's
@@ -26,13 +26,35 @@ module ruth_mhd_solvers
 !<
 !< Without divergence control LLF and HLL take each state's own `B_n` (the `B_n` flux is zero, its jump dissipated),
 !< HLLD the average. The equation of state is the ideal gas, `gamma` an argument.
+!<
+!< **GLM and EGLM** (step 5.4): the linear `(B_n, psi)` subsystem is solved exactly at the face around any frame solver.
+!< Mixed GLM (Dedner et al. 2002, eq. 42): `B~_n = (B_nL + B_nR)/2 - (psi_R - psi_L)/(2 c_h)`,
+!< `psi~ = (psi_L + psi_R)/2 - c_h (B_nR - B_nL)/2`; both states take `B~_n` (pressure kept, energy recomputed: `psi` is
+!< not in the energy), the `B_n` flux is `psi~` and the `psi` flux `c_h^2 B~_n`. EGLM (Derigs et al. 2018), the
+!< subsystem in B units, `B~_n = (B_nL + B_nR)/2 - (psi_R - psi_L)/2`, `psi~ = (psi_L + psi_R)/2 - (B_nR - B_nL)/2`; the
+!< solvers see the MHD states (energy without `psi^2 / 2`); the `B_n` flux is `c_h psi~`, the `psi` flux `c_h B~_n`, and
+!< the energy flux gains `c_h psi~ B~_n` plus the advected cleaning energy `F_rho psi~^2 / (2 rho_up)`, `rho_up` the
+!< upwind density of the sign of `F_rho` (Larrouturou 1991): the flux of two equal states is the physical flux.
+!<
+!< **Positivity backbone** (step 5.4): the first-order Lax-Friedrichs flux of the cell states,
+!< `(f(qL) + f(qR)) / 2 - sigma (qR - qL) / 2`, each state with its own `B_n`, `sigma` Wu's speed (2018,
+!< doi:10.1137/18M1168017, `ruth_mhd_speed_wu`) `max(s_L, s_R, |u~_n| + max(c_fL, c_fR)) + |B_L - B_R| / (sqrt(rho_L) +
+!< sqrt(rho_R))`, `s = |u_n| + c_f`, `u~_n` the sqrt(rho)-weighted normal velocity (with EGLM at least `c_h`): with the
+!< Godunov-Powell sources it keeps the first-order update admissible (Wu & Shu 2018, doi:10.1137/18M1168042), the
+!< low-order flux of a positivity limiter.
 use penf,                 only : I4P
 use ruth_kind_parameters, only : R_P, RUTH_MHD_EPS_HLLD
-use ruth_mhd,            only : ruth_mhd_frame_indexes, ruth_mhd_sum3
-use ruth_parameters,     only : RUTH_IQ_R, RUTH_IQ_RE, RUTH_NV_MHD
+use ruth_mhd,            only : ruth_mhd_conservative_to_auxiliary, ruth_mhd_eglm_conservative_to_auxiliary, &
+                                ruth_mhd_eglm_flux, ruth_mhd_fast_speed, ruth_mhd_flux, ruth_mhd_frame_indexes, &
+                                ruth_mhd_sum3
+use ruth_parameters,     only : RUTH_IA_BX, RUTH_IA_BY, RUTH_IA_BZ, RUTH_IA_R, RUTH_IA_U, RUTH_IQ_PSI, RUTH_IQ_R, &
+                                RUTH_IQ_RE, RUTH_NA_MHD, RUTH_NV_MHD, RUTH_NV_MHD_EGLM, RUTH_NV_MHD_GLM
 implicit none
 private
 public :: ruth_mhd_llf, ruth_mhd_hll, ruth_mhd_hlld
+public :: ruth_mhd_glm_llf, ruth_mhd_glm_hll, ruth_mhd_glm_hlld
+public :: ruth_mhd_eglm_llf, ruth_mhd_eglm_hll, ruth_mhd_eglm_hlld
+public :: ruth_mhd_backbone_flux, ruth_mhd_eglm_backbone_flux, ruth_mhd_speed_wu
 
 contains
    pure subroutine ruth_mhd_llf(gamma, d, qL, qR, f)
@@ -441,5 +463,335 @@ contains
    uss(7) = bss(1)
    uss(8) = bss(2)
    endsubroutine double_star
+
+   pure subroutine ruth_mhd_glm_llf(ch, gamma, d, qL, qR, f)
+   !< Compute the LLF flux of two states in direction `d` (MHD with GLM, the `(B_n, psi)` subsystem solved exactly).
+   real(R_P),    intent(in)  :: ch             !< GLM cleaning speed.
+   real(R_P),    intent(in)  :: gamma          !< Specific heats ratio.
+   integer(I4P), intent(in)  :: d              !< Direction, 1=x, 2=y, 3=z.
+   real(R_P),    intent(in)  :: qL(RUTH_NV_MHD_GLM) !< Left state.
+   real(R_P),    intent(in)  :: qR(RUTH_NV_MHD_GLM) !< Right state.
+   real(R_P),    intent(out) :: f(RUTH_NV_MHD_GLM)  !< Flux.
+   real(R_P)                 :: wL(RUTH_NV_MHD)     !< Left frame primitive variables.
+   real(R_P)                 :: wR(RUTH_NV_MHD)     !< Right frame primitive variables.
+   real(R_P)                 :: uL(RUTH_NV_MHD)     !< Left frame conservative variables.
+   real(R_P)                 :: uR(RUTH_NV_MHD)     !< Right frame conservative variables.
+   real(R_P)                 :: fr(RUTH_NV_MHD)     !< Frame flux.
+   real(R_P)                 :: bn, psi        !< Face normal field and GLM scalar.
+   integer(I4P)              :: pv(RUTH_NV_MHD)     !< State in the frame order of direction `d`.
+   !$acc routine seq
+   !$omp declare target
+
+   call ruth_mhd_frame_indexes(d=d, pv=pv)
+   call glm_face_subsystem(ch=ch, bnL=qL(pv(6)), bnR=qR(pv(6)), psiL=qL(RUTH_IQ_PSI), psiR=qR(RUTH_IQ_PSI), bn=bn, &
+      psi=psi)
+   call frame_state(gamma=gamma, pv=pv, q=qL, bn=bn, w=wL, u=uL)
+   call frame_state(gamma=gamma, pv=pv, q=qR, bn=bn, w=wR, u=uR)
+   call frame_llf(gamma=gamma, wL=wL, uL=uL, wR=wR, uR=uR, f=fr)
+   call scatter_glm_flux(ch=ch, pv=pv, fr=fr, bn=bn, psi=psi, f=f)
+   endsubroutine ruth_mhd_glm_llf
+
+   pure subroutine ruth_mhd_glm_hll(ch, gamma, d, qL, qR, f)
+   !< Compute the HLL flux of two states in direction `d` (MHD with GLM, the `(B_n, psi)` subsystem solved exactly).
+   real(R_P),    intent(in)  :: ch             !< GLM cleaning speed.
+   real(R_P),    intent(in)  :: gamma          !< Specific heats ratio.
+   integer(I4P), intent(in)  :: d              !< Direction, 1=x, 2=y, 3=z.
+   real(R_P),    intent(in)  :: qL(RUTH_NV_MHD_GLM) !< Left state.
+   real(R_P),    intent(in)  :: qR(RUTH_NV_MHD_GLM) !< Right state.
+   real(R_P),    intent(out) :: f(RUTH_NV_MHD_GLM)  !< Flux.
+   real(R_P)                 :: wL(RUTH_NV_MHD)     !< Left frame primitive variables.
+   real(R_P)                 :: wR(RUTH_NV_MHD)     !< Right frame primitive variables.
+   real(R_P)                 :: uL(RUTH_NV_MHD)     !< Left frame conservative variables.
+   real(R_P)                 :: uR(RUTH_NV_MHD)     !< Right frame conservative variables.
+   real(R_P)                 :: fr(RUTH_NV_MHD)     !< Frame flux.
+   real(R_P)                 :: bn, psi        !< Face normal field and GLM scalar.
+   integer(I4P)              :: pv(RUTH_NV_MHD)     !< State in the frame order of direction `d`.
+   !$acc routine seq
+   !$omp declare target
+
+   call ruth_mhd_frame_indexes(d=d, pv=pv)
+   call glm_face_subsystem(ch=ch, bnL=qL(pv(6)), bnR=qR(pv(6)), psiL=qL(RUTH_IQ_PSI), psiR=qR(RUTH_IQ_PSI), bn=bn, &
+      psi=psi)
+   call frame_state(gamma=gamma, pv=pv, q=qL, bn=bn, w=wL, u=uL)
+   call frame_state(gamma=gamma, pv=pv, q=qR, bn=bn, w=wR, u=uR)
+   call frame_hll(gamma=gamma, wL=wL, uL=uL, wR=wR, uR=uR, f=fr)
+   call scatter_glm_flux(ch=ch, pv=pv, fr=fr, bn=bn, psi=psi, f=f)
+   endsubroutine ruth_mhd_glm_hll
+
+   pure subroutine ruth_mhd_glm_hlld(ch, gamma, d, qL, qR, f, fallback)
+   !< Compute the HLLD flux of two states in direction `d` (MHD with GLM, the `(B_n, psi)` subsystem solved exactly);
+   !< `fallback` is set when HLL replaced HLLD.
+   real(R_P),    intent(in)  :: ch             !< GLM cleaning speed.
+   real(R_P),    intent(in)  :: gamma          !< Specific heats ratio.
+   integer(I4P), intent(in)  :: d              !< Direction, 1=x, 2=y, 3=z.
+   real(R_P),    intent(in)  :: qL(RUTH_NV_MHD_GLM) !< Left state.
+   real(R_P),    intent(in)  :: qR(RUTH_NV_MHD_GLM) !< Right state.
+   real(R_P),    intent(out) :: f(RUTH_NV_MHD_GLM)  !< Flux.
+   logical,      intent(out) :: fallback       !< HLL used instead of HLLD.
+   real(R_P)                 :: wL(RUTH_NV_MHD)     !< Left frame primitive variables.
+   real(R_P)                 :: wR(RUTH_NV_MHD)     !< Right frame primitive variables.
+   real(R_P)                 :: uL(RUTH_NV_MHD)     !< Left frame conservative variables.
+   real(R_P)                 :: uR(RUTH_NV_MHD)     !< Right frame conservative variables.
+   real(R_P)                 :: fr(RUTH_NV_MHD)     !< Frame flux.
+   real(R_P)                 :: bn, psi        !< Face normal field and GLM scalar.
+   integer(I4P)              :: pv(RUTH_NV_MHD)     !< State in the frame order of direction `d`.
+   !$acc routine seq
+   !$omp declare target
+
+   call ruth_mhd_frame_indexes(d=d, pv=pv)
+   call glm_face_subsystem(ch=ch, bnL=qL(pv(6)), bnR=qR(pv(6)), psiL=qL(RUTH_IQ_PSI), psiR=qR(RUTH_IQ_PSI), bn=bn, &
+      psi=psi)
+   call frame_state(gamma=gamma, pv=pv, q=qL, bn=bn, w=wL, u=uL)
+   call frame_state(gamma=gamma, pv=pv, q=qR, bn=bn, w=wR, u=uR)
+   call frame_hlld(gamma=gamma, wL=wL, uL=uL, wR=wR, uR=uR, f=fr, fallback=fallback)
+   call scatter_glm_flux(ch=ch, pv=pv, fr=fr, bn=bn, psi=psi, f=f)
+   endsubroutine ruth_mhd_glm_hlld
+
+   pure subroutine ruth_mhd_eglm_llf(ch, gamma, d, qL, qR, f)
+   !< Compute the LLF flux of two states in direction `d` (MHD with EGLM, the `(B_n, psi)` subsystem solved exactly).
+   real(R_P),    intent(in)  :: ch              !< GLM cleaning speed.
+   real(R_P),    intent(in)  :: gamma           !< Specific heats ratio.
+   integer(I4P), intent(in)  :: d               !< Direction, 1=x, 2=y, 3=z.
+   real(R_P),    intent(in)  :: qL(RUTH_NV_MHD_EGLM) !< Left state.
+   real(R_P),    intent(in)  :: qR(RUTH_NV_MHD_EGLM) !< Right state.
+   real(R_P),    intent(out) :: f(RUTH_NV_MHD_EGLM)  !< Flux.
+   real(R_P)                 :: wL(RUTH_NV_MHD)      !< Left frame primitive variables.
+   real(R_P)                 :: wR(RUTH_NV_MHD)      !< Right frame primitive variables.
+   real(R_P)                 :: uL(RUTH_NV_MHD)      !< Left frame conservative variables.
+   real(R_P)                 :: uR(RUTH_NV_MHD)      !< Right frame conservative variables.
+   real(R_P)                 :: fr(RUTH_NV_MHD)      !< Frame flux.
+   real(R_P)                 :: bn, psi         !< Face normal field and EGLM scalar.
+   integer(I4P)              :: pv(RUTH_NV_MHD)      !< State in the frame order of direction `d`.
+   !$acc routine seq
+   !$omp declare target
+
+   call ruth_mhd_frame_indexes(d=d, pv=pv)
+   call eglm_face_subsystem(bnL=qL(pv(6)), bnR=qR(pv(6)), psiL=qL(RUTH_IQ_PSI), psiR=qR(RUTH_IQ_PSI), bn=bn, psi=psi)
+   call eglm_frame_state(gamma=gamma, pv=pv, q=qL, bn=bn, w=wL, u=uL)
+   call eglm_frame_state(gamma=gamma, pv=pv, q=qR, bn=bn, w=wR, u=uR)
+   call frame_llf(gamma=gamma, wL=wL, uL=uL, wR=wR, uR=uR, f=fr)
+   call scatter_eglm_flux(ch=ch, pv=pv, fr=fr, bn=bn, psi=psi, rhoL=qL(RUTH_IQ_R), rhoR=qR(RUTH_IQ_R), f=f)
+   endsubroutine ruth_mhd_eglm_llf
+
+   pure subroutine ruth_mhd_eglm_hll(ch, gamma, d, qL, qR, f)
+   !< Compute the HLL flux of two states in direction `d` (MHD with EGLM, the `(B_n, psi)` subsystem solved exactly).
+   real(R_P),    intent(in)  :: ch              !< GLM cleaning speed.
+   real(R_P),    intent(in)  :: gamma           !< Specific heats ratio.
+   integer(I4P), intent(in)  :: d               !< Direction, 1=x, 2=y, 3=z.
+   real(R_P),    intent(in)  :: qL(RUTH_NV_MHD_EGLM) !< Left state.
+   real(R_P),    intent(in)  :: qR(RUTH_NV_MHD_EGLM) !< Right state.
+   real(R_P),    intent(out) :: f(RUTH_NV_MHD_EGLM)  !< Flux.
+   real(R_P)                 :: wL(RUTH_NV_MHD)      !< Left frame primitive variables.
+   real(R_P)                 :: wR(RUTH_NV_MHD)      !< Right frame primitive variables.
+   real(R_P)                 :: uL(RUTH_NV_MHD)      !< Left frame conservative variables.
+   real(R_P)                 :: uR(RUTH_NV_MHD)      !< Right frame conservative variables.
+   real(R_P)                 :: fr(RUTH_NV_MHD)      !< Frame flux.
+   real(R_P)                 :: bn, psi         !< Face normal field and EGLM scalar.
+   integer(I4P)              :: pv(RUTH_NV_MHD)      !< State in the frame order of direction `d`.
+   !$acc routine seq
+   !$omp declare target
+
+   call ruth_mhd_frame_indexes(d=d, pv=pv)
+   call eglm_face_subsystem(bnL=qL(pv(6)), bnR=qR(pv(6)), psiL=qL(RUTH_IQ_PSI), psiR=qR(RUTH_IQ_PSI), bn=bn, psi=psi)
+   call eglm_frame_state(gamma=gamma, pv=pv, q=qL, bn=bn, w=wL, u=uL)
+   call eglm_frame_state(gamma=gamma, pv=pv, q=qR, bn=bn, w=wR, u=uR)
+   call frame_hll(gamma=gamma, wL=wL, uL=uL, wR=wR, uR=uR, f=fr)
+   call scatter_eglm_flux(ch=ch, pv=pv, fr=fr, bn=bn, psi=psi, rhoL=qL(RUTH_IQ_R), rhoR=qR(RUTH_IQ_R), f=f)
+   endsubroutine ruth_mhd_eglm_hll
+
+   pure subroutine ruth_mhd_eglm_hlld(ch, gamma, d, qL, qR, f, fallback)
+   !< Compute the HLLD flux of two states in direction `d` (MHD with EGLM, the `(B_n, psi)` subsystem solved exactly);
+   !< `fallback` is set when HLL replaced HLLD.
+   real(R_P),    intent(in)  :: ch              !< GLM cleaning speed.
+   real(R_P),    intent(in)  :: gamma           !< Specific heats ratio.
+   integer(I4P), intent(in)  :: d               !< Direction, 1=x, 2=y, 3=z.
+   real(R_P),    intent(in)  :: qL(RUTH_NV_MHD_EGLM) !< Left state.
+   real(R_P),    intent(in)  :: qR(RUTH_NV_MHD_EGLM) !< Right state.
+   real(R_P),    intent(out) :: f(RUTH_NV_MHD_EGLM)  !< Flux.
+   logical,      intent(out) :: fallback        !< HLL used instead of HLLD.
+   real(R_P)                 :: wL(RUTH_NV_MHD)      !< Left frame primitive variables.
+   real(R_P)                 :: wR(RUTH_NV_MHD)      !< Right frame primitive variables.
+   real(R_P)                 :: uL(RUTH_NV_MHD)      !< Left frame conservative variables.
+   real(R_P)                 :: uR(RUTH_NV_MHD)      !< Right frame conservative variables.
+   real(R_P)                 :: fr(RUTH_NV_MHD)      !< Frame flux.
+   real(R_P)                 :: bn, psi         !< Face normal field and EGLM scalar.
+   integer(I4P)              :: pv(RUTH_NV_MHD)      !< State in the frame order of direction `d`.
+   !$acc routine seq
+   !$omp declare target
+
+   call ruth_mhd_frame_indexes(d=d, pv=pv)
+   call eglm_face_subsystem(bnL=qL(pv(6)), bnR=qR(pv(6)), psiL=qL(RUTH_IQ_PSI), psiR=qR(RUTH_IQ_PSI), bn=bn, psi=psi)
+   call eglm_frame_state(gamma=gamma, pv=pv, q=qL, bn=bn, w=wL, u=uL)
+   call eglm_frame_state(gamma=gamma, pv=pv, q=qR, bn=bn, w=wR, u=uR)
+   call frame_hlld(gamma=gamma, wL=wL, uL=uL, wR=wR, uR=uR, f=fr, fallback=fallback)
+   call scatter_eglm_flux(ch=ch, pv=pv, fr=fr, bn=bn, psi=psi, rhoL=qL(RUTH_IQ_R), rhoR=qR(RUTH_IQ_R), f=f)
+   endsubroutine ruth_mhd_eglm_hlld
+
+   pure subroutine ruth_mhd_backbone_flux(gamma, d, qL, qR, f)
+   !< Compute the positivity backbone flux of two states in direction `d` (MHD without divergence control): the
+   !< Lax-Friedrichs flux with the Wu speed.
+   real(R_P),    intent(in)  :: gamma          !< Specific heats ratio.
+   integer(I4P), intent(in)  :: d              !< Direction, 1=x, 2=y, 3=z.
+   real(R_P),    intent(in)  :: qL(RUTH_NV_MHD)     !< Left state.
+   real(R_P),    intent(in)  :: qR(RUTH_NV_MHD)     !< Right state.
+   real(R_P),    intent(out) :: f(RUTH_NV_MHD)      !< Flux.
+   real(R_P)                 :: qaL(RUTH_NA_MHD) !< Left auxiliary variables.
+   real(R_P)                 :: qaR(RUTH_NA_MHD) !< Right auxiliary variables.
+   real(R_P)                 :: fL(RUTH_NV_MHD)     !< Left physical flux.
+   real(R_P)                 :: fR(RUTH_NV_MHD)     !< Right physical flux.
+   real(R_P)                 :: sigma          !< Lax-Friedrichs speed.
+   integer(I4P)              :: v              !< Counter.
+   !$acc routine seq
+   !$omp declare target
+
+   ! the gas constant only sets the temperature, which the flux does not use
+   call ruth_mhd_conservative_to_auxiliary(gamma=gamma, R=1._R_P, q=qL, qa=qaL)
+   call ruth_mhd_conservative_to_auxiliary(gamma=gamma, R=1._R_P, q=qR, qa=qaR)
+   call ruth_mhd_flux(d=d, q=qL, qa=qaL, f=fL)
+   call ruth_mhd_flux(d=d, q=qR, qa=qaR, f=fR)
+   sigma = ruth_mhd_speed_wu(d=d, qaL=qaL, qaR=qaR)
+   do v=1, RUTH_NV_MHD
+      f(v) = 0.5_R_P * (fL(v) + fR(v)) - 0.5_R_P * sigma * (qR(v) - qL(v))
+   enddo
+   endsubroutine ruth_mhd_backbone_flux
+
+   pure subroutine ruth_mhd_eglm_backbone_flux(ch, gamma, d, qL, qR, f)
+   !< Compute the positivity backbone flux of two states in direction `d` (MHD with EGLM): the Lax-Friedrichs flux of
+   !< the
+   !< EGLM physical fluxes with the Wu speed, at least `c_h`.
+   real(R_P),    intent(in)  :: ch              !< GLM cleaning speed.
+   real(R_P),    intent(in)  :: gamma           !< Specific heats ratio.
+   integer(I4P), intent(in)  :: d               !< Direction, 1=x, 2=y, 3=z.
+   real(R_P),    intent(in)  :: qL(RUTH_NV_MHD_EGLM) !< Left state.
+   real(R_P),    intent(in)  :: qR(RUTH_NV_MHD_EGLM) !< Right state.
+   real(R_P),    intent(out) :: f(RUTH_NV_MHD_EGLM)  !< Flux.
+   real(R_P)                 :: qaL(RUTH_NA_MHD) !< Left auxiliary variables.
+   real(R_P)                 :: qaR(RUTH_NA_MHD) !< Right auxiliary variables.
+   real(R_P)                 :: fL(RUTH_NV_MHD_EGLM) !< Left physical flux.
+   real(R_P)                 :: fR(RUTH_NV_MHD_EGLM) !< Right physical flux.
+   real(R_P)                 :: sigma           !< Lax-Friedrichs speed.
+   integer(I4P)              :: v               !< Counter.
+   !$acc routine seq
+   !$omp declare target
+
+   call ruth_mhd_eglm_conservative_to_auxiliary(gamma=gamma, R=1._R_P, q=qL, qa=qaL)
+   call ruth_mhd_eglm_conservative_to_auxiliary(gamma=gamma, R=1._R_P, q=qR, qa=qaR)
+   call ruth_mhd_eglm_flux(ch=ch, d=d, q=qL, qa=qaL, f=fL)
+   call ruth_mhd_eglm_flux(ch=ch, d=d, q=qR, qa=qaR, f=fR)
+   sigma = max(ruth_mhd_speed_wu(d=d, qaL=qaL, qaR=qaR), ch)
+   do v=1, RUTH_NV_MHD_EGLM
+      f(v) = 0.5_R_P * (fL(v) + fR(v)) - 0.5_R_P * sigma * (qR(v) - qL(v))
+   enddo
+   endsubroutine ruth_mhd_eglm_backbone_flux
+
+   pure subroutine glm_face_subsystem(ch, bnL, bnR, psiL, psiR, bn, psi)
+   !< Solve the linear `(B_n, psi)` subsystem of the mixed GLM exactly at the face (Dedner et al. 2002, eq. 42).
+   real(R_P), intent(in)  :: ch         !< GLM cleaning speed.
+   real(R_P), intent(in)  :: bnL, bnR   !< Normal fields of the two states.
+   real(R_P), intent(in)  :: psiL, psiR !< GLM scalars of the two states.
+   real(R_P), intent(out) :: bn, psi    !< Face normal field and GLM scalar.
+   !$acc routine seq
+   !$omp declare target
+
+   bn  = 0.5_R_P * (bnL + bnR) - 0.5_R_P * (psiR - psiL) / ch
+   psi = 0.5_R_P * (psiL + psiR) - 0.5_R_P * ch * (bnR - bnL)
+   endsubroutine glm_face_subsystem
+
+   pure subroutine eglm_face_subsystem(bnL, bnR, psiL, psiR, bn, psi)
+   !< Solve the linear `(B_n, psi)` subsystem of EGLM (flux `c_h (psi, B_n)`, `psi` in B units) exactly at the face:
+   !< the characteristic fields `B_n + psi` (speed `+c_h`, from the left) and `B_n - psi` (`-c_h`, from the right).
+   real(R_P), intent(in)  :: bnL, bnR   !< Normal fields of the two states.
+   real(R_P), intent(in)  :: psiL, psiR !< EGLM scalars of the two states.
+   real(R_P), intent(out) :: bn, psi    !< Face normal field and EGLM scalar.
+   !$acc routine seq
+   !$omp declare target
+
+   bn  = 0.5_R_P * (bnL + bnR) - 0.5_R_P * (psiR - psiL)
+   psi = 0.5_R_P * (psiL + psiR) - 0.5_R_P * (bnR - bnL)
+   endsubroutine eglm_face_subsystem
+
+   pure subroutine eglm_frame_state(gamma, pv, q, bn, w, u)
+   !< Compute the frame primitive and conservative variables of an EGLM state whose normal field is set to `bn`: the
+   !< MHD state, the energy without the cleaning energy `psi^2 / 2` (as `frame_state`).
+   real(R_P),    intent(in)  :: gamma           !< Specific heats ratio.
+   integer(I4P), intent(in)  :: pv(RUTH_NV_MHD)      !< State in the frame order.
+   real(R_P),    intent(in)  :: q(RUTH_NV_MHD_EGLM)  !< Conservative variables.
+   real(R_P),    intent(in)  :: bn              !< Normal field of the frame state.
+   real(R_P),    intent(out) :: w(RUTH_NV_MHD)       !< Frame primitive variables.
+   real(R_P),    intent(out) :: u(RUTH_NV_MHD)       !< Frame conservative variables.
+   real(R_P)                 :: q8(RUTH_NV_MHD)      !< MHD state.
+   !$acc routine seq
+   !$omp declare target
+
+   q8 = q(1:RUTH_NV_MHD)
+   q8(RUTH_IQ_RE) = q(RUTH_IQ_RE) - 0.5_R_P * q(RUTH_IQ_PSI)**2
+   call frame_state(gamma=gamma, pv=pv, q=q8, bn=bn, w=w, u=u)
+   endsubroutine eglm_frame_state
+
+   pure subroutine scatter_glm_flux(ch, pv, fr, bn, psi, f)
+   !< Return the GLM face flux in the global order: the frame flux scattered, the `B_n` flux `psi~`, the `psi` flux
+   !< `c_h^2 B~_n`.
+   real(R_P),    intent(in)  :: ch            !< GLM cleaning speed.
+   integer(I4P), intent(in)  :: pv(RUTH_NV_MHD)    !< State in the frame order.
+   real(R_P),    intent(in)  :: fr(RUTH_NV_MHD)    !< Frame flux.
+   real(R_P),    intent(in)  :: bn, psi       !< Face normal field and GLM scalar.
+   real(R_P),    intent(out) :: f(RUTH_NV_MHD_GLM) !< Flux.
+   integer(I4P)              :: k             !< Counter.
+   !$acc routine seq
+   !$omp declare target
+
+   do k=1, RUTH_NV_MHD
+      f(pv(k)) = fr(k)
+   enddo
+   f(pv(6))  = psi
+   f(RUTH_IQ_PSI) = ch * ch * bn
+   endsubroutine scatter_glm_flux
+
+   pure subroutine scatter_eglm_flux(ch, pv, fr, bn, psi, rhoL, rhoR, f)
+   !< Return the EGLM face flux in the global order: the frame flux scattered, the `B_n` flux `c_h psi~`, the `psi`
+   !< flux `c_h B~_n`, the energy flux plus `c_h psi~ B~_n` and the cleaning energy carried by the mass flux,
+   !< `F_rho psi~^2 / (2 rho_up)`, `rho_up` the density of the side the mass flows from.
+   real(R_P),    intent(in)  :: ch             !< GLM cleaning speed.
+   integer(I4P), intent(in)  :: pv(RUTH_NV_MHD)     !< State in the frame order.
+   real(R_P),    intent(in)  :: fr(RUTH_NV_MHD)     !< Frame flux.
+   real(R_P),    intent(in)  :: bn, psi        !< Face normal field and EGLM scalar.
+   real(R_P),    intent(in)  :: rhoL, rhoR     !< Densities of the two states.
+   real(R_P),    intent(out) :: f(RUTH_NV_MHD_EGLM) !< Flux.
+   real(R_P)                 :: rho_up         !< Upwind density.
+   integer(I4P)              :: k              !< Counter.
+   !$acc routine seq
+   !$omp declare target
+
+   do k=1, RUTH_NV_MHD
+      f(pv(k)) = fr(k)
+   enddo
+   rho_up = merge(rhoL, rhoR, fr(1) >= 0._R_P)
+   f(pv(6))  = ch * psi
+   f(RUTH_IQ_PSI) = ch * bn
+   f(RUTH_IQ_RE)  = f(RUTH_IQ_RE) + ch * psi * bn + fr(1) * (0.5_R_P * psi**2 / rho_up)
+   endsubroutine scatter_eglm_flux
+
+   pure function ruth_mhd_speed_wu(d, qaL, qaR) result(sigma)
+   !< Return the Wu (2018) Lax-Friedrichs speed of two states in direction `d` (see the module header).
+   integer(I4P), intent(in) :: d               !< Direction, 1=x, 2=y, 3=z.
+   real(R_P),    intent(in) :: qaL(RUTH_NA_MHD) !< Left auxiliary variables.
+   real(R_P),    intent(in) :: qaR(RUTH_NA_MHD) !< Right auxiliary variables.
+   real(R_P)                :: sigma           !< Speed.
+   real(R_P)                :: srL, srR        !< sqrt(rho) of the two states.
+   real(R_P)                :: cfL, cfR        !< Fast speeds.
+   real(R_P)                :: un              !< sqrt(rho)-weighted normal velocity.
+   !$acc routine seq
+   !$omp declare target
+
+   srL = sqrt(qaL(RUTH_IA_R))
+   srR = sqrt(qaR(RUTH_IA_R))
+   cfL = ruth_mhd_fast_speed(d=d, qa=qaL)
+   cfR = ruth_mhd_fast_speed(d=d, qa=qaR)
+   un  = (srL * qaL(RUTH_IA_U+d-1) + srR * qaR(RUTH_IA_U+d-1)) / (srL + srR)
+   sigma = max(abs(qaL(RUTH_IA_U+d-1)) + cfL, abs(qaR(RUTH_IA_U+d-1)) + cfR, abs(un) + max(cfL, cfR)) + &
+           sqrt(ruth_mhd_sum3((qaL(RUTH_IA_BX) - qaR(RUTH_IA_BX))**2, (qaL(RUTH_IA_BY) - qaR(RUTH_IA_BY))**2, &
+              (qaL(RUTH_IA_BZ) - qaR(RUTH_IA_BZ))**2)) / &
+           (srL + srR)
+   endfunction ruth_mhd_speed_wu
 
 endmodule ruth_mhd_solvers

@@ -5,12 +5,12 @@ primitive state is $w = (\rho, u_n, u_{t1}, u_{t2}, p, B_n, B_{t1}, B_{t2})$ and
 $U = (\rho, \rho u_n, \rho u_{t1}, \rho u_{t2}, E, B_n, B_{t1}, B_{t2})$. The total pressure is
 $p_T = p + |\mathbf B|^2/2$.
 
-| Solver | Ideal gas |
-|---|---|
-| LLF | `ruth_mhd_llf(gamma, d, qL, qR, f)` |
-| HLL | `ruth_mhd_hll` |
-| HLLD | `ruth_mhd_hlld(..., f, fallback)` |
-| dispatcher | `ruth_mhd_riemann(id, gamma, d, qL, qR, f, fallback)` |
+| Solver | Ideal gas | GLM | EGLM |
+|---|---|---|---|
+| LLF | `ruth_mhd_llf(gamma, d, qL, qR, f)` | `ruth_mhd_glm_llf(ch, gamma, ...)` | `ruth_mhd_eglm_llf` |
+| HLL | `ruth_mhd_hll` | `ruth_mhd_glm_hll` | `ruth_mhd_eglm_hll` |
+| HLLD | `ruth_mhd_hlld(..., f, fallback)` | `ruth_mhd_glm_hlld` | `ruth_mhd_eglm_hlld` |
+| dispatcher | `ruth_mhd_riemann(id, gamma, d, qL, qR, f, fallback)` | `ruth_mhd_glm_riemann` | `ruth_mhd_eglm_riemann` |
 
 The ids are `RUTH_MHD_SOLVER_LLF`, `_HLL` and `_HLLD`. Every dispatcher carries HLLD's `fallback` flag, which LLF and
 HLL return as `.false.`.
@@ -74,7 +74,7 @@ $S^*_L \le S_L$: there the speed estimate no longer bounds the Alfvén wave.
 ## Verification
 
 | Program | Compared with | Values | Differing |
-|---|---|
+|---|---|---|---|
 | `ruth_test_adam_mhd` | `mhd_riemann_llf`, `_hll`, `_hlld` (+ dispatcher), $10^6$ pairs × 3 directions | 144,000,000 | 0 |
 
 The fallback flags are equal on every pair. A test probe repeats FLUME's branch decisions on FLUME's own frame

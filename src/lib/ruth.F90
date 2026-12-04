@@ -92,5 +92,8 @@ public :: ruth_mhd_glm_flux, ruth_mhd_glm_eigenvalues, ruth_mhd_glm_eigenvectors
 public :: ruth_mhd_eglm_conservative_to_auxiliary, ruth_mhd_eglm_flux, ruth_mhd_eglm_eigenvectors
 ! MHD solvers (ruth_mhd_solvers) and their dispatcher (ruth_mhd_dispatch)
 public :: ruth_mhd_llf, ruth_mhd_hll, ruth_mhd_hlld
-public :: ruth_mhd_riemann
+public :: ruth_mhd_glm_llf, ruth_mhd_glm_hll, ruth_mhd_glm_hlld
+public :: ruth_mhd_eglm_llf, ruth_mhd_eglm_hll, ruth_mhd_eglm_hlld
+public :: ruth_mhd_backbone_flux, ruth_mhd_eglm_backbone_flux, ruth_mhd_speed_wu
+public :: ruth_mhd_riemann, ruth_mhd_glm_riemann, ruth_mhd_eglm_riemann
 endmodule ruth
