@@ -1,0 +1,132 @@
+# RUTH mutation run, G5 of plan #1 (phase 5: barotropic Euler, MHD), 2026-12-03
+# python3 scripts/mutation_test.py in five workers, gfortran 16.2, tests-gnu, --force-compile per mutant; the phase-5 groups
+# with --programs (the programs that test those modules), the 8 Euler mutants repointed to ruth_euler_system.INC with the
+# whole suite. Then the three survivors: two test gaps fixed and the mutant rerun (w6-w8), one equivalent replaced (w9).
+## w1: baseline green in /tmp/claude-1000/s/369879897639/scratchpad/mut/w1; 28 mutants
+euler-iso-c2a-pressure       killed by ruth_test_adam_baro, ruth_test_golden_phase5
+iso-c2a-sound                killed by ruth_test_adam_baro, ruth_test_golden_phase5
+baro-flux-pressure           killed by ruth_test_adam_baro, ruth_test_golden_phase5
+baro-flux-slot               killed by ruth_test_adam_baro
+baro-eigval-acoustic         killed by ruth_test_adam_baro
+baro-eigvec-right            killed by ruth_test_adam_baro
+baro-eigvec-left             killed by ruth_test_adam_baro
+baro-roe-weight              killed by ruth_test_adam_baro
+iso-roe-pressure             killed by ruth_test_adam_baro
+rusanov-no-abs               killed by ruth_test_adam_baro
+baro-einfeldt-left-max       killed by ruth_test_adam_baro, ruth_test_golden_phase5
+baro-einfeldt-right-roe      killed by ruth_test_adam_baro, ruth_test_golden_phase5
+einfeldt-weight              killed by ruth_test_adam_baro, ruth_test_golden_phase5
+secant-ok-threshold          killed by ruth_test_adam_baro
+secant-formula               killed by ruth_test_adam_baro
+roe-sound-fallback           killed by ruth_test_adam_baro
+llf-core-factor              killed by ruth_test_adam_baro, ruth_test_golden_phase5
+llf-core-slot                killed by ruth_test_adam_baro
+hll-core-jump                killed by ruth_test_adam_baro, ruth_test_golden_phase5
+hll-core-branch              killed by ruth_test_adam_baro
+hllc-contact-sign            killed by ruth_test_adam_baro, ruth_test_golden_phase5
+hllc-contact-side            killed by ruth_test_adam_baro, ruth_test_golden_phase5
+baro-c2a-velocity            killed by ruth_test_adam_baro
+iso-entry-roe                killed by ruth_test_adam_baro, ruth_test_golden_phase5
+baro-hllc-no-contact         killed by ruth_test_adam_baro
+iso-dispatch-llf-is-hll      killed by ruth_test_adam_baro, ruth_test_dispatch_phase5
+baro-dispatch-hllc-is-hll    killed by ruth_test_adam_baro, ruth_test_dispatch_phase5
+iso-dispatch-unknown-zero    killed by ruth_test_dispatch_phase5
+28 of 28 mutants killed
+## w2: baseline green in /tmp/claude-1000/s/369879897639/scratchpad/mut/w2; 22 mutants
+c2a-magnetic-pressure        killed by ruth_test_adam_glm, ruth_test_golden_phase5, ruth_test_mhd_system
+c2a-enthalpy                 killed by ruth_test_mhd_system
+flux-induction               killed by ruth_test_adam_glm, ruth_test_golden_phase5, ruth_test_mhd_system
+flux-bn-zero                 killed by ruth_test_adam_glm, ruth_test_golden_phase5, ruth_test_mhd_system
+fast-speed                   killed by ruth_test_adam_glm, ruth_test_golden_phase5, ruth_test_mhd_system
+avg-enthalpy                 killed by ruth_test_mhd_system
+frame-tangent                killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_dispatch_phase5, ruth_test_golden_phase5, ruth_test_mhd_system
+frame-field-tangent          killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_dispatch_phase5, ruth_test_golden_phase5, ruth_test_mhd_system
+sum3-order                   killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_mhd_system
+glm-flux-psi                 killed by ruth_test_adam_glm, ruth_test_mhd_system
+glm-eigval                   killed by ruth_test_mhd_system
+eglm-flux-energy             killed by ruth_test_adam_glm, ruth_test_mhd_system
+eglm-eigvec-psi              killed by ruth_test_mhd_system
+eigvec-hp                    killed by ruth_test_mhd_system
+eigvec-bt-threshold          killed by ruth_test_mhd_system
+eigvec-fs-threshold          SURVIVED
+eigval-slow                  killed by ruth_test_mhd_system
+eigval-cs                    killed by ruth_test_mhd_system
+mhd-dispatch-hlld-is-hll     killed by ruth_test_adam_mhd, ruth_test_dispatch_phase5
+glm-dispatch-llf-is-hll      killed by ruth_test_adam_glm, ruth_test_dispatch_phase5
+eglm-dispatch-fallback       killed by ruth_test_adam_glm, ruth_test_dispatch_phase5
+mhd-dispatch-unknown-zero    killed by ruth_test_dispatch_phase5
+21 of 22 mutants killed
+survivors: eigvec-fs-threshold
+## w3: baseline green in /tmp/claude-1000/s/369879897639/scratchpad/mut/w3; 31 mutants
+hlld-bn-average              killed by ruth_test_adam_mhd, ruth_test_golden_phase5
+frame-pressure               killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_golden_phase5
+frame-energy                 killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_golden_phase5
+speeds-left                  killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_golden_phase5
+speeds-cf                    killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_golden_phase5
+llf-alpha                    killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_golden_phase5
+hlld-sM                      killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_golden_phase5
+hlld-pts                     killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_golden_phase5
+hlld-ssL                     killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_golden_phase5
+hlld-order                   killed by ruth_test_adam_glm, ruth_test_adam_mhd
+hlld-star-branch             killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_golden_phase5
+hlld-double-sign             killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_golden_phase5
+hlld-vss                     killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_golden_phase5
+hlld-bss                     killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_golden_phase5
+hlld-e-left                  killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_golden_phase5
+hlld-flux-double             killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_golden_phase5
+hlld-star-density            killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_golden_phase5
+star-vs                      killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_golden_phase5
+star-bs                      killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_golden_phase5
+star-degenerate-eps          killed by ruth_test_adam_mhd
+star-admissible-density      SURVIVED
+double-star-energy           killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_golden_phase5
+backbone-sigma               killed by ruth_test_adam_glm, ruth_test_golden_phase5
+eglm-backbone-ch             killed by ruth_test_adam_glm
+glm-subsystem-bn             killed by ruth_test_adam_glm, ruth_test_golden_phase5
+glm-subsystem-psi            killed by ruth_test_adam_glm, ruth_test_golden_phase5
+eglm-subsystem-bn            killed by ruth_test_adam_glm, ruth_test_golden_phase5
+glm-scatter-psi              killed by ruth_test_adam_glm, ruth_test_golden_phase5
+eglm-upwind                  killed by ruth_test_adam_glm, ruth_test_golden_phase5
+eglm-cleaning-energy         killed by ruth_test_adam_glm, ruth_test_golden_phase5
+wu-speed                     killed by ruth_test_adam_glm, ruth_test_golden_phase5
+30 of 31 mutants killed
+survivors: star-admissible-density
+## w4: baseline green in /tmp/claude-1000/s/369879897639/scratchpad/mut/w4; 13 mutants
+mhd-iso-c2a-pressure         killed by ruth_test_adam_mhd_baro
+baro-frame-sound             killed by ruth_test_adam_mhd_baro, ruth_test_golden_phase5
+baro-fast-a2                 killed by ruth_test_adam_mhd_baro, ruth_test_golden_phase5
+iso-frame-pressure           killed by ruth_test_adam_mhd_baro, ruth_test_golden_phase5
+baro-entry-sides             killed by ruth_test_adam_mhd_baro
+iso-hlld-density             killed by ruth_test_adam_mhd_baro, ruth_test_golden_phase5
+iso-hlld-velocity            killed by ruth_test_adam_mhd_baro, ruth_test_golden_phase5
+iso-hlld-centre-velocity     killed by ruth_test_adam_mhd_baro, ruth_test_golden_phase5
+iso-hlld-centre-flux         killed by ruth_test_adam_mhd_baro, ruth_test_golden_phase5
+iso-star-den                 killed by ruth_test_adam_mhd_baro, ruth_test_golden_phase5
+iso-star-degenerate          SURVIVED
+baro-face-average-sound      killed by ruth_test_adam_mhd_baro
+iso-backbone-side            killed by ruth_test_adam_mhd_baro
+12 of 13 mutants killed
+survivors: iso-star-degenerate
+## w5: baseline green in /tmp/claude-1000/s/369879897639/scratchpad/mut/w5; 8 mutants
+eigenvalue-acoustic          killed by ruth_test_adam_euler_system, ruth_test_euler_system
+eigenvalue-scalar            killed by ruth_test_adam_euler_system, ruth_test_euler_system
+tangent-collapsed            killed by ruth_test_adam_euler_system, ruth_test_euler_system, ruth_vv_euler2d
+right-vector-energy          killed by ruth_test_adam_euler_system, ruth_test_euler_system, ruth_vv_euler1d, ruth_vv_euler2d
+left-vector-b1               killed by ruth_test_adam_euler_system, ruth_test_euler_system, ruth_vv_euler1d, ruth_vv_euler2d
+left-vector-acoustic         killed by ruth_test_adam_euler_system, ruth_test_euler_system, ruth_vv_euler1d, ruth_vv_euler2d
+left-vector-scalar           killed by ruth_test_adam_euler_system, ruth_test_euler_system
+p2c-kinetic-energy           killed by ruth_test_adam_euler_system, ruth_test_euler_system
+8 of 8 mutants killed
+## w6: baseline green in /tmp/claude-1000/s/369879897639/scratchpad/mut/w6; 1 mutants
+iso-star-degenerate          SURVIVED
+0 of 1 mutants killed
+survivors: iso-star-degenerate
+## w7: baseline green in /tmp/claude-1000/s/369879897639/scratchpad/mut/w7; 1 mutants
+iso-star-degenerate          killed by ruth_test_adam_mhd_baro
+1 of 1 mutants killed
+## w8: baseline green in /tmp/claude-1000/s/369879897639/scratchpad/mut/w8; 1 mutants
+eigvec-fs-threshold          killed by ruth_test_mhd_system
+1 of 1 mutants killed
+## w9: baseline green in /tmp/claude-1000/s/369879897639/scratchpad/mut/w9; 1 mutants
+star-admissible-pressure     killed by ruth_test_adam_glm, ruth_test_adam_mhd
+1 of 1 mutants killed

@@ -8,12 +8,16 @@ the integration harness of step 2.4 included. A surviving mutant is a defect the
 them. A mutant that does not build, or whose text is not found, counts as a survivor: it proves nothing.
 
 Mutants are grouped by the module they plant a defect in (`euler`: ruth_euler; `exact`: ruth_euler_exact; `speeds`:
-ruth_euler_speeds; `solvers`: ruth_euler_solvers and the EOS-free flux; `dispatch`: ruth_euler_dispatch); `--only`
-takes group names, `--names` mutant names.
+ruth_euler_speeds; `solvers`: ruth_euler_solvers and the EOS-free flux; `dispatch`: ruth_euler_dispatch; phase 5, G5:
+`baro`: ruth_euler_baro; `barodispatch`: ruth_euler_baro_dispatch; `mhd`: ruth_mhd; `mhdsolvers`: ruth_mhd_solvers;
+`mhddispatch`: ruth_mhd_dispatch; `mhdbaro`: ruth_mhd_baro); `--only` takes group names, `--names` mutant names.
+`--programs` runs only the named test programs instead of the whole suite (a mutant they kill, the suite kills): the
+phase-5 groups are run with the programs that test those modules, so that a run of 80 mutants takes an hour, not ten.
 
 Usage (from the repository root, with fobis and the compilers of the mode on PATH, the dependencies fetched):
 
     python3 scripts/mutation_test.py [--mode tests-gnu] [--workdir DIR] [--only GROUP[,GROUP...]] [--names NAME[,...]]
+                                     [--programs PROGRAM[,PROGRAM...]]
 
 The working tree is never modified: the copy goes to --workdir (default: a new temporary directory). Exit status 0
 when every mutant is killed, 1 otherwise.
@@ -28,14 +32,19 @@ import sys
 import tempfile
 from pathlib import Path
 
-EULER = 'src/lib/ruth_euler.F90'
 EXACT = 'src/lib/ruth_euler_exact.F90'
 SPEEDS = 'src/lib/ruth_euler_speeds.F90'
 # the bodies compiled with a run-time width and once per fixed width (step 3.8): a mutant there reaches every build
-SYSTEM = 'src/lib/ruth_euler_system.INC'
+SYSTEM = 'src/lib/ruth_euler_system.INC'  # the eigensystem and the conversions too, since szaghi/RUTH#2 (017d08d)
 SPEEDS_BODY = 'src/lib/ruth_euler_speeds.INC'
 SOLVERS = 'src/lib/ruth_euler_solvers.INC'
 DISPATCH = 'src/lib/ruth_euler_dispatch.F90'
+BARO = 'src/lib/ruth_euler_baro.F90'
+BARO_DISPATCH = 'src/lib/ruth_euler_baro_dispatch.F90'
+MHD = 'src/lib/ruth_mhd.F90'
+MHD_SOLVERS = 'src/lib/ruth_mhd_solvers.F90'
+MHD_DISPATCH = 'src/lib/ruth_mhd_dispatch.F90'
+MHD_BARO = 'src/lib/ruth_mhd_baro.F90'
 
 # (group, name, file, anchor, old, new): replace the first `old` at or after `anchor`. Anchors in code, never in a
 # comment: a mutated comment is an equivalent mutant. No mutant only slows a convergence (a wrong Newton derivative, a
@@ -46,18 +55,18 @@ MUTANTS = [
     ('euler', 'c2a-enthalpy-sign', SYSTEM, 'qa(RUTH_IA_H) = ', '(q(RUTH_IQ_RE) + qa(RUTH_IA_P))', '(q(RUTH_IQ_RE) - qa(RUTH_IA_P))'),
     ('euler', 'c2a-sound-speed', SYSTEM, 'qa(RUTH_IA_A) = sqrt(', 'sqrt(gamma *', 'sqrt(1.3_R_P *'),
     ('euler', 'c2a-scalar-divisor', SYSTEM, 'qa(RUTH_IA_S+v-RUTH_NV_EULER-1) = ', 'q(v) / q(RUTH_IQ_R)', 'q(v) / q(RUTH_IQ_RE)'),
-    ('euler', 'eigenvalue-acoustic', EULER, 'lambda(1) = un - qa(RUTH_IA_A)', 'un - qa(RUTH_IA_A)', 'un - 0.9_R_P * qa(RUTH_IA_A)'),
-    ('euler', 'eigenvalue-scalar', EULER, 'lambda(v) = un', 'lambda(v) = un', 'lambda(v) = un + qa(RUTH_IA_A)'),
-    ('euler', 'tangent-collapsed', EULER, 'd2 = mod(d + 1, 3) + 1', 'd2 = mod(d + 1, 3) + 1', 'd2 = mod(d, 3) + 1'),
-    ('euler', 'right-vector-energy', EULER, 'er(5,1)    = H - a * u(d)', 'H - a * u(d)', 'H + a * u(d)'),
-    ('euler', 'left-vector-b1', EULER, 'el(2,1) = 1._R_P - b1', '1._R_P - b1', '1._R_P + b1'),
-    ('euler', 'left-vector-acoustic', EULER, 'el(1,1+d)  = el(1,1+d) - 0.5_R_P / a', '- 0.5_R_P / a', '+ 0.5_R_P / a'),
-    ('euler', 'left-vector-scalar', EULER, 'el(v,1) = -sc', 'el(v,1) = -sc', 'el(v,1) = sc'),
+    ('euler', 'eigenvalue-acoustic', SYSTEM, 'lambda(1) = un - qa(RUTH_IA_A)', 'un - qa(RUTH_IA_A)', 'un - 0.9_R_P * qa(RUTH_IA_A)'),
+    ('euler', 'eigenvalue-scalar', SYSTEM, 'lambda(v) = un', 'lambda(v) = un', 'lambda(v) = un + qa(RUTH_IA_A)'),
+    ('euler', 'tangent-collapsed', SYSTEM, 'd2 = mod(d + 1, 3) + 1', 'd2 = mod(d + 1, 3) + 1', 'd2 = mod(d, 3) + 1'),
+    ('euler', 'right-vector-energy', SYSTEM, 'er(5,1)    = H - a * u(d)', 'H - a * u(d)', 'H + a * u(d)'),
+    ('euler', 'left-vector-b1', SYSTEM, 'el(2,1) = 1._R_P - b1', '1._R_P - b1', '1._R_P + b1'),
+    ('euler', 'left-vector-acoustic', SYSTEM, 'el(1,1+d)  = el(1,1+d) - 0.5_R_P / a', '- 0.5_R_P / a', '+ 0.5_R_P / a'),
+    ('euler', 'left-vector-scalar', SYSTEM, 'el(v,1) = -sc', 'el(v,1) = -sc', 'el(v,1) = sc'),
     ('euler', 'flux-pressure', SYSTEM, 'f(RUTH_IQ_RU+d-1) = f(RUTH_IQ_RU+d-1) + qa(RUTH_IA_P)', '+ qa(RUTH_IA_P)', '+ 0.5_R_P * qa(RUTH_IA_P)'),
     ('euler', 'flux-energy', SYSTEM, 'f(RUTH_IQ_RE) = (q(RUTH_IQ_RE) + qa(RUTH_IA_P)) * un', '(q(RUTH_IQ_RE) + qa(RUTH_IA_P)) * un', 'q(RUTH_IQ_RE) * un'),
     ('euler', 'roe-weight', SYSTEM, 'cL = wL / (wL + wR)', 'cL = wL / (wL + wR)', 'cL = 0.5_R_P'),
     ('euler', 'roe-sound-speed', SYSTEM, 'roe(RUTH_IA_A) = sqrt(', '(gamma - 1._R_P)', '(gamma - 0.9_R_P)'),
-    ('euler', 'p2c-kinetic-energy', EULER, 'q(RUTH_IQ_RE) = p / (gamma - 1._R_P)', '+ 0.5_R_P * r', '+ 0.25_R_P * r'),
+    ('euler', 'p2c-kinetic-energy', SYSTEM, 'q(RUTH_IQ_RE) = p / (gamma - 1._R_P)', '+ 0.5_R_P * r', '+ 0.25_R_P * r'),
     # the exact solver
     ('exact', 'vacuum-condition', EXACT, 'return ! a vacuum side', '(cL + cR) <= uR - uL', 'cL <= uR - uL'),
     ('exact', 'star-velocity-sign', EXACT, 'u_star = 0.5_R_P * (uL + uR)', '(fR - fL)', '(fL - fR)'),
@@ -122,6 +131,106 @@ MUTANTS = [
     ('dispatch', 'dispatch-unknown-zero', DISPATCH, 'case default', 'f = RUTH_NAN', 'f = 0._R_P'),
     ('dispatch', 'dispatch-hllc-gamma', DISPATCH, 'case(RUTH_EULER_SOLVER_HLLC)', 'gamma=gamma', 'gamma=1.3_R_P'),
     ('dispatch', 'dispatch-llf-states', DISPATCH, 'case(RUTH_EULER_SOLVER_LLF)', 'qL=qL, qR=qR', 'qL=qR, qR=qL'),
+    # the barotropic Euler system (G5, step 5.1)
+    ('baro', 'euler-iso-c2a-pressure', BARO, 'qa(RUTH_IA_P) = c02 * q(RUTH_IQ_R)', 'c02 * q(RUTH_IQ_R)', '1.01_R_P * c02 * q(RUTH_IQ_R)'),
+    ('baro', 'iso-c2a-sound', BARO, 'qa(RUTH_IA_A) = sqrt(c02)', 'sqrt(c02)', 'sqrt(1.01_R_P * c02)'),
+    ('baro', 'baro-flux-pressure', BARO, 'f(RUTH_IQ_RU+d-1) = f(RUTH_IQ_RU+d-1) + qa(RUTH_IA_P)', '+ qa(RUTH_IA_P)', '+ 0.5_R_P * qa(RUTH_IA_P)'),
+    ('baro', 'baro-flux-slot', BARO, 'pure subroutine ruth_euler_baro_flux(', 'f(RUTH_IQ_RE) = 0._R_P', 'f(RUTH_IQ_RE) = q(RUTH_IQ_RE) * un'),
+    ('baro', 'baro-eigval-acoustic', BARO, 'lambda(1) = un - qa(RUTH_IA_A)', 'un - qa(RUTH_IA_A)', 'un - 0.9_R_P * qa(RUTH_IA_A)'),
+    ('baro', 'baro-eigvec-right', BARO, 'er(1+d,5)  = u(d) + a', 'u(d) + a', 'u(d) - a'),
+    ('baro', 'baro-eigvec-left', BARO, 'el(1,1)    = 0.5_R_P * (u(d) + a) / a', '(u(d) + a)', '(u(d) - a)'),
+    ('baro', 'baro-roe-weight', BARO, 'pure subroutine ruth_euler_baro_roe_average(', 'cL = wL / (wL + wR)', 'cL = 0.5_R_P'),
+    ('baro', 'iso-roe-pressure', BARO, 'roe(RUTH_IA_P) = c02 * roe(RUTH_IA_R)', 'c02 * roe(RUTH_IA_R)', 'c02 * roe(RUTH_IA_U)'),
+    ('baro', 'rusanov-no-abs', BARO, 'pure function ruth_euler_baro_speed_rusanov(', 'abs(qaL(RUTH_IA_U+d-1))', 'qaL(RUTH_IA_U+d-1)'),
+    ('baro', 'baro-einfeldt-left-max', BARO, 'sL = min(qaL(RUTH_IA_U+d-1) - qaL(RUTH_IA_A), un - aRoe)', 'sL = min(', 'sL = max('),
+    ('baro', 'baro-einfeldt-right-roe', BARO, 'sR = max(qaR(', 'un + aRoe)', 'un - aRoe)'),
+    ('baro', 'einfeldt-weight', BARO, 'pure subroutine ruth_euler_baro_speeds_einfeldt(', 'cL = wL / (wL + wR)', 'cL = wR / (wL + wR)'),
+    ('baro', 'secant-ok-threshold', BARO, 'ok = abs(rhoR - rhoL)', '> RUTH_BARO_SECANT_MIN', '> 10._R_P * RUTH_BARO_SECANT_MIN'),
+    ('baro', 'secant-formula', BARO, 'pure function ruth_euler_baro_secant(', '(pR - pL)', '(pR + pL)'),
+    ('baro', 'roe-sound-fallback', BARO, 'if (abs(rhoR - rhoL) > RUTH_BARO_SECANT_MIN', 'a = aMean', 'a = sqrt((pR - pL) / (rhoR - rhoL))'),
+    ('baro', 'llf-core-factor', BARO, 'pure subroutine llf_core(', '- 0.5_R_P * s', '- 0.45_R_P * s'),
+    ('baro', 'llf-core-slot', BARO, 'pure subroutine llf_core(', 'f(RUTH_IQ_RE) = 0._R_P', 'f(RUTH_IQ_RE) = f(RUTH_IQ_RE)'),
+    ('baro', 'hll-core-jump', BARO, 'pure subroutine hll_core(', '(qR(v) - qL(v))', '(qL(v) - qR(v))'),
+    ('baro', 'hll-core-branch', BARO, 'pure subroutine hll_core(', 'if (sL >= 0._R_P)', 'if (sL > 0.1_R_P)'),
+    ('baro', 'hllc-contact-sign', BARO, 'pure subroutine hllc_contact(', 'if (f(RUTH_IQ_R) >= 0._R_P)', 'if (f(RUTH_IQ_R) <= 0._R_P)'),
+    ('baro', 'hllc-contact-side', BARO, 'f(RUTH_IQ_RU+d2-1) = f(RUTH_IQ_R) * qaR(', 'qaR(RUTH_IA_U+d2-1)', 'qaL(RUTH_IA_U+d2-1)'),
+    ('baro', 'baro-c2a-velocity', BARO, 'pure subroutine ruth_euler_baro_conservative_to_auxiliary(', 'qa(RUTH_IA_V) = q(RUTH_IQ_RV)', 'qa(RUTH_IA_V) = q(RUTH_IQ_RW)'),
+    ('baro', 'iso-entry-roe', BARO, 'pure subroutine ruth_euler_iso_hllc(', 'aRoe=sqrt(c02)', 'aRoe=c02'),
+    ('baro', 'baro-hllc-no-contact', BARO, 'pure subroutine ruth_euler_baro_hllc(', 'call hllc_contact(d=d, qaL=qaL, qaR=qaR, f=f)', 'continue'),
+    ('barodispatch', 'iso-dispatch-llf-is-hll', BARO_DISPATCH, 'case(RUTH_EULER_SOLVER_LLF)  ; call ruth_euler_iso_llf', 'call ruth_euler_iso_llf', 'call ruth_euler_iso_hll'),
+    ('barodispatch', 'baro-dispatch-hllc-is-hll', BARO_DISPATCH, 'case(RUTH_EULER_SOLVER_HLLC)\n      call ruth_euler_baro_hllc', 'call ruth_euler_baro_hllc', 'call ruth_euler_baro_hll'),
+    ('barodispatch', 'iso-dispatch-unknown-zero', BARO_DISPATCH, 'pure subroutine ruth_euler_iso_riemann(', 'f = RUTH_NAN', 'f = 0._R_P'),
+    # the MHD system layer (G5, step 5.2)
+    ('mhd', 'c2a-magnetic-pressure', MHD, 'pb = 0.5_R_P * ruth_mhd_sum3(q(RUTH_IQ_BX)**2', 'pb = 0.5_R_P', 'pb = 0.49_R_P'),
+    ('mhd', 'c2a-enthalpy', MHD, 'qa(RUTH_IA_H)  = (q(RUTH_IQ_RE) + qa(RUTH_IA_P) + pb)', '+ pb)', '- pb)'),
+    ('mhd', 'flux-induction', MHD, 'f(RUTH_IQ_BX+c-1) = qa(RUTH_IA_BX+c-1) * un', '- qa(RUTH_IA_U+c-1) * bn', '+ qa(RUTH_IA_U+c-1) * bn'),
+    ('mhd', 'flux-bn-zero', MHD, 'f(RUTH_IQ_BX+d-1) = 0._R_P', '= 0._R_P', '= qa(RUTH_IA_BX+d-1)'),
+    ('mhd', 'fast-speed', MHD, 'cf  = sqrt(0.5_R_P * (a2 + b2 + sqrt(', '4._R_P * a2 * bt2', '3._R_P * a2 * bt2'),
+    ('mhd', 'avg-enthalpy', MHD, 'avg(RUTH_IA_H)  = gamma / (gamma - 1._R_P)', 'gamma / (gamma - 1._R_P)', '1._R_P / (gamma - 1._R_P)'),
+    ('mhd', 'frame-tangent', MHD, 'pv(3) = RUTH_IQ_RU + d1 - 1', 'd1 - 1', 'd2 - 1'),
+    ('mhd', 'frame-field-tangent', MHD, 'pv(7) = RUTH_IQ_BX + d1 - 1', 'd1 - 1', 'd - 1'),
+    ('mhd', 'sum3-order', MHD, 's = (min(a, b, c) + max(', 's = (min(a, b, c) + max(min(a, b), min(max(a, b), c))) + max(a, b, c)', 's = (a + b) + c'),
+    ('mhd', 'glm-flux-psi', MHD, 'f(RUTH_IQ_PSI)    = ch * ch * q(RUTH_IQ_BX+d-1)', 'ch * ch *', 'ch *'),
+    ('mhd', 'glm-eigval', MHD, 'lambda(8) = -ch', '-ch', '-0.9_R_P * ch'),
+    ('mhd', 'eglm-flux-energy', MHD, 'f(RUTH_IQ_RE)     = f(RUTH_IQ_RE) + ch * q(RUTH_IQ_PSI)', '+ ch *', '- ch *'),
+    ('mhd', 'eglm-eigvec-psi', MHD, 'er(RUTH_IQ_RE,8)     = -psi', '-psi', 'psi'),
+    ('mhd', 'eigvec-hp', MHD, 'hp    = qa(RUTH_IA_H) - (vaxsq + btsq * di)', '(vaxsq + btsq * di)', '(vaxsq - btsq * di)'),
+    ('mhd', 'eigvec-bt-threshold', MHD, 'if (bt <= RUTH_MHD_EPS_BT', 'if (bt <= RUTH_MHD_EPS_BT', 'if (bt < 0._R_P * RUTH_MHD_EPS_BT'),
+    ('mhd', 'eigvec-fs-threshold', MHD, 'if (cf2_cs2 <= RUTH_MHD_EPS_FS * cfsq)', 'RUTH_MHD_EPS_FS * cfsq', '-1._R_P'),
+    ('mhd', 'eigval-slow', MHD, 'lambda(3) = un - cs', 'un - cs', 'un - ca'),
+    ('mhd', 'eigval-cs', MHD, 'cs = sqrt(qa(RUTH_IA_A)**2 * ca**2', 'ca**2', 'ca'),
+    # the MHD solvers, GLM and EGLM, the backbone (G5, steps 5.3, 5.4)
+    ('mhdsolvers', 'hlld-bn-average', MHD_SOLVERS, 'bn = 0.5_R_P * (qL(pv(6)) + qR(pv(6)))', 'qR(pv(6))', 'qL(pv(6))'),
+    ('mhdsolvers', 'frame-pressure', MHD_SOLVERS, 'w(5) = (gamma - 1._R_P) * (q(RUTH_IQ_RE)', '(gamma - 1._R_P)', '(gamma - 0.9_R_P)'),
+    ('mhdsolvers', 'frame-energy', MHD_SOLVERS, 'u(5) = w(5) / (gamma - 1._R_P)', '0.5_R_P * q(RUTH_IQ_R) * ek', '0.4_R_P * q(RUTH_IQ_R) * ek'),
+    ('mhdsolvers', 'speeds-left', MHD_SOLVERS, 'sL = min(wL(2), wR(2)) - cf', 'min(wL(2), wR(2))', 'max(wL(2), wR(2))'),
+    ('mhdsolvers', 'speeds-cf', MHD_SOLVERS, 'cf = max(frame_fast_speed(gamma=gamma, w=wL)', 'cf = max(', 'cf = min('),
+    ('mhdsolvers', 'llf-alpha', MHD_SOLVERS, 'alpha = max(abs(wL(2))', 'abs(wR(2))', 'wR(2)'),
+    ('mhdsolvers', 'hlld-sM', MHD_SOLVERS, 'sM  = (dR * wR(1) * wR(2)', '- ptR + ptL', '+ ptR - ptL'),
+    ('mhdsolvers', 'hlld-pts', MHD_SOLVERS, 'pts = (dR * wR(1) * ptL', '(wR(2) - wL(2))', '(wL(2) - wR(2))'),
+    ('mhdsolvers', 'hlld-ssL', MHD_SOLVERS, 'ssL = sM - abs(wL(6)) / sqrt(usL(1))', 'sqrt(usL(1))', 'sqrt(usR(1))'),
+    ('mhdsolvers', 'hlld-order', MHD_SOLVERS, 'if (.not.(sL < ssL .and.', 'ssR < sR', 'ssR < 2._R_P * sR'),
+    ('mhdsolvers', 'hlld-star-branch', MHD_SOLVERS, 'if (ssL >= 0._R_P) then', 'if (ssL >= 0._R_P)', 'if (ssL > 0.01_R_P)'),
+    ('mhdsolvers', 'hlld-double-sign', MHD_SOLVERS, 'sg  = sign(1._R_P, wL(6))', 'sign(1._R_P, wL(6))', '1._R_P'),
+    ('mhdsolvers', 'hlld-vss', MHD_SOLVERS, 'vss(k) = (sqL * usL(2+k)', '(usR(6+k) - usL(6+k)) * sg', '(usL(6+k) - usR(6+k)) * sg'),
+    ('mhdsolvers', 'hlld-bss', MHD_SOLVERS, 'bss(k) = (sqL * usR(6+k)', 'sqL * usR(6+k) + sqR * usL(6+k)', 'sqL * usL(6+k) + sqR * usR(6+k)'),
+    ('mhdsolvers', 'hlld-e-left', MHD_SOLVERS, 'e=usL(5) - sqL', 'e=usL(5) - sqL', 'e=usL(5) + sqL'),
+    ('mhdsolvers', 'hlld-flux-double', MHD_SOLVERS, 'f(k) = fL(k) + sL * (usL(k) - uL(k)) + ssL', '+ ssL * (uss(k) - usL(k))', '+ ssR * (uss(k) - usL(k))'),
+    ('mhdsolvers', 'hlld-star-density', MHD_SOLVERS, 'rs  = w(1) * d / (s - sM)', '(s - sM)', '(s + sM)'),
+    ('mhdsolvers', 'star-vs', MHD_SOLVERS, 'vs(k) = w(2+k) - w(6) * w(6+k) * (sM - w(2)) / e', '(sM - w(2))', '(sM + w(2))'),
+    ('mhdsolvers', 'star-bs', MHD_SOLVERS, 'bs(k) = w(6+k) * (w(1) * d**2 - w(6)**2) / e', '- w(6)**2) / e', '+ w(6)**2) / e'),
+    ('mhdsolvers', 'star-degenerate-eps', MHD_SOLVERS, 'pure subroutine hlld_star(', 'if (abs(e) <= RUTH_MHD_EPS_HLLD', 'if (abs(e) < 0._R_P * RUTH_MHD_EPS_HLLD'),
+    # (`ok = rs > 0` -> `.true.` is equivalent: with rho* <= 0, sqrt(rho*) makes S*_L NaN or infinite, the order test
+    # fails and HLLD falls back to HLL anyway, with the same flux and flag)
+    ('mhdsolvers', 'star-admissible-pressure', MHD_SOLVERS, 'if (ok) ok = us(5) - 0.5_R_P * rs', '0.5_R_P * ruth_mhd_sum3(w(6)**2, bs(1)**2, bs(2)**2) > 0._R_P', '0.5_R_P * ruth_mhd_sum3(w(6)**2, bs(1)**2, bs(2)**2) > 0.01_R_P'),
+    ('mhdsolvers', 'double-star-energy', MHD_SOLVERS, 'uss(5) = e', 'uss(5) = e', 'uss(5) = us(5)'),
+    ('mhdsolvers', 'backbone-sigma', MHD_SOLVERS, 'sigma = ruth_mhd_speed_wu(d=d, qaL=qaL, qaR=qaR)\n', '- 0.5_R_P * sigma', '- 0.4_R_P * sigma'),
+    ('mhdsolvers', 'eglm-backbone-ch', MHD_SOLVERS, 'sigma = max(ruth_mhd_speed_wu(d=d, qaL=qaL, qaR=qaR), ch)', ', ch)', ', 0.5_R_P * ch)'),
+    ('mhdsolvers', 'glm-subsystem-bn', MHD_SOLVERS, 'bn  = 0.5_R_P * (bnL + bnR) - 0.5_R_P * (psiR - psiL) / ch', '/ ch', '* ch'),
+    ('mhdsolvers', 'glm-subsystem-psi', MHD_SOLVERS, 'psi = 0.5_R_P * (psiL + psiR) - 0.5_R_P * ch * (bnR - bnL)', '(bnR - bnL)', '(bnL - bnR)'),
+    ('mhdsolvers', 'eglm-subsystem-bn', MHD_SOLVERS, 'bn  = 0.5_R_P * (bnL + bnR) - 0.5_R_P * (psiR - psiL)\n', '- 0.5_R_P * (psiR - psiL)', '+ 0.5_R_P * (psiR - psiL)'),
+    ('mhdsolvers', 'glm-scatter-psi', MHD_SOLVERS, 'f(RUTH_IQ_PSI) = ch * ch * bn', 'ch * ch * bn', 'ch * bn'),
+    ('mhdsolvers', 'eglm-upwind', MHD_SOLVERS, 'rho_up = merge(rhoL, rhoR, fr(1) >= 0._R_P)', 'merge(rhoL, rhoR,', 'merge(rhoR, rhoL,'),
+    ('mhdsolvers', 'eglm-cleaning-energy', MHD_SOLVERS, 'f(RUTH_IQ_RE)  = f(RUTH_IQ_RE) + ch * psi * bn', '0.5_R_P * psi**2', 'psi**2'),
+    ('mhdsolvers', 'wu-speed', MHD_SOLVERS, 'sigma = max(abs(qaL(RUTH_IA_U+d-1)) + cfL', 'abs(un) + max(cfL, cfR)', 'abs(un) + min(cfL, cfR)'),
+    ('mhddispatch', 'mhd-dispatch-hlld-is-hll', MHD_DISPATCH, 'case(RUTH_MHD_SOLVER_HLLD) ; call ruth_mhd_hlld(', 'call ruth_mhd_hlld(gamma=gamma, d=d, qL=qL, qR=qR, f=f, fallback=fallback)', 'call ruth_mhd_hll(gamma=gamma, d=d, qL=qL, qR=qR, f=f)'),
+    ('mhddispatch', 'glm-dispatch-llf-is-hll', MHD_DISPATCH, 'pure subroutine ruth_mhd_glm_riemann(', 'call ruth_mhd_glm_llf(', 'call ruth_mhd_glm_hll('),
+    ('mhddispatch', 'eglm-dispatch-fallback', MHD_DISPATCH, 'pure subroutine ruth_mhd_eglm_riemann(', 'fallback = .false.', 'fallback = .true.'),
+    ('mhddispatch', 'mhd-dispatch-unknown-zero', MHD_DISPATCH, 'pure subroutine ruth_mhd_riemann(', 'f = RUTH_NAN', 'f = 0._R_P'),
+    # barotropic MHD (G5, step 5.5)
+    ('mhdbaro', 'mhd-iso-c2a-pressure', MHD_BARO, 'pure subroutine ruth_mhd_iso_conservative_to_auxiliary(', 'c02 * q(RUTH_IQ_R)', 'c02 * q(RUTH_IQ_RU)'),
+    ('mhdbaro', 'baro-frame-sound', MHD_BARO, 'w(9) = a', 'w(9) = a', 'w(9) = 1.01_R_P * a'),
+    ('mhdbaro', 'baro-fast-a2', MHD_BARO, 'a2  = w(9)**2', 'w(9)**2', 'w(9)'),
+    ('mhdbaro', 'iso-frame-pressure', MHD_BARO, 'pure subroutine ruth_mhd_iso_hlld(', 'p=c02 * qL(RUTH_IQ_R)', 'p=c02 * qR(RUTH_IQ_R)'),
+    ('mhdbaro', 'baro-entry-sides', MHD_BARO, 'pure subroutine ruth_mhd_baro_hll(', 'a=aR, pv=pv, q=qR', 'a=aL, pv=pv, q=qR'),
+    ('mhdbaro', 'iso-hlld-density', MHD_BARO, 'rs  = (sR * uR(1) - sL * uL(1) - fR(1) + fL(1)) / (sR - sL)', '- fR(1) + fL(1)', '- fR(1) - fL(1)'),
+    ('mhdbaro', 'iso-hlld-velocity', MHD_BARO, 'us  = frs / rs', 'frs / rs', 'fms / rs'),
+    ('mhdbaro', 'iso-hlld-centre-velocity', MHD_BARO, 'ct(k) = 0.5_R_P * (usL(2+k) + usR(2+k))', '+ 0.5_R_P * x * (usR(6+k) - usL(6+k))', '- 0.5_R_P * x * (usR(6+k) - usL(6+k))'),
+    ('mhdbaro', 'iso-hlld-centre-flux', MHD_BARO, 'f(7) = cb(1) * us - wL(6) * ct(1) / rs', '/ rs', '* rs'),
+    ('mhdbaro', 'iso-star-den', MHD_BARO, 'den = (s - ssL) * (s - ssR)', '(s - ssR)', '(s + ssR)'),
+    ('mhdbaro', 'iso-star-degenerate', MHD_BARO, 'if (abs(den) * rs <= RUTH_MHD_EPS_HLLD', 'if (abs(den) * rs <=', 'if (abs(den) * rs < 0._R_P *'),
+    ('mhdbaro', 'baro-face-average-sound', MHD_BARO, 'avg(RUTH_IA_A)  = a', 'avg(RUTH_IA_A)  = a', 'avg(RUTH_IA_A)  = 0.99_R_P * a'),
+    ('mhdbaro', 'iso-backbone-side', MHD_BARO, 'pure subroutine ruth_mhd_iso_backbone_flux(', 'q=qR, qa=qaR', 'q=qL, qa=qaR'),
 ]
 DEPENDENCIES = ('PENF', 'FUNDAL', 'SELAH', 'GIDEON', 'SETH')
 
@@ -131,13 +240,15 @@ def run(cmd: list[str], cwd: Path, timeout: int = 3600) -> subprocess.CompletedP
     return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, check=False)
 
 
-def failing_tests(work: Path, mode: str) -> tuple[bool, list[str]]:
-    """Build the tests; return (built, names of the failing test programs)."""
+def failing_tests(work: Path, mode: str, programs: list[str] | None = None) -> tuple[bool, list[str]]:
+    """Build the tests; return (built, names of the failing test programs): all of them, or only `programs`."""
     # --force-compile: FoBiS does not rebuild the dependents of a changed file reliably across include bodies, so an
     # incremental build could keep a stale mutant compiled in, or miss a new one
     b = run(['fobis', 'build', '--mode', mode, '--force-compile'], work)
     if b.returncode != 0 or not (work / 'exe').exists():
         return False, []
+    if programs:
+        return True, [p for p in programs if run([str(work / 'exe' / p)], work).returncode != 0]
     t = run(['bash', 'scripts/run_tests.sh'], work)
     # the report lines of run_tests.sh: '  FAIL  <name> (<reason>)' (a test's own 'FAILED: ...' messages are not)
     failed = [line.split()[1].split('/')[-1] for line in t.stdout.splitlines() if line.split()[:1] in (['FAIL'], ['XPASS'])]
@@ -153,9 +264,11 @@ def main() -> int:
     ap.add_argument('--workdir', type=Path)
     ap.add_argument('--only', help='comma-separated groups (default: all)')
     ap.add_argument('--names', help='comma-separated mutant names (default: all of the groups)')
+    ap.add_argument('--programs', help='comma-separated test programs to run (default: the whole suite)')
     args = ap.parse_args()
     groups = set(args.only.split(',')) if args.only else None
     names = set(args.names.split(',')) if args.names else None
+    programs = args.programs.split(',') if args.programs else None
     selected = [m for m in MUTANTS if (groups is None or m[0] in groups) and (names is None or m[1] in names)]
     repo = Path.cwd()
     work = args.workdir or Path(tempfile.mkdtemp(prefix='ruth-mutants-'))
@@ -172,7 +285,7 @@ def main() -> int:
         shutil.copy2(repo / f, dst)
     for dep in DEPENDENCIES:
         shutil.copytree(repo / 'src/third_party' / dep, work / 'src/third_party' / dep)
-    built, failed = failing_tests(work, args.mode)
+    built, failed = failing_tests(work, args.mode, programs)
     if not built or failed:
         print(f'baseline is not green ({failed}): fix the suite first')
         return 1
@@ -189,7 +302,7 @@ def main() -> int:
             survivors.append(name)
             continue
         path.write_text(original[:j] + new + original[j + len(old) :])
-        built, failed = failing_tests(work, args.mode)
+        built, failed = failing_tests(work, args.mode, programs)
         path.write_text(original)
         if not built:
             print(f'{name:28s} does not build (invalid mutant)')

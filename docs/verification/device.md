@@ -36,3 +36,19 @@ host build the "device" loop runs on the host, and the test is trivially bitwise
 device loop makes a copy-in/copy-out temporary, which device code takes from the device heap: 100,000 threads exhausted
 it (`DEVICE FORTRAN ALLOCATION FAILED`). The test stores each pair's results contiguously, `dev(:,:,i)`. RUTH's kernels
 pass only contiguous sections (`q(1:nv)`, `roe(1:nv+3)`) and size their local states by `RUTH_NV_MAX`.
+
+## Phase 5: barotropic Euler and MHD (G5)
+
+`ruth_test_device_phase5` applies the same method to the 25 kernels of phase 5: isothermal Euler LLF, HLL, HLLC; the
+caller-EOS HLLC; the barotropic eigenvectors; the MHD conversion, flux, eigenvectors, fast speed, LLF, HLL, HLLD,
+GLM- and EGLM-HLLD and the two Wu backbones; isothermal and caller-EOS MHD HLLD; isothermal GLM-HLLD and backbone; and
+three dispatchers. Each solver writes HLLD's fallback flag as an output value (0 or 1), so a branch flipped by FMA
+contraction fails the comparison. The pressures and sound speeds of the caller-EOS kernels (the polytrope
+$P = \rho^{1.4}$) are computed on the host and passed in, so no math library's `pow` enters the comparison. The
+inputs are 100,000 random pairs in the three directions.
+
+| Device | Build | Result |
+|---|---|---|
+| RTX 4070 (cc89) | `tests-nvf-oac-lto --varset nofma` | **bitwise**, 25 of 25 kernels |
+| RTX 4070 (cc89) | `tests-nvf-oac-lto` (FMA on) | every kernel within $10^{-13}$, no fallback flag flipped |
+| host builds (gnu, gnu-r4, nvf, intel) | | bitwise (the loop runs on the host) |

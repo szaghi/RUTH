@@ -70,3 +70,24 @@ mutants were re-anchored (the solver arithmetic to the private cores that take t
 (the flux side and the speeds of the entry points' own call sequences), and `ruth_test_dispatch` now covers every
 instance width and one other (5, 6, 7, 9, 10). 55 mutants in speeds, solvers, dispatcher and the system routines the
 solvers call, gfortran 16.2, 2026-12-01: **55 of 55** killed (`notes/mutation-run-2026-12-01-perwidth.txt`).
+
+## G5: phase 5, barotropic Euler and MHD
+
+85 mutants were planted in the modules of phase 5: 25 in `ruth_euler_baro`, 3 in its dispatcher, 18 in `ruth_mhd`,
+31 in `ruth_mhd_solvers`, 4 in `ruth_mhd_dispatch` and 13 in `ruth_mhd_baro` (gfortran 16.2, 2026-12-03). The record
+is `notes/mutation-run-2026-12-03-phase5.txt`. Each mutant is run with the programs that test those modules
+(`--programs`, new in this run: a mutant they kill, the whole suite kills), so 85 rebuilds took under an hour instead
+of ten.
+
+The first run killed **82 of 85**. The three survivors:
+
+| Survivor | Why it survived | What changed |
+|---|---|---|
+| `iso-star-degenerate` (the isothermal HLLD's degenerate star removed) | random pairs never reach the branch; then, with designed pairs at $\mathbf B_t = 0$, the general formulas give the same values, since their transverse terms carry $\mathbf B_t$ | `ruth_test_adam_mhd_baro`: one pair in ten has two equal states with $B_x^2 > \rho c_0^2$ and $B_t \sim 10^{-7}$, where the star is degenerate and the branches differ; killed. `ruth_test_adam_mhd`'s designed pairs got the same $B_t$ for the ideal gas |
+| `eigvec-fs-threshold` (the triple-umbilic branch of the eigenvectors removed) | the degenerate states are cell states, but the eigenvectors were compared with FLUME only at their face average, which is not degenerate | `ruth_test_mhd_system` also compares the eigenvectors at the cell state; killed |
+| `star-admissible-density` (HLLD's `rho* > 0` test made `.true.`) | **equivalent**: with $\rho^* \le 0$, $\sqrt{\rho^*}$ makes $S^*_L$ NaN or infinite, the order test fails, and HLLD falls back to HLL anyway, with the same flux and flag | replaced by `star-admissible-pressure` (the pressure threshold of the same test); killed |
+
+On the strengthened suite all 85 are killed. The run also found a defect of the script itself. Eight Euler mutants
+(`eigenvalue-*`, `tangent-collapsed`, the eigenvector ones and `p2c-kinetic-energy`) still targeted
+`ruth_euler.F90`, whose code szaghi/RUTH#2 moved into `ruth_euler_system.INC` (017d08d). From then on they reported
+"NOT APPLIED", which the script counts as a survivor. Repointed, all eight are killed by the whole suite.

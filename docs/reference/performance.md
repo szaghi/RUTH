@@ -263,3 +263,33 @@ is not adopted (one width, and it does not reach 1.03). The owner accepted the c
 gate is met and decision D3 is closed on its fallback C. The RTX 4070 was not measured for this step: the shared host
 was loaded by other jobs all day, and the sets taken were invalid (17 to 21 % spread). The timed binaries precede the
 `RK_SCALARS` guard, which compiles out loops that run zero times at width 5.
+
+## Phase 5: barotropic Euler and MHD (G5)
+
+`src/bench/ruth_bench_phase5.F90` uses the method of `ruth_bench_euler`. Each of RUTH's phase-5 kernels runs next to
+FLUME's frozen one in the same program, and the figure is the ratio RUTH / FLUME within one run, which cancels the
+drift between runs: the median over 5 runs on an A30 and over 3 runs on one Xeon 6338 core (medooza, 2026-12-03, jobs
+1371462–1371464). The records and `ratio.py` are in `notes/bench-runs/2026-12-03-phase5/`.
+
+| RUTH kernel | FLUME kernel | A30 | core gfortran | core nvfortran |
+|---|---|---|---|---|
+| `ruth_euler_iso_llf` | isothermal `compute_riemann_llf` | 1.000 | 0.998 | 0.964 |
+| `ruth_euler_iso_hll` | isothermal `compute_riemann_hll` | 0.869 | 0.931 | 0.846 |
+| `ruth_euler_iso_hllc` | isothermal `compute_riemann_hllc` | 0.889 | 0.941 | 0.829 |
+| `ruth_mhd_llf` | `mhd_riemann_llf` | 1.000 | 0.998 | 1.000 |
+| `ruth_mhd_hll` | `mhd_riemann_hll` | 1.000 | 1.000 | 1.001 |
+| `ruth_mhd_hlld` | `mhd_riemann_hlld` | 1.000 | 1.001 | 1.001 |
+| `ruth_mhd_riemann` (HLLD id at run time) | `mhd_riemann_hlld` | 1.001 | 1.006 | 1.008 |
+| `ruth_mhd_glm_hlld` | `mhd_glm_riemann_hlld` | 1.001 | 1.001 | 1.013 |
+| `ruth_mhd_eglm_hlld` | `mhd_eglm_riemann_hlld` | 1.000 | 1.006 | 0.994 |
+| `ruth_mhd_backbone_flux` | `mhd_backbone_flux` | 1.000 | 1.000 | 1.004 |
+| `ruth_mhd_iso_hlld` | isothermal `mhd_riemann_hlld` | 0.997 | 0.990 | 1.027 |
+| `ruth_mhd_baro_hlld` (p, a loaded from arrays) | isothermal `mhd_riemann_hlld` | **1.333** | 1.001 | 0.948 |
+
+Every port is within 3 % of FLUME's kernel on the three machines. The worst is 1.027, the isothermal MHD HLLD under
+nvfortran on a core. RUTH's isothermal Euler HLL and HLLC are faster than FLUME's (0.83–0.94): they take $c_0$ once
+per call, where FLUME's EOS hooks evaluate $\sqrt{c_0^2}$ in the Roe average as well. The last row is not like for
+like. `ruth_mhd_baro_hlld` takes the caller's pressures and sound speeds, which the benchmark loads from four arrays:
+32 more bytes per face on a memory-bound GPU sweep, where FLUME and `ruth_mhd_iso_hlld` compute $c_0^2\rho$ in
+registers. On a core the loads are free (1.001, 0.948). A caller that computes $P$ and $a$ in the face kernel, as
+decision D5 intends, does not pay them.

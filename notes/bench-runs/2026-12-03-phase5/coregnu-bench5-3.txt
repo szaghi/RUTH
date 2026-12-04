@@ -1,0 +1,25 @@
+# ruth_bench_phase5: 2097152 faces, 20 passes after 1 warm-up, ns per face and direction
+# kernel nv median_ns min_ns max_ns
+flume_iso_llf 5    21.8409    21.7957    21.8879
+ruth_iso_llf 5    22.0600    21.7900    22.1221
+flume_iso_hll 5    27.2641    27.1247    27.3306
+ruth_iso_hll 5    25.2634    25.2505    25.3212
+flume_iso_hllc 5    40.5885    40.5427    40.6595
+ruth_iso_hllc 5    38.1452    38.1041    38.2117
+flume_mhd_llf 8    99.0175    98.9300    99.1710
+ruth_mhd_llf 8    98.7826    98.6969    98.9275
+flume_mhd_hll 8   104.3457   104.2549   104.4402
+ruth_mhd_hll 8   104.3788   104.3180   104.5391
+flume_mhd_hlld 8   191.4845   191.3947   191.5892
+ruth_mhd_hlld 8   191.7428   191.6450   191.8613
+ruth_mhd_dispatch 8   192.6819   192.6101   192.7803
+flume_glm_hlld 9   194.5443   194.4332   194.6515
+ruth_glm_hlld 9   194.7711   194.6912   194.9632
+flume_eglm_hlld 9   196.9399   196.8605   197.0065
+ruth_eglm_hlld 9   198.1776   198.0866   198.2911
+flume_backbone 8    73.9605    73.9245    73.9988
+ruth_backbone 8    73.9599    73.9283    73.9994
+flume_mhdiso_hlld 8   100.1655   100.1284   100.3483
+ruth_mhdiso_hlld 8    99.2104    99.1651    99.3122
+ruth_mhdbaro_hlld 8   100.2576   100.2232   100.3146
+# checksum   2.7222524098790312E+08

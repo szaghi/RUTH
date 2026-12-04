@@ -34,7 +34,8 @@ use ruth,                          only : RUTH_EULER_SOLVER_HLL, RUTH_EULER_SOLV
                                           ruth_euler_baro_hllc_speeds, ruth_euler_baro_llf,                        &
                                           ruth_euler_baro_llf_speeds, ruth_euler_baro_mean_density,                &
                                           ruth_euler_baro_riemann, ruth_euler_baro_roe_average,                    &
-                                          ruth_euler_baro_roe_sound_speed, ruth_euler_baro_secant_ok,              &
+                                          ruth_euler_baro_roe_sound_speed, ruth_euler_baro_secant,                 &
+                                          ruth_euler_baro_secant_ok,                                               &
                                           ruth_euler_baro_speed_rusanov, ruth_euler_baro_speeds_einfeldt,          &
                                           ruth_euler_iso_conservative_to_auxiliary, ruth_euler_iso_hll,            &
                                           ruth_euler_iso_hllc, ruth_euler_iso_llf, ruth_euler_iso_riemann,         &
@@ -180,10 +181,12 @@ contains
    pR = barotropic_pressure(table, qR(1)) ; aR = sqrt(barotropic_c2(table, qR(1)))
    aMean = sqrt(barotropic_c2(table, ruth_euler_baro_mean_density(qL(1), qR(1))))
    aRoe = ruth_euler_baro_roe_sound_speed(qL(1), qR(1), pL, pR, aMean)
-   if (ruth_euler_baro_secant_ok(qL(1), qR(1))) then
+   if (ruth_euler_baro_secant_ok(qL(1), qR(1))) then ! the branch helpers agree with the Roe sound speed's branch
       n_secant = n_secant + 1_I8P
+      call compare([aRoe], [ruth_euler_baro_secant(qL(1), qR(1), pL, pR)])
    else
       n_mean = n_mean + 1_I8P
+      call compare([aRoe], [aMean])
    endif
    call ruth_euler_baro_conservative_to_auxiliary(qL, pL, pL / (qL(1) * R_GAS), aL, qaL)
    call fb_c2a(real(table, R8P), R_GAS, qL, qf) ; call compare(qaL, qf)

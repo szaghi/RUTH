@@ -66,11 +66,26 @@ source-dir = "src/tests"
 main = "ruth_test_dispatch.F90"
 
 [[test]]
+name = "ruth_test_dispatch_phase5"
+source-dir = "src/tests"
+main = "ruth_test_dispatch_phase5.F90"
+
+[[test]]
 name = "ruth_test_device"
 source-dir = "src/tests"
 main = "ruth_test_device.F90"
 
 [[test]]
+name = "ruth_test_device_phase5"
+source-dir = "src/tests"
+main = "ruth_test_device_phase5.F90"
+
+[[test]]
 name = "ruth_test_golden"
 source-dir = "src/tests"
 main = "ruth_test_golden.F90"
+[[test]]
+name = "ruth_test_golden_phase5"
+source-dir = "src/tests"
+main = "ruth_test_golden_phase5.F90"
+

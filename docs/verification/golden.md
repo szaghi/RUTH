@@ -15,3 +15,13 @@ are deterministic on every compiler: no `random_number`.
 **A golden file is never edited.** `ruth_test_golden --write` refuses to overwrite an existing file; a change of the
 arithmetic that moves the values (the order-independent sums of step 6.5, say) writes `ruth_golden_v2.txt` in a commit
 that says why, and the test moves to it.
+
+## Phase 5 (G5)
+
+`ruth_test_golden_phase5` uses deterministic inputs: Brio & Wu's states (with $\psi$ added, $\gamma = 2$) and 20 pairs
+from Park & Miller's generator, in the three directions. It covers eleven solvers: isothermal Euler LLF, HLL, HLLC;
+MHD LLF, HLL, HLLD; GLM-HLLD; EGLM-HLLD; the Wu backbone; isothermal MHD HLLD; and isothermal GLM-HLLD. Each line holds
+nine flux components and HLLD's fallback flag. `src/tests/golden/ruth_golden_phase5_v1.txt` (693 lines) was written
+once by `ruth_test_golden_phase5 --write` (gfortran 16.2, R8P, 2026-12-03). On 25 of its lines HLLD falls back to HLL,
+so a compiler that flips that branch fails the test. A single-precision build (`tests-gnu-r4`) reproduces it to
+$2.6 \times 10^{-6}$ against the R4P tolerance of $10^{-4}$, and no flag flips.

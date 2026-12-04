@@ -1,0 +1,27 @@
+# ruth_test_device_phase5: seed 20261203 (RUTH_TEST_SEED=<integer> or random to change it)
+# iso llf       : differing bitwise 0, largest relative   0.00E+00
+# iso hll       : differing bitwise 0, largest relative   0.00E+00
+# iso hllc      : differing bitwise 0, largest relative   0.00E+00
+# baro hllc     : differing bitwise 0, largest relative   0.00E+00
+# iso dispatch  : differing bitwise 0, largest relative   0.00E+00
+# baro er       : differing bitwise 0, largest relative   0.00E+00
+# mhd c2a       : differing bitwise 0, largest relative   0.00E+00
+# mhd flux      : differing bitwise 0, largest relative   0.00E+00
+# mhd el        : differing bitwise 0, largest relative   0.00E+00
+# mhd er        : differing bitwise 0, largest relative   0.00E+00
+# mhd llf       : differing bitwise 0, largest relative   0.00E+00
+# mhd hll       : differing bitwise 0, largest relative   0.00E+00
+# mhd hlld      : differing bitwise 0, largest relative   0.00E+00
+# glm hlld      : differing bitwise 0, largest relative   0.00E+00
+# eglm hlld     : differing bitwise 0, largest relative   0.00E+00
+# backbone      : differing bitwise 0, largest relative   0.00E+00
+# eglm backbone : differing bitwise 0, largest relative   0.00E+00
+# mhd dispatch  : differing bitwise 0, largest relative   0.00E+00
+# fast speed    : differing bitwise 0, largest relative   0.00E+00
+# mhd iso hlld  : differing bitwise 0, largest relative   0.00E+00
+# mhd baro hlld : differing bitwise 0, largest relative   0.00E+00
+# iso glm hlld  : differing bitwise 0, largest relative   0.00E+00
+# iso backbone  : differing bitwise 0, largest relative   0.00E+00
+# mhd baro el   : differing bitwise 0, largest relative   0.00E+00
+# mhd iso disp. : differing bitwise 0, largest relative   0.00E+00
+ruth_test_device_phase5: ok (bitwise)
