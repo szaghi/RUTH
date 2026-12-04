@@ -28,7 +28,6 @@ implicit none
 
 real(R_P),    parameter :: GAMMA = 1.4_R_P    !< Specific heats ratio.
 integer(I4P), parameter :: NM = 9_I4P         !< Mach numbers.
-character(8), parameter :: NAMES(3) = ['hllc    ', 'thornber', 'apc     '] !< Fluxes.
 real(R_P)               :: slope(3)           !< Fitted slopes.
 integer(I4P)            :: failures, checks   !< Checks failed, checks made.
 
