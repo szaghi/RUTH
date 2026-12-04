@@ -85,8 +85,9 @@ regression and the performance gate (3 % per kernel) also apply.
   (`exe-r4/` for the `-r4` modes). `scripts/run_tests.sh` sorts binaries by name: `*_xfail_*` must exit
   non-zero, `*mpi*` runs under `mpirun -np N`, and a `<name>.result` file anywhere in the tree turns the
   test into an exact output comparison. Each new test **also needs a `[[test]]` entry in `fpm.toml`**
-  (`auto-tests = false`), except one that uses the frozen ADAM modules: fpm does not search
-  `src/tests/adam_reference/` for a test's modules. A test that draws random inputs calls
+  (`auto-tests = false`), except one that uses the frozen ADAM modules (fpm does not search
+  `src/tests/adam_reference/` for a test's modules) and an expected failure, `*_xfail_*`: `fpm test` fails on any
+  non-zero exit and has no expected-failure convention (CI's fpm job, run 47332795932). A test that draws random inputs calls
   `ruth_test_seed('<program>')` (`src/tests/ruth_test_random.F90`) before its first `random_number`: a fixed default
   seed, printed; `RUTH_TEST_SEED=<integer>` or `RUTH_TEST_SEED=random` draws other states, and a failure replays with
   the printed seed.
