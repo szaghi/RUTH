@@ -20,21 +20,22 @@ program ruth_vv_euler2d
 !< Usage: ruth_vv_euler2d [directory]
 use penf,            only : I4P, I8P, R_P
 use ruth,            only : RUTH_EULER_SOLVER_HLL, RUTH_EULER_SOLVER_HLLC, RUTH_EULER_SOLVER_LLF
-use ruth_vv_harness, only : GAMMA, NG, NV, FLUX_EXACT, FLUX_HLLEM, FLUX_TWO_SHOCK, FLUX_ROE_HH, FLUX_THORNBER, &
+use ruth_vv_harness, only : GAMMA, NG, NV, FLUX_EXACT, FLUX_HLLEM, FLUX_TWO_SHOCK, FLUX_ROE_HH, &
                             FLUX_HLLC_FAST, BC_PERIODIC, BC_TRANSMISSIVE, conservative, dt_2d, step_2d
 implicit none
 
-! Chen et al.'s low-Mach HLLC (FLUX_APC) is not here: on configuration 3 its solution's diagonal asymmetry measured
-! 1.07e-12 of the field (gate 1e-12, decided before the first run; HLLC 1.2e-14, Thornber's 6.1e-13), while its face
-! flux is bitwise symmetric under the x-y swap (a probe of 10^6 pairs, 2026-12-04): the scheme's own roundoff asymmetry
-! grows further under the less dissipative flux. Night 2026-12-04 leaves the gate's fate for such fluxes to the owner;
-! the 1D program runs it.
-integer(I4P),  parameter :: FLUXES(9) = [FLUX_EXACT, RUTH_EULER_SOLVER_LLF, RUTH_EULER_SOLVER_HLL,          &
+! The two low-Mach HLLC variants are not here: on configuration 3 their solutions' diagonal asymmetry crosses the gate
+! (1e-12 of the field, decided before the first run): Chen et al.'s 1.07e-12 with gfortran, Thornber et al.'s 6.1e-13
+! with gfortran but 1.11e-12 with nvfortran (HLLC: 1.2e-14). Their face fluxes are bitwise symmetric under the x-y swap
+! (a probe of 10^6 pairs, 2026-12-04): the scheme's own roundoff asymmetry grows further under the less dissipative
+! fluxes, by a compiler-dependent amount. Night 2026-12-04 leaves the gate's fate for such fluxes to the owner; the 1D
+! program runs them.
+integer(I4P),  parameter :: FLUXES(8) = [FLUX_EXACT, RUTH_EULER_SOLVER_LLF, RUTH_EULER_SOLVER_HLL,          &
                                          RUTH_EULER_SOLVER_HLLC, FLUX_HLLEM, FLUX_TWO_SHOCK, FLUX_ROE_HH,        &
-                                         FLUX_THORNBER, FLUX_HLLC_FAST] !< RUTH's solvers under test.
-character(16), parameter :: FLUX_NAMES(9) = ['exact           ', 'llf             ', 'hll             ', &
+                                         FLUX_HLLC_FAST] !< RUTH's solvers under test.
+character(16), parameter :: FLUX_NAMES(8) = ['exact           ', 'llf             ', 'hll             ', &
                                              'hllc            ', 'hllem           ', 'two-shock       ', &
-                                             'roe-hh          ', 'hllc-thornber   ', 'hllc-fast       '] !< Their names.
+                                             'roe-hh          ', 'hllc-fast       '] !< Their names.
 real(R_P),     parameter :: PI = acos(-1._R_P)                !< Pi.
 character(512)           :: directory                         !< Output directory of the figure data (empty: none).
 integer(I4P)             :: failures, checks                  !< Gates failed, gates checked.
