@@ -89,3 +89,25 @@ against the frozen `adam_flume_euler_iso_library`: the system layer and every en
 compares a three-segment piecewise polytrope, registered in the frozen table library, against the frozen
 `adam_flume_euler_baro_library`, through the caller-EOS entry points. One pair in eight takes the $c(\bar\rho)$ branch.
 Result: **0 values differ** out of 514,000,000, and all 21,000,000 slot fluxes are $+0$ bit for bit (gfortran 16.2, R8P).
+
+## Barotropic MHD
+
+`ruth_mhd_baro_*` and `ruth_mhd_iso_*` (module `ruth_mhd_baro`, step 5.5) port FLUME's
+`adam_flume_mhd_iso_library_body.INC` on the same contract. The caller-EOS routines take each side's pressure and sound
+speed (`pL, pR, aL, aR`), and the face average takes those of the average density. The isothermal routines take
+FLUME's `c02`. FLUME's fast speed evaluates its EOS hook on the frame state. RUTH instead carries each side's sound
+speed in a ninth slot of the frame state and squares it there: for the isothermal gas both compute
+`sqrt(c02)**2`, bit for bit. The formulas are in [MHD solvers](./hlld).
+
+| Routine | The equation of state comes from |
+|---|---|
+| `ruth_mhd_baro_conservative_to_auxiliary(q, p, t, a, qa)` | the caller |
+| `ruth_mhd_iso_conservative_to_auxiliary(c02, R, q, qa)` | $p = c_0^2\rho$, $T = c_0^2/R$, $a = c_0$ |
+| `ruth_mhd_baro_face_average(qaL, qaR, p, a, avg)` | the caller, at $\bar\rho = (\rho_L + \rho_R)/2$ |
+| `ruth_mhd_iso_face_average(c02, qaL, qaR, avg)` | $c_0$ |
+| `ruth_mhd_baro_{llf,hll,hlld}(d, qL, qR, pL, pR, aL, aR, f[, fallback])`, `_glm_*`, `_backbone_flux` | the caller |
+| `ruth_mhd_iso_{llf,hll,hlld}(c02, d, qL, qR, f[, fallback])`, `_glm_*`, `_backbone_flux` | $c_0$ |
+
+`ruth_test_adam_mhd_baro` compares these routines against the frozen isothermal library (`c02`) and against the frozen
+barotropic library, the latter through a three-segment table whose $P$ and $a$ the test computes as a caller would:
+**0 of 1,674,000,000 values differ**, and the fallback flags are equal on every pair.

@@ -320,6 +320,7 @@ exclude      = src/tests/ruth_test_adam_reference.F90 src/tests/ruth_test_layout
                src/tests/ruth_test_adam_euler_system.F90 src/tests/ruth_test_adam_speeds.F90
                src/tests/ruth_test_adam.F90 src/tests/ruth_test_adam_baro.F90 src/tests/ruth_test_mhd_system.F90
                src/tests/ruth_test_adam_mhd.F90 src/tests/ruth_test_adam_glm.F90
+               src/tests/ruth_test_adam_mhd_baro.F90
 
 [template-tests]
 src       = src/lib/ src/tests/

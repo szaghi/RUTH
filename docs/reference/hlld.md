@@ -1,16 +1,17 @@
 # MHD solvers: LLF, HLL, HLLD
 
-`ruth_mhd_solvers` holds FLUME's `adam_flume_mhd_riemann_library` solvers, operation for operation. Every solver works in the frame of the face (see [MHD system](./mhd)): the
+`ruth_mhd_solvers` holds FLUME's `adam_flume_mhd_riemann_library` solvers, operation for operation, and `ruth_mhd_baro`
+holds their twins for a barotropic gas. Every solver works in the frame of the face (see [MHD system](./mhd)): the
 primitive state is $w = (\rho, u_n, u_{t1}, u_{t2}, p, B_n, B_{t1}, B_{t2})$ and the conservative state is
 $U = (\rho, \rho u_n, \rho u_{t1}, \rho u_{t2}, E, B_n, B_{t1}, B_{t2})$. The total pressure is
 $p_T = p + |\mathbf B|^2/2$.
 
-| Solver | Ideal gas | GLM | EGLM |
-|---|---|---|---|
-| LLF | `ruth_mhd_llf(gamma, d, qL, qR, f)` | `ruth_mhd_glm_llf(ch, gamma, ...)` | `ruth_mhd_eglm_llf` |
-| HLL | `ruth_mhd_hll` | `ruth_mhd_glm_hll` | `ruth_mhd_eglm_hll` |
-| HLLD | `ruth_mhd_hlld(..., f, fallback)` | `ruth_mhd_glm_hlld` | `ruth_mhd_eglm_hlld` |
-| dispatcher | `ruth_mhd_riemann(id, gamma, d, qL, qR, f, fallback)` | `ruth_mhd_glm_riemann` | `ruth_mhd_eglm_riemann` |
+| Solver | Ideal gas | GLM | EGLM | Barotropic (caller's EOS) | Isothermal |
+|---|---|---|---|---|---|
+| LLF | `ruth_mhd_llf(gamma, d, qL, qR, f)` | `ruth_mhd_glm_llf(ch, gamma, ...)` | `ruth_mhd_eglm_llf` | `ruth_mhd_baro_llf(d, qL, qR, pL, pR, aL, aR, f)` | `ruth_mhd_iso_llf(c02, ...)` |
+| HLL | `ruth_mhd_hll` | `ruth_mhd_glm_hll` | `ruth_mhd_eglm_hll` | `ruth_mhd_baro_hll` | `ruth_mhd_iso_hll` |
+| HLLD | `ruth_mhd_hlld(..., f, fallback)` | `ruth_mhd_glm_hlld` | `ruth_mhd_eglm_hlld` | `ruth_mhd_baro_hlld` | `ruth_mhd_iso_hlld` |
+| dispatcher | `ruth_mhd_riemann(id, gamma, d, qL, qR, f, fallback)` | `ruth_mhd_glm_riemann` | `ruth_mhd_eglm_riemann` | `ruth_mhd_baro_riemann`, `_baro_glm_riemann` | `ruth_mhd_iso_riemann`, `_iso_glm_riemann` |
 
 The ids are `RUTH_MHD_SOLVER_LLF`, `_HLL` and `_HLLD`. Every dispatcher carries HLLD's `fallback` flag, which LLF and
 HLL return as `.false.`.
@@ -71,11 +72,41 @@ $E^* - \rho^*|\mathbf u^*|^2/2 - |\mathbf B^*|^2/2 \le 0$, or when the speeds ar
 ($S_L < S^*_L \le S_M \le S^*_R < S_R$ fails). FLUME measured this on 0.4–1.8 % of random faces, mostly
 $S^*_L \le S_L$: there the speed estimate no longer bounds the Alfvén wave.
 
+## HLLD, the barotropic gas (Mignone 2007)
+
+There is no energy equation, so the slot is inert and there is no contact: three states lie between the outer speeds.
+$\rho^*$, $m^*_n$ and the first two flux components are the HLL averages, and $u^* = F^{hll}_\rho/\rho^*$. The
+rotational speeds are $S^*_{L,R} = u^* \mp |B_n|/\sqrt{\rho^*}$. The outer star states ($a = L, R$), with
+$D_a = (S_a - S^*_L)(S_a - S^*_R)$:
+
+$$
+(\rho \mathbf v_t)^*_a = \rho^* \mathbf v_{t,a} - B_n \mathbf B_{t,a}\frac{u^* - u_{na}}{D_a}, \qquad
+\mathbf B^*_{t,a} = \frac{\mathbf B_{t,a}}{\rho^*} \frac{\rho_a (S_a - u_{na})^2 - B_n^2}{D_a}.
+$$
+
+When $|D_a|\,\rho^* \le$ `RUTH_MHD_EPS_HLLD` $(\rho_a (S_a - u_{na})^2 + B_n^2)$ the outer transverse state is kept
+(Mignone's degenerate case). The **centre state** is reached only when $B_n \ne 0$. With
+$\chi = \sqrt{\rho^*}\operatorname{sign}(B_n)$:
+
+$$
+(\rho\mathbf v_t)^c = \tfrac12\big((\rho\mathbf v_t)^*_L + (\rho\mathbf v_t)^*_R\big) + \tfrac12\chi\,(\mathbf B^*_{tR} - \mathbf B^*_{tL}), \qquad
+\mathbf B^c_t = \tfrac12(\mathbf B^*_{tL} + \mathbf B^*_{tR}) + \tfrac{1}{2\chi}\big((\rho\mathbf v_t)^*_R - (\rho\mathbf v_t)^*_L\big),
+$$
+
+and its flux is $F_\rho^{hll}$, $F_{m_n}^{hll}$, $(\rho \mathbf v_t)^c u^* - B_n \mathbf B^c_t$, and
+$\mathbf B^c_t u^* - B_n (\rho\mathbf v_t)^c/\rho^*$. HLL is used, and `fallback` set, when $\rho^* \le 0$ or
+$S_L < S^*_L$, $S^*_R < S_R$ fails. An isolated rotational discontinuity is resolved exactly, and with $\mathbf B = 0$
+the flux is the isothermal HLLC's.
+
+Mignone (2007, J. Comput. Phys. 225, 1427) is not yet compiled in the literature wiki. Step 5.5's gate asks for it,
+and its page will be cited here once it exists.
+
 ## Verification
 
 | Program | Compared with | Values | Differing |
 |---|---|---|---|
 | `ruth_test_adam_mhd` | `mhd_riemann_llf`, `_hll`, `_hlld` (+ dispatcher), $10^6$ pairs × 3 directions | 144,000,000 | 0 |
+| `ruth_test_adam_mhd_baro` | the isothermal and barotropic libraries, every solver, wrapper and dispatcher | 1,674,000,000 | 0 |
 
 The fallback flags are equal on every pair. A test probe repeats FLUME's branch decisions on FLUME's own frame
 quantities. It shows that every HLLD branch of the ideal gas is taken (per $3 \times 10^6$ faces): outer states

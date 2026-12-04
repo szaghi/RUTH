@@ -14,6 +14,7 @@ use ruth_euler_exact
 use ruth_euler_solvers
 use ruth_euler_speeds
 use ruth_mhd
+use ruth_mhd_baro
 use ruth_mhd_dispatch
 use ruth_mhd_solvers
 use ruth_euler_solvers_nv5, only : ruth_euler_conservative_to_auxiliary_nv5, ruth_euler_eigenvalues_nv5, &
@@ -96,4 +97,16 @@ public :: ruth_mhd_glm_llf, ruth_mhd_glm_hll, ruth_mhd_glm_hlld
 public :: ruth_mhd_eglm_llf, ruth_mhd_eglm_hll, ruth_mhd_eglm_hlld
 public :: ruth_mhd_backbone_flux, ruth_mhd_eglm_backbone_flux, ruth_mhd_speed_wu
 public :: ruth_mhd_riemann, ruth_mhd_glm_riemann, ruth_mhd_eglm_riemann
+! barotropic MHD (ruth_mhd_baro) and its dispatchers (ruth_mhd_dispatch)
+public :: ruth_mhd_baro_conservative_to_auxiliary, ruth_mhd_iso_conservative_to_auxiliary
+public :: ruth_mhd_baro_primitive_to_conservative
+public :: ruth_mhd_baro_flux, ruth_mhd_baro_glm_flux, ruth_mhd_baro_fast_speed
+public :: ruth_mhd_baro_eigenvalues, ruth_mhd_baro_glm_eigenvalues
+public :: ruth_mhd_baro_eigenvectors, ruth_mhd_baro_glm_eigenvectors
+public :: ruth_mhd_baro_face_average, ruth_mhd_iso_face_average
+public :: ruth_mhd_baro_llf, ruth_mhd_baro_hll, ruth_mhd_baro_hlld
+public :: ruth_mhd_baro_glm_llf, ruth_mhd_baro_glm_hll, ruth_mhd_baro_glm_hlld, ruth_mhd_baro_backbone_flux
+public :: ruth_mhd_iso_llf, ruth_mhd_iso_hll, ruth_mhd_iso_hlld
+public :: ruth_mhd_iso_glm_llf, ruth_mhd_iso_glm_hll, ruth_mhd_iso_glm_hlld, ruth_mhd_iso_backbone_flux
+public :: ruth_mhd_baro_riemann, ruth_mhd_baro_glm_riemann, ruth_mhd_iso_riemann, ruth_mhd_iso_glm_riemann
 endmodule ruth

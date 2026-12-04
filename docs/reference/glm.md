@@ -44,7 +44,8 @@ $$
 
 with $\tilde u_n$ the $\sqrt\rho$-weighted normal velocity; with EGLM, $\sigma$ is at least $c_h$. Together with the
 Godunov–Powell sources, it keeps the first-order update admissible (Wu & Shu 2018, doi:10.1137/18M1168042). This makes
-it the low-order flux of a positivity limiter such as SETH's.
+it the low-order flux of a positivity limiter such as SETH's. The barotropic twins are `ruth_mhd_baro_backbone_flux`
+and `ruth_mhd_iso_backbone_flux`.
 
 ## Verification
 
