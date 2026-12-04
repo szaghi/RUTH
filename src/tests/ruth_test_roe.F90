@@ -153,7 +153,7 @@ contains
       endif
       do k=1, 3, 2
          call ruth_euler_roe(5_I4P, GAMMA, d, FIXES(k), 0.1_R_P, qL, qR, f, fb)
-         worst(k) = max(worst(k), maxval(abs(f - g)) / maxval(abs(g)))
+         worst(k) = max(worst(k), maxval(abs(f - g)) / max(maxval(abs(g)), tiny(1._R_P)))
          if (any(ieee_is_nan(f)) .or. fb) worst(k) = huge(1._R_P)
       enddo
    enddo

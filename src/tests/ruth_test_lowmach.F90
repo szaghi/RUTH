@@ -140,7 +140,7 @@ contains
       call flux(1_I4P, d, qL, qR, g)
       do k=2, 3
          call flux(k, d, qL, qR, f)
-         worst(k) = max(worst(k), maxval(abs(f - g)) / maxval(abs(g)))
+         worst(k) = max(worst(k), maxval(abs(f - g)) / max(maxval(abs(g)), tiny(1._R_P)))
          if (any(ieee_is_nan(f))) worst(k) = huge(1._R_P)
       enddo
    enddo
@@ -164,9 +164,9 @@ contains
       call ruth_euler_hllc_waves(5_I4P, GAMMA, d, qL, qR, g, sL, sR, sM)
       call ruth_euler_hllc_apc(5_I4P, GAMMA, d, qL, qR, f)
       dfl = f - g
-      worst = max(worst, abs(dfl(5) - sM * dfl(1+d)) / maxval(abs(g)))
+      worst = max(worst, abs(dfl(5) - sM * dfl(1+d)) / max(maxval(abs(g)), tiny(1._R_P)))
       dfl(1+d) = 0._R_P ; dfl(5) = 0._R_P
-      worst = max(worst, maxval(abs(dfl)) / maxval(abs(g)))
+      worst = max(worst, maxval(abs(dfl)) / max(maxval(abs(g)), tiny(1._R_P)))
       if (any(ieee_is_nan(f))) worst = huge(1._R_P)
    enddo
    print '(A,ES10.2)', '# apc: energy correction against S_M times the momentum one, other components: ', worst

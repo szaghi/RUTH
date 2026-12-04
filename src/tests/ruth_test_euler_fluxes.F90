@@ -252,7 +252,7 @@ contains
          call solve(k, 10_I4P, d, mL, mR, g)
          differing(k) = differing(k) + count(transfer(g, [0_IK]) /= transfer(sgn * f, [0_IK]) &
                                              .and. .not.(is_zero(g) .and. is_zero(sgn * f))) ! -0 = +0
-         worst_mirror(k) = max(worst_mirror(k), maxval(abs(g - sgn * f)) / maxval(abs(f)))
+         worst_mirror(k) = max(worst_mirror(k), maxval(abs(g - sgn * f)) / max(maxval(abs(f)), tiny(1._R_P)))
       enddo
    enddo
    print '(A,5I8,A,5ES10.2)', '# mirror symmetry, values differing bitwise (llf, hll, hllc, hllem, ts): ', differing, &
@@ -363,7 +363,7 @@ contains
                    1._R_P + eps * (2._R_P * x(6) - 1._R_P), qR)
          call ruth_euler_two_shock(5_I4P, GAMMA, 1_I4P, qL, qR, f)
          call ruth_euler_exact_flux(5_I4P, GAMMA, 1_I4P, qL, qR, g)
-         e(k) = max(e(k), maxval(abs(f - g)) / maxval(abs(g)))
+         e(k) = max(e(k), maxval(abs(f - g)) / max(maxval(abs(g)), tiny(1._R_P)))
       enddo
    enddo
    order = log10(e(1) / max(e(2), tiny(1._R_P)))

@@ -39,7 +39,7 @@ do n=1, 1000000
          call ruth_euler_hllc_fast(nv, GAMMA, d, qL(1:nv), qR(1:nv), f(1:nv))
          worst(w) = max(worst(w), maxval(abs(f(1:nv) - g(1:nv))) / &
                                   (maxval(abs(g(1:nv))) + max(maxval(abs(qL(1:nv))), maxval(abs(qR(1:nv))))))
-         worst_flux(w) = max(worst_flux(w), maxval(abs(f(1:nv) - g(1:nv))) / maxval(abs(g(1:nv))))
+         worst_flux(w) = max(worst_flux(w), maxval(abs(f(1:nv) - g(1:nv))) / max(maxval(abs(g(1:nv))), tiny(1._R_P)))
          nan = nan .or. any(ieee_is_nan(f(1:nv)))
       enddo
    enddo
