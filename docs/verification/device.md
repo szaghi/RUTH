@@ -77,3 +77,14 @@ and Roe passed an $n_v \times n_v$ section of a larger local array (`el(1:nv,1:n
 eigenvectors' explicit-shape dummies: a non-contiguous actual, copied through the device heap, which overflowed. On an
 A30 the same kernels did not stop but ran at 512 and 577 ns per face against 0.8 for HLLC. The kernels now pass the
 first element of a contiguous work array (sequence association); on the A30 they cost 2.0 and 1.7 ns per face.
+
+## Maxwell's equations
+
+`ruth_test_device_maxwell` runs the flux, LLF, HLL, the HLL core on random outer speeds and the dispatcher (both ids,
+and an unknown one whose NaN is compared as bits) on 100,000 random pairs, each with its own medium, three directions.
+
+| Device | Build | Result |
+|---|---|---|
+| RTX 4070 (cc89, GPU 1) | `tests-nvf-oac-lto --varset nofma` | **bitwise**, 7 of 7 kernels; the suite 30/30 |
+| RTX 4070 (cc89, GPU 1) | `tests-nvf-oac-lto` (FMA on) | **bitwise**, 7 of 7 kernels (the gate allows $10^{-13}$); the suite 30/30 |
+| host builds (gnu, gnu-r4, nvf, intel) | | bitwise (the loop runs on the host) |

@@ -34,11 +34,33 @@ They live twice in the repository:
 - `src/tests/adam_reference/`, the same files compiled by the test modes of `fobos` (R8P only: the `-r4` modes
   exclude them, because ADAM's kernels are written in `R8P`).
 
+### PRISM's Maxwell routines
+
+A second set, for Maxwell's equations ([the reference page](../reference/maxwell)), is frozen at ADAM commit
+[`e47afa81`](https://github.com/szaghi/adam/commit/e47afa81c94b94d9193adff3895b02fcbc6bc3b7), directory
+`src/app/prism/common/`, with its own `ADAM_COMMIT` and `SHA256SUMS`:
+
+| File | Where | What it holds |
+|---|---|---|
+| `adam_prism_riemann_library.F90` | `notes/adam-reference/prism/` | the physical fluxes, LLF and the (defective, uncalled) HLL |
+| `adam_prism_physics_object.F90` | `notes/adam-reference/prism/` | the state layout, `VAR_DX` … `VAR_BZ` |
+| `adam_prism_parameters.F90` | `notes/adam-reference/prism/` and `src/tests/adam_reference/prism/` | `EPS0`, `MU0` |
+
+Only the parameters are compiled. The library does not compile under `-std=f2018` (eight lines add a term with a
+leading unary minus, `a + -b * c`, an extension) and it uses the physics module, whose dependencies (ADAM's INI parser
+and MPI handler, FiNeR) RUTH cannot build. Its flux, adimensional flux and LLF are therefore copied line for line into
+`src/tests/adam_open/ruth_test_prism_open.F90`, with those eight terms parenthesised as the extension parses them
+(`a + (-b * c)`), and the six indices copied from the physics module; a `diff` of the three routines against the record
+shows those eight lines and nothing else. So `prism/` is not mirrored file for file: the record has three files, the
+compiled copy one, each with its own `SHA256SUMS`.
+
 Nothing in either directory is edited. The check that they are what they claim to be:
 
 ```bash
-cd notes/adam-reference && sha256sum -c SHA256SUMS   # 15 x OK
-diff -r notes/adam-reference src/tests/adam_reference # empty
+(cd notes/adam-reference && sha256sum -c SHA256SUMS)               # 15 x OK
+(cd notes/adam-reference/prism && sha256sum -c SHA256SUMS)         # 3 x OK
+(cd src/tests/adam_reference/prism && sha256sum -c SHA256SUMS)     # 1 x OK
+diff -r -x prism notes/adam-reference src/tests/adam_reference     # empty
 ```
 
 ## What guards the copies
@@ -71,6 +93,7 @@ What RUTH has ported so far, and how each port is held to its frozen original (g
 | `ruth_mhd_llf`, `_hll`, `_hlld`, `ruth_mhd_riemann` | `mhd_riemann_llf`, `_hll`, `_hlld` (fallback flags equal, every HLLD branch taken) | `ruth_test_adam_mhd` | 144,000,000 | 0 |
 | `ruth_mhd_glm_*`, `ruth_mhd_eglm_*`, the two backbones, their dispatchers | `mhd_glm_riemann_*`, `mhd_eglm_riemann_*`, `mhd_backbone_flux`, `mhd_eglm_backbone_flux` | `ruth_test_adam_glm` | 375,000,000 | 0 |
 | `ruth_mhd_iso_*`, `ruth_mhd_baro_*` (system layer, solvers, GLM, backbone, dispatchers) | `adam_flume_mhd_iso_library`, `adam_flume_mhd_baro_library` (a three-segment table) | `ruth_test_adam_mhd_baro` | 1,674,000,000 | 0 |
+| `ruth_maxwell_flux` (with PRISM's `EPS0`, `MU0`, and with 1, 1), `ruth_maxwell_llf`, `ruth_maxwell_riemann` (LLF) | PRISM's `compute_convective_fluxes_maxwell`, `_adim`, `compute_riemann_maxwell_llf` (with `lmax`), transcribed | `ruth_test_adam_maxwell` | 72,000,000 | 0 |
 
 ## In ADAM: FLUME's ideal-gas Euler models on RUTH
 

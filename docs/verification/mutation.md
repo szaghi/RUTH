@@ -115,3 +115,21 @@ theory rather than from the mutant:
 A fourth check followed from choosing the mutants: no test read the energy term of Chen's correction. It is now checked
 as what it is, a pressure term: the energy correction is $S_M$ times the momentum one and nothing else changes
 (1.1e-16). On the strengthened suite all 35 are killed.
+
+## Maxwell's equations
+
+15 mutants (13 in `ruth_maxwell`, 2 in `ruth_maxwell_dispatch`), gfortran 16.2, 2026-12-04, run with the three Maxwell
+programs (`--programs ruth_test_maxwell,ruth_test_adam_maxwell,ruth_test_device_maxwell`); the record is
+`notes/mutation-run-2026-12-04-maxwell.txt`. Every mutant is killed on the first run (**15 of 15**):
+
+```bash
+python3 scripts/mutation_test.py --only maxwell,maxwelldispatch \
+    --programs ruth_test_maxwell,ruth_test_adam_maxwell,ruth_test_device_maxwell
+```
+
+The mutants plant a wrong light speed, `mu` and `eps` swapped, a sign of the curl, a collapsed tangent, a nonzero normal
+flux, a wrong eigenvalue sign, the impedance inverted, a left eigenvector's sign, LLF's dissipation sign and side, HLL's
+flux jump in place of the state jump (ADAM's HLL defect), the upwind branch and the entry's outer speed, and two
+dispatcher defects. The property test `ruth_test_maxwell` kills all 15 on its own: the eigensystem and Godunov's flux
+catch the system layer, consistency and HLL against LLF catch the solvers, the bitwise branch and dispatcher checks the
+rest. The bitwise comparison with ADAM (`ruth_test_adam_maxwell`) kills the 8 that change the flux or LLF.

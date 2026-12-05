@@ -33,6 +33,8 @@ use ruth_euler_solvers_nv9, only : ruth_euler_conservative_to_auxiliary_nv9, rut
 use ruth_euler_solvers_nv10, only : ruth_euler_conservative_to_auxiliary_nv10, ruth_euler_eigenvalues_nv10, &
                                     ruth_euler_eigenvectors_nv10, ruth_euler_flux_nv10, &
                                     ruth_euler_primitive_to_conservative_nv10, ruth_euler_roe_average_nv10
+use ruth_maxwell
+use ruth_maxwell_dispatch
 use ruth_kind_parameters, only : R_P, RUTH_BARO_SECANT_MIN, RUTH_EXACT_TOLERANCE, RUTH_MHD_EPS_BT, RUTH_MHD_EPS_FS, &
                                  RUTH_MHD_EPS_HLLD, RUTH_NAN
 use ruth_parameters
@@ -119,4 +121,10 @@ public :: ruth_mhd_baro_glm_llf, ruth_mhd_baro_glm_hll, ruth_mhd_baro_glm_hlld, 
 public :: ruth_mhd_iso_llf, ruth_mhd_iso_hll, ruth_mhd_iso_hlld
 public :: ruth_mhd_iso_glm_llf, ruth_mhd_iso_glm_hll, ruth_mhd_iso_glm_hlld, ruth_mhd_iso_backbone_flux
 public :: ruth_mhd_baro_riemann, ruth_mhd_baro_glm_riemann, ruth_mhd_iso_riemann, ruth_mhd_iso_glm_riemann
+! Maxwell's equations: layout and solver ids (ruth_parameters), system layer and solvers (ruth_maxwell), dispatcher
+public :: RUTH_IM_DX, RUTH_IM_DY, RUTH_IM_DZ, RUTH_IM_BX, RUTH_IM_BY, RUTH_IM_BZ, RUTH_NV_MAXWELL
+public :: RUTH_MAXWELL_SOLVER_LLF, RUTH_MAXWELL_SOLVER_HLL
+public :: ruth_maxwell_light_speed, ruth_maxwell_flux, ruth_maxwell_eigenvalues, ruth_maxwell_eigenvectors
+public :: ruth_maxwell_llf, ruth_maxwell_hll, ruth_maxwell_hll_speeds
+public :: ruth_maxwell_riemann
 endmodule ruth

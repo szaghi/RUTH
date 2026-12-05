@@ -11,7 +11,8 @@ Mutants are grouped by the module they plant a defect in (`euler`: ruth_euler; `
 ruth_euler_speeds; `solvers`: ruth_euler_solvers and the EOS-free flux; `dispatch`: ruth_euler_dispatch; phase 5, G5:
 `baro`: ruth_euler_baro; `barodispatch`: ruth_euler_baro_dispatch; `mhd`: ruth_mhd; `mhdsolvers`: ruth_mhd_solvers;
 `mhddispatch`: ruth_mhd_dispatch; `mhdbaro`: ruth_mhd_baro; phase 6, G6: `hllem`, `twoshock`, `roe`, `lowmach`,
-`hllcfast`: their modules); `--only` takes group names, `--names` mutant names.
+`hllcfast`: their modules; Maxwell: `maxwell`: ruth_maxwell; `maxwelldispatch`: ruth_maxwell_dispatch); `--only` takes
+group names, `--names` mutant names.
 `--programs` runs only the named test programs instead of the whole suite (a mutant they kill, the suite kills): the
 phase-5 groups are run with the programs that test those modules, so that a run of 80 mutants takes an hour, not ten.
 
@@ -51,6 +52,8 @@ TWO_SHOCK = 'src/lib/ruth_euler_solver_two_shock.F90'
 ROE = 'src/lib/ruth_euler_solver_roe.F90'
 LOWMACH = 'src/lib/ruth_euler_hllc_lowmach.F90'
 HLLC_FAST = 'src/lib/ruth_euler_hllc_fast.INC'
+MAXWELL = 'src/lib/ruth_maxwell.F90'
+MAXWELL_DISPATCH = 'src/lib/ruth_maxwell_dispatch.F90'
 
 # (group, name, file, anchor, old, new): replace the first `old` at or after `anchor`. Anchors in code, never in a
 # comment: a mutated comment is an equivalent mutant. No mutant only slows a convergence (a wrong Newton derivative, a
@@ -273,6 +276,22 @@ MUTANTS = [
     ('hllcfast', 'fast-upwind-side', HLLC_FAST, 'if (sL >= 0._R_P .or. sM >= 0._R_P) then', 'sM >= 0._R_P) then', 'sM > 0.1_R_P) then'),
     ('hllcfast', 'fast-star-energy', HLLC_FAST, 'qs(RUTH_IQ_RE) = c * qk(RUTH_IQ_RE) * ri', '(c * sM + p * rs)', '(c * sM + p)'),
     ('hllcfast', 'fast-star-scalar', HLLC_FAST, 'qs(v) = c * qk(v) * ri', 'qs(v) = c * qk(v) * ri', 'qs(v) = c * qk(v)'),
+    # Maxwell's equations: the system layer, LLF, HLL and the dispatcher
+    ('maxwell', 'mx-light-speed', MAXWELL, 'c = sqrt(1._R_P / (eps * mu))', '(eps * mu)', '(eps + mu)'),
+    ('maxwell', 'mx-flux-mu-eps', MAXWELL, 'f(RUTH_IM_DX+d1-1) =  q(RUTH_IM_BX+d2-1) / mu', '/ mu', '/ eps'),
+    ('maxwell', 'mx-flux-sign', MAXWELL, 'f(RUTH_IM_BX+d1-1) = -q(RUTH_IM_DX+d2-1) / eps', '= -q(RUTH_IM_DX+d2-1)', '=  q(RUTH_IM_DX+d2-1)'),
+    ('maxwell', 'mx-flux-tangent', MAXWELL, 'pure subroutine ruth_maxwell_flux(', 'd2 = mod(d + 1, 3) + 1', 'd2 = mod(d, 3) + 1'),
+    ('maxwell', 'mx-flux-normal', MAXWELL, 'f(RUTH_IM_BX+d-1)  = 0._R_P', '= 0._R_P', '= q(RUTH_IM_BX+d-1) / mu'),
+    ('maxwell', 'mx-eigval-sign', MAXWELL, 'lambda(2) = -c', 'lambda(2) = -c', 'lambda(2) = c'),
+    ('maxwell', 'mx-eigvec-impedance', MAXWELL, 'z  = sqrt(mu / eps)', 'sqrt(mu / eps)', 'sqrt(eps / mu)'),
+    ('maxwell', 'mx-eigvec-left-sign', MAXWELL, 'el(6,dt2) = 0.5_R_P ; el(6,bt1) = -0.5_R_P * zi', '-0.5_R_P * zi', '0.5_R_P * zi'),
+    ('maxwell', 'mx-llf-dissipation-sign', MAXWELL, 'f(v) = 0.5_R_P * (fL(v) + fR(v) - c *', '- c *', '+ c *'),
+    ('maxwell', 'mx-llf-side', MAXWELL, 'f(v) = 0.5_R_P * (fL(v) + fR(v) - c *', 'fL(v) + fR(v)', 'fL(v) + fL(v)'),
+    ('maxwell', 'mx-hll-flux-jump', MAXWELL, 'f(v) = (sR * fL(v) - sL * fR(v)', '(qR(v) - qL(v))', '(fR(v) - fL(v))'),
+    ('maxwell', 'mx-hll-branch', MAXWELL, 'pure subroutine ruth_maxwell_hll_speeds(', 'if (sL >= 0._R_P)', 'if (sL > 0._R_P)'),
+    ('maxwell', 'mx-hll-entry-speeds', MAXWELL, 'pure subroutine ruth_maxwell_hll(', 'sL=-c, sR=c', 'sL=-c, sR=2._R_P * c'),
+    ('maxwelldispatch', 'mx-dispatch-llf-is-hll', MAXWELL_DISPATCH, 'case(RUTH_MAXWELL_SOLVER_LLF) ;', 'call ruth_maxwell_llf', 'call ruth_maxwell_hll'),
+    ('maxwelldispatch', 'mx-dispatch-unknown-zero', MAXWELL_DISPATCH, 'case default ; f = RUTH_NAN', 'f = RUTH_NAN', 'f = 0._R_P'),
 ]
 DEPENDENCIES = ('PENF', 'FUNDAL', 'SELAH', 'GIDEON', 'SETH')
 

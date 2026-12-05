@@ -25,6 +25,8 @@ public :: RUTH_EXACT_ITERATIONS_MAX
 public :: RUTH_IQ_BX, RUTH_IQ_BY, RUTH_IQ_BZ, RUTH_IQ_PSI, RUTH_IA_BX, RUTH_IA_BY, RUTH_IA_BZ
 public :: RUTH_NV_MHD, RUTH_NV_MHD_GLM, RUTH_NV_MHD_EGLM, RUTH_NA_MHD
 public :: RUTH_MHD_SOLVER_LLF, RUTH_MHD_SOLVER_HLL, RUTH_MHD_SOLVER_HLLD
+public :: RUTH_IM_DX, RUTH_IM_DY, RUTH_IM_DZ, RUTH_IM_BX, RUTH_IM_BY, RUTH_IM_BZ, RUTH_NV_MAXWELL
+public :: RUTH_MAXWELL_SOLVER_LLF, RUTH_MAXWELL_SOLVER_HLL
 
 ! conservative variables
 integer(I4P), parameter :: RUTH_IQ_R  = 1_I4P !< Density.
@@ -75,4 +77,16 @@ integer(I4P), parameter :: RUTH_NA_MHD      = 11_I4P !< Auxiliary variables of M
 integer(I4P), parameter :: RUTH_MHD_SOLVER_LLF  = 1_I4P !< Local Lax-Friedrichs (Rusanov).
 integer(I4P), parameter :: RUTH_MHD_SOLVER_HLL  = 2_I4P !< HLL with Miyoshi & Kusano's speeds.
 integer(I4P), parameter :: RUTH_MHD_SOLVER_HLLD = 3_I4P !< HLLD (Miyoshi & Kusano 2005), HLL fallback flagged.
+! Maxwell (PRISM's layout, ADAM e47afa81 adam_prism_physics_object): the electric displacement D, then the magnetic
+! induction B; RUTH_IM_* (index of the Maxwell state), since RUTH_IQ_B* are MHD's
+integer(I4P), parameter :: RUTH_IM_DX = 1_I4P !< Electric displacement, x component.
+integer(I4P), parameter :: RUTH_IM_DY = 2_I4P !< Electric displacement, y component.
+integer(I4P), parameter :: RUTH_IM_DZ = 3_I4P !< Electric displacement, z component.
+integer(I4P), parameter :: RUTH_IM_BX = 4_I4P !< Magnetic induction, x component.
+integer(I4P), parameter :: RUTH_IM_BY = 5_I4P !< Magnetic induction, y component.
+integer(I4P), parameter :: RUTH_IM_BZ = 6_I4P !< Magnetic induction, z component.
+integer(I4P), parameter :: RUTH_NV_MAXWELL = 6_I4P !< Conservative variables of Maxwell's equations.
+! solver ids of the Maxwell dispatcher
+integer(I4P), parameter :: RUTH_MAXWELL_SOLVER_LLF = 1_I4P !< Local Lax-Friedrichs (Rusanov) with the caller's speed.
+integer(I4P), parameter :: RUTH_MAXWELL_SOLVER_HLL = 2_I4P !< HLL with the outer speeds -c and +c.
 endmodule ruth_parameters

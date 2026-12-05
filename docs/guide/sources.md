@@ -8,11 +8,11 @@ the step that ports the routine resting on it: that is part of the step's gate.
 
 | Source | What ADAM takes from it | Routines | Wiki |
 |---|---|---|---|
-| Harten, Lax & van Leer (1983) | the HLL flux | FLUME `compute_riemann_hll`, `mhd_*riemann_hll`; PRISM's HLL | `div-free-amr/sources/harten-lax-vanleer-1983` |
+| Harten, Lax & van Leer (1983) | the HLL flux | FLUME `compute_riemann_hll`, `mhd_*riemann_hll`; PRISM's HLL (not HLL's formula: [Maxwell](../reference/maxwell)) | `div-free-amr/sources/harten-lax-vanleer-1983` |
 | Einfeldt (1988); Einfeldt et al. (1991) | the outer speeds on the Roe average | FLUME Euler HLL and HLLC | `high-order-capturing-schemes/sources/einfeldt-1988`, `einfeldt-1991` |
 | Roe (1981) | the Roe average | FLUME `compute_roe_average` | `high-order-capturing-schemes/sources/roe-1981` |
 | Toro, Spruce & Speares (1994) | the HLLC flux | FLUME Euler HLLC | `high-order-capturing-schemes/sources/toro-1994` |
-| Toro (1997, 2009) | the exact solver, PVRS and two-shock estimates, Rusanov's speed | `lib/common` exact and two-shock; the textbook forms the audit compares with | `high-order-capturing-schemes/sources/toro-1997`, `toro-2009` |
+| Toro (1997, 2009) | the exact solver, PVRS and two-shock estimates, Rusanov's speed; Godunov's flux of a linear system by its characteristic decomposition (the reference of RUTH's Maxwell tests) | `lib/common` exact and two-shock; the textbook forms the audit compares with | `high-order-capturing-schemes/sources/toro-1997`, `toro-2009` |
 | Batten et al. (1997) | the HLLC contact speed `S_M` | FLUME Euler HLLC; `lib/common` HLLC, HLLEM | **not compiled** |
 | Rusanov (1961) | the local Lax-Friedrichs flux | every LLF | not compiled (through Toro 2009) |
 | Miyoshi & Kusano (2005) | HLLD, its speeds (eq. 67) | FLUME `mhd_*riemann_hlld`, `mhd_*riemann_hll` | `div-free-amr/sources/miyoshi-kusano-2005` |

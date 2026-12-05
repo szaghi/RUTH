@@ -19,6 +19,7 @@ because SETH, SELAH and GIDEON are test-only dependencies. `fpm test` runs the p
 | `ruth_test_adam_mhd` | MHD LLF, HLL, HLLD and the dispatcher; fallback flags equal; every HLLD branch taken (probe `adam_open/ruth_test_mhd_probe`) | [MHD solvers](../reference/hlld) |
 | `ruth_test_adam_glm` | GLM and EGLM solvers, the two Wu backbones, dispatchers; equal states give the physical flux | [GLM, EGLM](../reference/glm) |
 | `ruth_test_adam_mhd_baro` | isothermal and barotropic MHD: system layer, solvers, GLM, backbone, dispatchers | [MHD solvers](../reference/hlld) |
+| `ruth_test_adam_maxwell` | the Maxwell flux (PRISM's dimensional and adimensional models) and LLF, named and dispatched, against PRISM's routines (ADAM e47afa81, transcribed: see the page) | [Maxwell's equations](../reference/maxwell) |
 
 ## Properties of the kernels
 
@@ -35,9 +36,11 @@ because SETH, SELAH and GIDEON are test-only dependencies. `fpm test` runs the p
 | `ruth_test_hllc_fast` | the tuned HLLC twin against the verbatim HLLC, widths 5, 6, 7, 9, 10, $10^6$ pairs | [Performance](../reference/performance) |
 | `ruth_test_dispatch` | the Euler dispatcher gives its solver's flux, bit for bit; an unknown id gives NaN | [Run-time solver](../cookbook/run-time-solver) |
 | `ruth_test_dispatch_phase5` | the eight dispatchers of phase 5: each id gives the named solver, an unknown id gives NaN | |
+| `ruth_test_maxwell` | Maxwell: the eigensystem, consistency, HLL($-c$, $c$) = LLF($c$) to roundoff, Godunov's flux on the transverse components and $-c[q_n]/2$ on the normal ones, cyclic invariance, the dispatcher | [Maxwell's equations](../reference/maxwell) |
 | `ruth_test_device` | Euler kernels: host against device (`--varset nofma`: bitwise) | [Host against device](./device) |
 | `ruth_test_device_phase5` | the 25 kernels of phase 5: host against device | [Host against device](./device) |
 | `ruth_test_device_phase6` | the phase-6 kernels: host against device (`--varset nofma`: bitwise but HLLEM and the two-shock solver) | [Host against device](./device) |
+| `ruth_test_device_maxwell` | the Maxwell kernels and their dispatcher: host against device (`--varset nofma`: bitwise) | [Host against device](./device) |
 | `ruth_test_golden` | Euler fluxes against `golden/ruth_golden_v1.txt` | [Golden values](./golden) |
 | `ruth_test_golden_phase5` | phase-5 fluxes and HLLD's flag against `golden/ruth_golden_phase5_v1.txt` | [Golden values](./golden) |
 

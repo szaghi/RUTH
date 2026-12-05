@@ -70,6 +70,7 @@ export default withMermaid({
             { text: 'MHD system', link: '/reference/mhd' },
             { text: 'MHD solvers: HLLD', link: '/reference/hlld' },
             { text: 'GLM, EGLM, backbone', link: '/reference/glm' },
+            { text: "Maxwell's equations", link: '/reference/maxwell' },
             { text: 'Performance',  link: '/reference/performance' },
           ],
         },

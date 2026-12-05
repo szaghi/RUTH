@@ -14,6 +14,12 @@ claim links to the measurement it rests on; a solver's own caveats are on its pa
 | low Mach number (below about 0.1) | `ruth_euler_hllc_thornber` or `ruth_euler_hllc_apc` | momentum dissipation linear in the Mach number, HLLC's constant ([Low-Mach HLLC](../reference/low-mach)) | shocks in the flow: neither is tested there |
 | the reference | `ruth_euler_exact_flux` | Godunov's flux, the solver every other is tested against ([The exact solver](../verification/exact)) | production sweeps: 8–10 times HLLC on a core |
 
+**Maxwell's equations.** `ruth_maxwell_llf` and `ruth_maxwell_hll` on PRISM's state $(\mathbf D, \mathbf B)$, the
+medium's `eps` and `mu` and the caller's speed: with the light speed both are Godunov's flux on the transverse
+components, and they agree with each other to roundoff, so the choice does not matter; HLL with other outer speeds is
+`ruth_maxwell_hll_speeds`. Both dissipate the normal components' jump at the light speed, where Godunov's flux is 0
+([Maxwell's equations](../reference/maxwell)).
+
 **Selecting at run time.** `ruth_euler_riemann(id, ...)` selects among LLF, HLL and HLLC; the phase-6 solvers are named
 kernels only (decision D4: the dispatcher's register budget is that of its largest branch). See
 [Choosing the solver at run time](../cookbook/run-time-solver).

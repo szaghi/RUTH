@@ -1,0 +1,19 @@
+# RUTH mutation run, Maxwell's equations, 2026-12-04, tests-gnu, --only maxwell,maxwelldispatch
+# --programs ruth_test_maxwell,ruth_test_adam_maxwell,ruth_test_device_maxwell
+baseline green in <workdir>; 15 mutants
+mx-light-speed               killed by ruth_test_adam_maxwell, ruth_test_maxwell
+mx-flux-mu-eps               killed by ruth_test_adam_maxwell, ruth_test_maxwell
+mx-flux-sign                 killed by ruth_test_adam_maxwell, ruth_test_maxwell
+mx-flux-tangent              killed by ruth_test_adam_maxwell, ruth_test_device_maxwell, ruth_test_maxwell
+mx-flux-normal               killed by ruth_test_adam_maxwell, ruth_test_maxwell
+mx-eigval-sign               killed by ruth_test_maxwell
+mx-eigvec-impedance          killed by ruth_test_maxwell
+mx-eigvec-left-sign          killed by ruth_test_maxwell
+mx-llf-dissipation-sign      killed by ruth_test_adam_maxwell, ruth_test_maxwell
+mx-llf-side                  killed by ruth_test_adam_maxwell, ruth_test_maxwell
+mx-hll-flux-jump             killed by ruth_test_maxwell
+mx-hll-branch                killed by ruth_test_maxwell
+mx-hll-entry-speeds          killed by ruth_test_maxwell
+mx-dispatch-llf-is-hll       killed by ruth_test_adam_maxwell, ruth_test_maxwell
+mx-dispatch-unknown-zero     killed by ruth_test_maxwell
+15 of 15 mutants killed
