@@ -235,17 +235,21 @@ contains
    endsubroutine ruth_mhd_frame_indexes
 
    pure function ruth_mhd_sum3(a, b, c) result(s)
-   !< Return `a + b + c` summed in increasing order, so the result does not depend on the order of the arguments.
+   !< Return `a + b + c` summed as (smallest + largest) + median: the result does not depend on the order of the
+   !< arguments, and it is odd, `ruth_mhd_sum3(-a, -b, -c) = -ruth_mhd_sum3(a, b, c)`, both bit for bit.
    !<
    !< Why: `|u|^2`, `|B|^2`, `u.B` summed in the fixed x, y, z order round differently when the components are permuted,
-   !< so a problem rotated from x to y or z (cyclic tangents) drifts at round-off (issue #41, MV-4). Sorting the three
+   !< so a problem rotated from x to y or z (cyclic tangents) drifts at round-off (ADAM issue #41, MV-4). Sorting the three
    !< terms (branchless `min`/`max`) makes the sum a function of the set of terms: rotations are bitwise invariant.
+   !< Negation swaps the smallest and the largest and keeps the median, so this order is odd too, with no exception for
+   !< ties; the increasing order (smallest + median) + largest is not, and a face and its mirror image, whose `u.B` has
+   !< the opposite sign, then differ by an ulp on 3-D states (ADAM issue #166, commit 26f5b089).
    real(R_P), intent(in) :: a, b, c !< Terms.
    real(R_P)             :: s       !< Sum.
    !$acc routine seq
    !$omp declare target
 
-   s = (min(a, b, c) + max(min(a, b), min(max(a, b), c))) + max(a, b, c)
+   s = (min(a, b, c) + max(a, b, c)) + max(min(a, b), min(max(a, b), c))
    endfunction ruth_mhd_sum3
 
    pure subroutine ruth_mhd_glm_flux(ch, d, q, qa, f)
@@ -594,7 +598,9 @@ contains
    asb   = als * nrm
    vqstr = v2 * bet2 + v3 * bet3
    nrm2  = 2._R_P * nrm
-   l7(1,1) = afb * (vsq - hp) + cff * (cf + v1) - qsn * vqstr - aspb
+   ! the density entries of the fast and slow pairs are grouped, the part a wave shares with its mirror apart from the part
+   ! that changes sign: left to the compiler, nvfortran rounds the slow rows 3 and 5 differently (ADAM issue #166)
+   l7(1,1) = (afb * (vsq - hp) - aspb) + (cff * (cf + v1) - qsn * vqstr)
    l7(1,2) = -afb * v1 - cff
    l7(1,3) = -afb * v2 + qsn * bet2
    l7(1,4) = -afb * v3 + qsn * bet3
@@ -608,7 +614,7 @@ contains
    l7(2,5) = 0._R_P
    l7(2,6) = -0.5_R_P * sqrtd * bet3 * sgn
    l7(2,7) = 0.5_R_P * sqrtd * bet2 * sgn
-   l7(3,1) = asb * (vsq - hp) + css * (cs + v1) + qfn * vqstr + afpb
+   l7(3,1) = (asb * (vsq - hp) + afpb) + (css * (cs + v1) + qfn * vqstr)
    l7(3,2) = -asb * v1 - css
    l7(3,3) = -asb * v2 - qfn * bet2
    l7(3,4) = -asb * v3 - qfn * bet3
@@ -622,7 +628,7 @@ contains
    l7(4,5) = -nrm2
    l7(4,6) = nrm2 * b2
    l7(4,7) = nrm2 * b3
-   l7(5,1) = asb * (vsq - hp) + css * (cs - v1) - qfn * vqstr + afpb
+   l7(5,1) = (asb * (vsq - hp) + afpb) + (css * (cs - v1) - qfn * vqstr)
    l7(5,2) = -asb * v1 + css
    l7(5,3) = -asb * v2 + qfn * bet2
    l7(5,4) = -asb * v3 + qfn * bet3
@@ -636,7 +642,7 @@ contains
    l7(6,5) = 0._R_P
    l7(6,6) = l7(2,6)
    l7(6,7) = l7(2,7)
-   l7(7,1) = afb * (vsq - hp) + cff * (cf - v1) + qsn * vqstr - aspb
+   l7(7,1) = (afb * (vsq - hp) - aspb) + (cff * (cf - v1) + qsn * vqstr)
    l7(7,2) = -afb * v1 + cff
    l7(7,3) = -afb * v2 - qsn * bet2
    l7(7,4) = -afb * v3 - qsn * bet3

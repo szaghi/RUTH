@@ -54,7 +54,12 @@ single precision (the same multiple of $\epsilon$).
 Every routine works in the frame of direction $d$: the normal $n = d$ and the tangents taken cyclically. Every
 three-term sum goes through `ruth_mhd_sum3`, which sorts its terms with branchless `min`/`max`, so its result is a
 function of the set of terms. A problem rotated from x to y or z therefore runs the same arithmetic in the same order,
-and the rotated results are bitwise equal (FLUME's MV-4).
+and the rotated results are bitwise equal (FLUME's MV-4). The sum is (smallest + largest) + median, as FLUME's since
+ADAM 26f5b089 (#166): negation swaps the smallest and the largest and keeps the median, so the sum is also odd bit for
+bit, `ruth_mhd_sum3(-a, -b, -c) = -ruth_mhd_sum3(a, b, c)`, and `u.B` of a face and of its mirror image rounds alike.
+The increasing order, (smallest + median) + largest, was not odd. For the same reason the density entries of the four
+fast and slow left eigenvectors group the part a wave shares with its mirror apart from the part that changes sign
+(`mhd_eigenvectors_core`, ADAM 48fd40de).
 
 ## Verification
 

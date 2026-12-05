@@ -167,7 +167,9 @@ contains
    real(R8P)                 :: qm(NV_MHD_EGLM)                       !< Reference magnitudes of one cell (descaler).
    real(R8P)                 :: amax                                  !< Fast speed bound of the stencil (descaler).
    integer(I4P)              :: pv(NV_MHD_EGLM)                       !< State in the frame order of direction `d`.
-   integer(I4P)              :: k, m, v                               !< Counters.
+   real(R8P)                 :: mu_c(NV_MHD_EGLM)                     !< Descaler contribution of one cell.
+   real(R8P)                 :: mu_p(NV_MHD_EGLM)                     !< Contribution of a mirror pair's first cell.
+   integer(I4P)              :: k, m, v, ip, ih                       !< Counters.
    !$acc routine seq
    !$omp declare target
 
@@ -200,8 +202,14 @@ contains
    do m=1-S, S
       amax = max(amax, abs(qas(IA_U+d-1,m)) + mhd_fast_speed(d=d, qa=qas(:,m)))
    enddo
+   ! the descaler sums the stencil's cells in mirror pairs (ip, 1-ip), ip = 1 ... S, as SETH's descalers do: a face
+   ! and its mirror image (cells m <-> 1-m) give the same mu bit for bit, so the scale-invariant weights keep the
+   ! mirror symmetry of SETH's kernels (issue #138)
    mu = 0._R8P
-   do m=1-S, S
+   do ip=1, S
+   do ih=0, 1
+      m = ip + ih*(1 - 2*ip) ! cell ip, then its mirror image 1-ip
+      mu_c = 0._R8P
       call mhd_eglm_flux(ch=ch, d=d, q=qs(:,m), qa=qas(:,m), f=f)
       call mhd_state_magnitudes(q=qs(1:NV_MHD,m), qa=qas(:,m), qm=qm(1:NV_MHD))
       qm(IQ_PSI) = abs(qs(IQ_PSI,m)) + qm(IQ_BX)
@@ -217,8 +225,14 @@ contains
          fp = 0.5_R8P * (g + alpha(k) * w)
          if (m < S)     fsplit(2,m,k)   = fp
          if (m > 1 - S) fsplit(1,m-1,k) = g - fp
-         mu(k) = mu(k) + 0.5_R8P * a
+         mu_c(k) = 0.5_R8P * a
       enddo
+      if (ih == 0) then
+         mu_p = mu_c
+      else
+         mu = mu + (mu_p + mu_c)
+      endif
+   enddo
    enddo
    mu = max(mu / real(2*S, R8P), tiny(1._R8P))
    endsubroutine mhd_eglm_face_split_fluxes
@@ -321,11 +335,15 @@ contains
    !$omp declare target
 
    if (is_characteristic) then
+      ! the waves are summed in mirror pairs (u_n - c, u_n + c): a face and its mirror image, whose pairs swap, round alike
+      ! (issue #166)
       do v=1, NV_MHD
          flux(v) = 0._R8P
-         do k=1, NV_MHD
-            flux(v) = flux(v) + er(v,k) * (vr(1,k) + vr(2,k))
+         do k=1, 3 ! the mirror pairs of waves
+            flux(v) = flux(v) + (er(v,k) * (vr(1,k) + vr(2,k)) + er(v,8-k) * (vr(1,8-k) + vr(2,8-k)))
          enddo
+         flux(v) = flux(v) + er(v,4) * (vr(1,4) + vr(2,4))
+         flux(v) = flux(v) + er(v,8) * (vr(1,8) + vr(2,8))
       enddo
    else
       do v=1, NV_MHD
@@ -360,7 +378,9 @@ contains
    real(R8P)                 :: qm(NV_MHD)                       !< Reference magnitudes of one cell (descaler).
    real(R8P)                 :: amax                             !< Fast speed bound of the stencil (descaler).
    integer(I4P)              :: pv(NV_MHD)                       !< State in the frame order of direction `d`.
-   integer(I4P)              :: k, m, v                          !< Counters.
+   real(R8P)                 :: mu_c(NV_MHD)                     !< Descaler contribution of one cell.
+   real(R8P)                 :: mu_p(NV_MHD)                     !< Contribution of a mirror pair's first cell.
+   integer(I4P)              :: k, m, v, ip, ih                  !< Counters.
    !$acc routine seq
    !$omp declare target
 
@@ -393,8 +413,14 @@ contains
    do m=1-S, S
       amax = max(amax, abs(qas(IA_U+d-1,m)) + mhd_fast_speed(d=d, qa=qas(:,m)))
    enddo
+   ! the descaler sums the stencil's cells in mirror pairs (ip, 1-ip), ip = 1 ... S, as SETH's descalers do: a face
+   ! and its mirror image (cells m <-> 1-m) give the same mu bit for bit, so the scale-invariant weights keep the
+   ! mirror symmetry of SETH's kernels (issue #138)
    mu = 0._R8P
-   do m=1-S, S
+   do ip=1, S
+   do ih=0, 1
+      m = ip + ih*(1 - 2*ip) ! cell ip, then its mirror image 1-ip
+      mu_c = 0._R8P
       call mhd_flux(d=d, q=qs(:,m), qa=qas(:,m), f=f)
       call mhd_state_magnitudes(q=qs(:,m), qa=qas(:,m), qm=qm)
       do k=1, NV_MHD
@@ -409,8 +435,14 @@ contains
          fp = 0.5_R8P * (g + alpha(k) * w)
          if (m < S)     fsplit(2,m,k)   = fp
          if (m > 1 - S) fsplit(1,m-1,k) = g - fp
-         mu(k) = mu(k) + 0.5_R8P * a
+         mu_c(k) = 0.5_R8P * a
       enddo
+      if (ih == 0) then
+         mu_p = mu_c
+      else
+         mu = mu + (mu_p + mu_c)
+      endif
+   enddo
    enddo
    mu = max(mu / real(2*S, R8P), tiny(1._R8P))
    endsubroutine mhd_face_split_fluxes
@@ -527,11 +559,15 @@ contains
    !$omp declare target
 
    if (is_characteristic) then
+      ! the waves are summed in mirror pairs (u_n - c, u_n + c): a face and its mirror image, whose pairs swap, round alike
+      ! (issue #166)
       do v=1, NV_MHD_GLM
          flux(v) = 0._R8P
-         do k=1, NV_MHD_GLM
-            flux(v) = flux(v) + er(v,k) * (vr(1,k) + vr(2,k))
+         do k=1, 3 ! the mirror pairs of waves
+            flux(v) = flux(v) + (er(v,k) * (vr(1,k) + vr(2,k)) + er(v,8-k) * (vr(1,8-k) + vr(2,8-k)))
          enddo
+         flux(v) = flux(v) + er(v,4) * (vr(1,4) + vr(2,4))
+         flux(v) = flux(v) + (er(v,8) * (vr(1,8) + vr(2,8)) + er(v,9) * (vr(1,9) + vr(2,9)))
       enddo
    else
       do v=1, NV_MHD_GLM
@@ -563,7 +599,9 @@ contains
    real(R8P)                 :: qm(NV_MHD_GLM)                       !< Reference magnitudes of one cell (descaler).
    real(R8P)                 :: amax                                 !< Fast speed bound of the stencil (descaler).
    integer(I4P)              :: pv(NV_MHD_GLM)                       !< State in the frame order of direction `d`.
-   integer(I4P)              :: k, m, v                              !< Counters.
+   real(R8P)                 :: mu_c(NV_MHD_GLM)                     !< Descaler contribution of one cell.
+   real(R8P)                 :: mu_p(NV_MHD_GLM)                     !< Contribution of a mirror pair's first cell.
+   integer(I4P)              :: k, m, v, ip, ih                      !< Counters.
    !$acc routine seq
    !$omp declare target
 
@@ -596,8 +634,14 @@ contains
    do m=1-S, S
       amax = max(amax, abs(qas(IA_U+d-1,m)) + mhd_fast_speed(d=d, qa=qas(:,m)))
    enddo
+   ! the descaler sums the stencil's cells in mirror pairs (ip, 1-ip), ip = 1 ... S, as SETH's descalers do: a face
+   ! and its mirror image (cells m <-> 1-m) give the same mu bit for bit, so the scale-invariant weights keep the
+   ! mirror symmetry of SETH's kernels (issue #138)
    mu = 0._R8P
-   do m=1-S, S
+   do ip=1, S
+   do ih=0, 1
+      m = ip + ih*(1 - 2*ip) ! cell ip, then its mirror image 1-ip
+      mu_c = 0._R8P
       call mhd_glm_flux(ch=ch, d=d, q=qs(:,m), qa=qas(:,m), f=f)
       call mhd_state_magnitudes(q=qs(1:NV_MHD,m), qa=qas(:,m), qm=qm(1:NV_MHD))
       qm(IQ_PSI) = abs(qs(IQ_PSI,m)) + ch * qm(IQ_BX)
@@ -613,8 +657,14 @@ contains
          fp = 0.5_R8P * (g + alpha(k) * w)
          if (m < S)     fsplit(2,m,k)   = fp
          if (m > 1 - S) fsplit(1,m-1,k) = g - fp
-         mu(k) = mu(k) + 0.5_R8P * a
+         mu_c(k) = 0.5_R8P * a
       enddo
+      if (ih == 0) then
+         mu_p = mu_c
+      else
+         mu = mu + (mu_p + mu_c)
+      endif
+   enddo
    enddo
    mu = max(mu / real(2*S, R8P), tiny(1._R8P))
    endsubroutine mhd_glm_face_split_fluxes
@@ -657,17 +707,21 @@ contains
    endsubroutine mhd_primitive_to_conservative
 
    pure function mhd_sum3(a, b, c) result(s)
-   !< Return `a + b + c` summed in increasing order, so the result does not depend on the order of the arguments.
+   !< Return `a + b + c` summed as (smallest + largest) + median: the result does not depend on the order of the
+   !< arguments, and it is odd, `mhd_sum3(-a, -b, -c) = -mhd_sum3(a, b, c)`, both bit for bit.
    !<
    !< Why: `|u|^2`, `|B|^2`, `u.B` summed in the fixed x, y, z order round differently when the components are permuted,
    !< so a problem rotated from x to y or z (cyclic tangents) drifts at round-off (issue #41, MV-4). Sorting the three
    !< terms (branchless `min`/`max`) makes the sum a function of the set of terms: rotations are bitwise invariant.
+   !< Negation swaps the smallest and the largest and keeps the median, so this order is odd too, with no exception for
+   !< ties; the increasing order (smallest + median) + largest is not, and a face and its mirror image, whose `u.B` has
+   !< the opposite sign, then differ by an ulp on 3-D states (issue #166).
    real(R8P), intent(in) :: a, b, c !< Terms.
    real(R8P)             :: s       !< Sum.
    !$acc routine seq
    !$omp declare target
 
-   s = (min(a, b, c) + max(min(a, b), min(max(a, b), c))) + max(a, b, c)
+   s = (min(a, b, c) + max(a, b, c)) + max(min(a, b), min(max(a, b), c))
    endfunction mhd_sum3
 
    pure subroutine mhd_state_magnitudes(q, qa, qm)
@@ -895,7 +949,9 @@ contains
    asb   = als * nrm
    vqstr = v2 * bet2 + v3 * bet3
    nrm2  = 2._R8P * nrm
-   l7(1,1) = afb * (vsq - hp) + cff * (cf + v1) - qsn * vqstr - aspb
+   ! the density entries of the fast and slow pairs are grouped, the part a wave shares with its mirror apart from the part
+   ! that changes sign: left to the compiler, nvfortran rounds the slow rows 3 and 5 differently (issue #166)
+   l7(1,1) = (afb * (vsq - hp) - aspb) + (cff * (cf + v1) - qsn * vqstr)
    l7(1,2) = -afb * v1 - cff
    l7(1,3) = -afb * v2 + qsn * bet2
    l7(1,4) = -afb * v3 + qsn * bet3
@@ -909,7 +965,7 @@ contains
    l7(2,5) = 0._R8P
    l7(2,6) = -0.5_R8P * sqrtd * bet3 * sgn
    l7(2,7) = 0.5_R8P * sqrtd * bet2 * sgn
-   l7(3,1) = asb * (vsq - hp) + css * (cs + v1) + qfn * vqstr + afpb
+   l7(3,1) = (asb * (vsq - hp) + afpb) + (css * (cs + v1) + qfn * vqstr)
    l7(3,2) = -asb * v1 - css
    l7(3,3) = -asb * v2 - qfn * bet2
    l7(3,4) = -asb * v3 - qfn * bet3
@@ -923,7 +979,7 @@ contains
    l7(4,5) = -nrm2
    l7(4,6) = nrm2 * b2
    l7(4,7) = nrm2 * b3
-   l7(5,1) = asb * (vsq - hp) + css * (cs - v1) - qfn * vqstr + afpb
+   l7(5,1) = (asb * (vsq - hp) + afpb) + (css * (cs - v1) - qfn * vqstr)
    l7(5,2) = -asb * v1 + css
    l7(5,3) = -asb * v2 + qfn * bet2
    l7(5,4) = -asb * v3 + qfn * bet3
@@ -937,7 +993,7 @@ contains
    l7(6,5) = 0._R8P
    l7(6,6) = l7(2,6)
    l7(6,7) = l7(2,7)
-   l7(7,1) = afb * (vsq - hp) + cff * (cf - v1) + qsn * vqstr - aspb
+   l7(7,1) = (afb * (vsq - hp) - aspb) + (cff * (cf - v1) + qsn * vqstr)
    l7(7,2) = -afb * v1 + cff
    l7(7,3) = -afb * v2 - qsn * bet2
    l7(7,4) = -afb * v3 - qsn * bet3

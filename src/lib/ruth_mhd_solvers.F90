@@ -317,8 +317,10 @@ contains
    dL  = sL - wL(2)
    dR  = sR - wR(2)
    den = dR * wR(1) - dL * wL(1)
-   sM  = (dR * wR(1) * wR(2) - dL * wL(1) * wL(2) - ptR + ptL) / den
-   pts = (dR * wR(1) * ptL - dL * wL(1) * ptR + wL(1) * wR(1) * dR * dL * (wR(2) - wL(2))) / den
+   ! grouped so that a face and its mirror image (L <-> R, normal components negated) round alike (ADAM issue #138): the
+   ! pressure jump as one difference, the product of the two dS as one factor
+   sM  = (dR * wR(1) * wR(2) - dL * wL(1) * wL(2) + (ptL - ptR)) / den
+   pts = (dR * wR(1) * ptL - dL * wL(1) * ptR + wL(1) * wR(1) * (dR * dL) * (wR(2) - wL(2))) / den
    call hlld_star(s=sL, sM=sM, pts=pts, w=wL, u=uL, us=usL, ok=okL)
    call hlld_star(s=sR, sM=sM, pts=pts, w=wR, u=uR, us=usR, ok=okR)
    if (okL .and. okR) then
@@ -331,7 +333,16 @@ contains
       call hll_select(sL=sL, sR=sR, uL=uL, uR=uR, fL=fL, fR=fR, f=f)
       return
    endif
-   if (ssL >= 0._R_P) then
+   ! a face and its mirror image (L <-> R, the speeds negated) must take mirrored branches (ADAM issue #138): where the
+   ! choice is a tie at zero (ssL = ssR = 0, i.e. B_n = 0 and S_M = 0; S_M = 0 between the double-star states) the two
+   ! candidate fluxes agree in exact arithmetic, and their mean is taken, which is mirror-exact (-0 >= 0 would send the
+   ! image to the same side). FLUME's `x == 0` is written `x <= 0 .and. x >= 0`: the same truth for every value (+-0 true,
+   ! NaN false), no equality of reals (-Wcompare-reals)
+   if ((ssL <= 0._R_P .and. ssL >= 0._R_P) .and. (ssR <= 0._R_P .and. ssR >= 0._R_P)) then
+      do k=1, RUTH_NV_MHD
+         f(k) = 0.5_R_P * ((fL(k) + sL * (usL(k) - uL(k))) + (fR(k) + sR * (usR(k) - uR(k))))
+      enddo
+   elseif (ssL >= 0._R_P) then
       do k=1, RUTH_NV_MHD
          f(k) = fL(k) + sL * (usL(k) - uL(k))
       enddo
@@ -356,12 +367,19 @@ contains
          do k=1, RUTH_NV_MHD
             f(k) = fL(k) + sL * (usL(k) - uL(k)) + ssL * (uss(k) - usL(k))
          enddo
-      else
+      endif
+      if (sM <= 0._R_P) then
          ubs = ruth_mhd_sum3(sM * wL(6), usR(3) / usR(1) * usR(7), usR(4) / usR(1) * usR(8))
          call double_star(us=usR, vss=vss, bss=bss, e=usR(5) + sqR * (ubs - ubss) * sg, uss=uss)
-         do k=1, RUTH_NV_MHD
-            f(k) = fR(k) + sR * (usR(k) - uR(k)) + ssR * (uss(k) - usR(k))
-         enddo
+         if (sM >= 0._R_P) then ! sM = 0, the tie: the mean of the two double-star fluxes (mirror-exact, see above)
+            do k=1, RUTH_NV_MHD
+               f(k) = 0.5_R_P * (f(k) + (fR(k) + sR * (usR(k) - uR(k)) + ssR * (uss(k) - usR(k))))
+            enddo
+         else
+            do k=1, RUTH_NV_MHD
+               f(k) = fR(k) + sR * (usR(k) - uR(k)) + ssR * (uss(k) - usR(k))
+            enddo
+         endif
       endif
    endif
    endsubroutine frame_hlld

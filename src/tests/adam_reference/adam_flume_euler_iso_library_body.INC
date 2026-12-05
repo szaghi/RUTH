@@ -111,9 +111,14 @@
    !$omp declare target
 
    if (is_characteristic) then
+      ! the waves are summed in mirror pairs (u_n - c, u_n + c): a face and its mirror image, whose pairs swap, round alike
+      ! (issue #166)
       do v=1, NV_K
-         flux(v) = 0._R8P
-         do k=1, NV_K
+         flux(v) = er(v,1) * (vr(1,1) + vr(2,1)) + er(v,5) * (vr(1,5) + vr(2,5)) ! the mirror pair of waves
+         do k=2, 4
+            flux(v) = flux(v) + er(v,k) * (vr(1,k) + vr(2,k))
+         enddo
+         do k=NV_BASE+1, NV_K ! advected scalars
             flux(v) = flux(v) + er(v,k) * (vr(1,k) + vr(2,k))
          enddo
       enddo
@@ -141,7 +146,9 @@
    real(R8P)                 :: roe(NV_AUX_K)                 !< Roe average of cells 0 and 1.
    real(R8P)                 :: w(NV_K)                       !< Fields of one cell.
    real(R8P)                 :: qm(NV_K)                      !< Reference magnitudes of one cell (descaler).
-   integer(I4P)              :: k, m, v                       !< Counters.
+   real(R8P)                 :: mu_c(NV_K)                    !< Descaler contribution of one cell.
+   real(R8P)                 :: mu_p(NV_K)                    !< Contribution of a mirror pair's first cell.
+   integer(I4P)              :: k, m, v, ip, ih               !< Counters.
    !$acc routine seq
    !$omp declare target
 
@@ -151,15 +158,21 @@
    else
       er = 0._R8P
    endif
+   ! the descaler sums the stencil's cells in mirror pairs (ip, 1-ip), ip = 1 ... S, as SETH's descalers do: a face
+   ! and its mirror image (cells m <-> 1-m) give the same mu bit for bit, so the scale-invariant weights keep the
+   ! mirror symmetry of SETH's kernels (issue #138)
    mu = 0._R8P
-   do m=1-S, S
+   do ip=1, S
+   do ih=0, 1
+      m = ip + ih*(1 - 2*ip) ! cell ip, then its mirror image 1-ip
+      mu_c = 0._R8P
       if (is_characteristic) then
          call compute_state_magnitudes(q=qs(:,m), qa=qas(:,m), qm=qm)
          do k=1, NV_K
             w(k) = 0._R8P
             do v=1, NV_K
                w(k) = w(k) + el(k,v) * qs(v,m)
-               mu(k) = mu(k) + abs(el(k,v)) * qm(v)
+               mu_c(k) = mu_c(k) + abs(el(k,v)) * qm(v)
             enddo
          enddo
       else
@@ -175,8 +188,14 @@
       do k=1, NV_K
          if (m < S)     fint(2,m,k)   = w(k)
          if (m > 1 - S) fint(1,m-1,k) = w(k)
-         if (.not.is_characteristic) mu(k) = mu(k) + abs(w(k))
+         if (.not.is_characteristic) mu_c(k) = abs(w(k))
       enddo
+      if (ih == 0) then
+         mu_p = mu_c
+      else
+         mu = mu + (mu_p + mu_c)
+      endif
+   enddo
    enddo
    mu = max(mu / real(2*S, R8P), tiny(1._R8P))
    endsubroutine compute_face_interpolation_fields
@@ -202,7 +221,9 @@
    real(R8P)                 :: a                              !< Absolute projection of one cell (descaler).
    real(R8P)                 :: qm(NV_K)                       !< Reference magnitudes of one cell (descaler).
    real(R8P)                 :: amax                           !< Largest speed of the stencil (descaler).
-   integer(I4P)              :: k, m, v                        !< Counters.
+   real(R8P)                 :: mu_c(NV_K)                     !< Descaler contribution of one cell.
+   real(R8P)                 :: mu_p(NV_K)                     !< Contribution of a mirror pair's first cell.
+   integer(I4P)              :: k, m, v, ip, ih                !< Counters.
    !$acc routine seq
    !$omp declare target
 
@@ -230,8 +251,14 @@
       alpha = alpha(1)
    endif
    amax = maxval(alpha)
+   ! the descaler sums the stencil's cells in mirror pairs (ip, 1-ip), ip = 1 ... S, as SETH's descalers do: a face
+   ! and its mirror image (cells m <-> 1-m) give the same mu bit for bit, so the scale-invariant weights keep the
+   ! mirror symmetry of SETH's kernels (issue #138)
    mu = 0._R8P
-   do m=1-S, S
+   do ip=1, S
+   do ih=0, 1
+      m = ip + ih*(1 - 2*ip) ! cell ip, then its mirror image 1-ip
+      mu_c = 0._R8P
       call compute_flux(d=d, q=qs(:,m), qa=qas(:,m), f=f)
       call compute_state_magnitudes(q=qs(:,m), qa=qas(:,m), qm=qm)
       do k=1, NV_K
@@ -246,8 +273,14 @@
          fp = 0.5_R8P * (g + alpha(k) * w)
          if (m < S)     fsplit(2,m,k)   = fp
          if (m > 1 - S) fsplit(1,m-1,k) = g - fp
-         mu(k) = mu(k) + 0.5_R8P * a
+         mu_c(k) = 0.5_R8P * a
       enddo
+      if (ih == 0) then
+         mu_p = mu_c
+      else
+         mu = mu + (mu_p + mu_c)
+      endif
+   enddo
    enddo
    mu = max(mu / real(2*S, R8P), tiny(1._R8P))
    endsubroutine compute_face_split_fluxes
@@ -270,10 +303,16 @@
    !$omp declare target
 
    if (is_characteristic) then
+      ! the waves are summed in mirror pairs (u_n - c, u_n + c): a face and its mirror image, whose pairs swap, round alike
+      ! (issue #166)
       do v=1, NV_K
-         qL(v) = 0._R8P
-         qR(v) = 0._R8P
-         do k=1, NV_K
+         qL(v) = er(v,1) * vr(2,1) + er(v,5) * vr(2,5) ! the mirror pair of waves
+         qR(v) = er(v,1) * vr(1,1) + er(v,5) * vr(1,5)
+         do k=2, 4
+            qL(v) = qL(v) + er(v,k) * vr(2,k)
+            qR(v) = qR(v) + er(v,k) * vr(1,k)
+         enddo
+         do k=NV_BASE+1, NV_K ! advected scalars
             qL(v) = qL(v) + er(v,k) * vr(2,k)
             qR(v) = qR(v) + er(v,k) * vr(1,k)
          enddo

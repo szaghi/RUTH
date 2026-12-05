@@ -294,13 +294,14 @@ contains
 
 
    pure function ruth_mhd_baro_sum3(a, b, c) result(s)
-   !< Return `a + b + c` summed in increasing order (rotation-invariant sums, issue #41, MV-4).
+   !< Return `a + b + c` summed as (smallest + largest) + median, as `ruth_mhd_sum3`: rotation-invariant (ADAM issue #41,
+   !< MV-4) and odd under negation (ADAM issue #166), bit for bit.
    real(R_P), intent(in) :: a, b, c !< Terms.
    real(R_P)             :: s       !< Sum.
    !$acc routine seq
    !$omp declare target
 
-   s = (min(a, b, c) + max(min(a, b), min(max(a, b), c))) + max(a, b, c)
+   s = (min(a, b, c) + max(a, b, c)) + max(min(a, b), min(max(a, b), c))
    endfunction ruth_mhd_baro_sum3
 
 
@@ -1060,8 +1061,10 @@ contains
       f = fR
       return
    endif
-   rs  = (sR * uR(1) - sL * uL(1) - fR(1) + fL(1)) / (sR - sL)
-   ms  = (sR * uR(2) - sL * uL(2) - fR(2) + fL(2)) / (sR - sL)
+   ! the flux jump grouped as one difference, so that a face and its mirror image (L <-> R, normal components negated)
+   ! round alike (ADAM issue #138)
+   rs  = (sR * uR(1) - sL * uL(1) + (fL(1) - fR(1))) / (sR - sL)
+   ms  = (sR * uR(2) - sL * uL(2) + (fL(2) - fR(2))) / (sR - sL)
    frs = (sR * fL(1) - sL * fR(1) + sL * sR * (uR(1) - uL(1))) / (sR - sL)
    fms = (sR * fL(2) - sL * fR(2) + sL * sR * (uR(2) - uL(2))) / (sR - sL)
    if (.not.(rs > 0._R_P)) then
@@ -1080,7 +1083,15 @@ contains
    endif
    call hlld_star(s=sL, ssL=ssL, ssR=ssR, rs=rs, ms=ms, us=us, w=wL, ust=usL)
    call hlld_star(s=sR, ssL=ssL, ssR=ssR, rs=rs, ms=ms, us=us, w=wR, ust=usR)
-   if (ssL >= 0._R_P) then
+   ! a tie at zero (ssL = ssR = 0: B_n = 0 and u* = 0) takes the mean of the two star fluxes, equal in exact arithmetic:
+   ! a face and its mirror image then round alike (-0 >= 0 would send the image to the same side; ADAM issue #138).
+   ! FLUME's `x == 0` is written `x <= 0 .and. x >= 0`: the same truth for every value (+-0 true, NaN false), no equality
+   ! of reals (-Wcompare-reals)
+   if ((ssL <= 0._R_P .and. ssL >= 0._R_P) .and. (ssR <= 0._R_P .and. ssR >= 0._R_P)) then
+      do k=1, RUTH_NV_MHD
+         f(k) = 0.5_R_P * ((fL(k) + sL * (usL(k) - uL(k))) + (fR(k) + sR * (usR(k) - uR(k))))
+      enddo
+   elseif (ssL >= 0._R_P) then
       do k=1, RUTH_NV_MHD
          f(k) = fL(k) + sL * (usL(k) - uL(k))
       enddo

@@ -116,8 +116,8 @@ contains
    dL  = sL - wL(2)
    dR  = sR - wR(2)
    den = dR * wR(1) - dL * wL(1)
-   sM  = (dR * wR(1) * wR(2) - dL * wL(1) * wL(2) - ptR + ptL) / den
-   pts = (dR * wR(1) * ptL - dL * wL(1) * ptR + wL(1) * wR(1) * dR * dL * (wR(2) - wL(2))) / den
+   sM  = (dR * wR(1) * wR(2) - dL * wL(1) * wL(2) + (ptL - ptR)) / den
+   pts = (dR * wR(1) * ptL - dL * wL(1) * ptR + wL(1) * wR(1) * (dR * dL) * (wR(2) - wL(2))) / den
    call star(s=sL, sM=sM, w=wL, u=uL, pts=pts, rs=rsL, ok=okL, deg=degL)
    call star(s=sR, sM=sM, w=wR, u=uR, pts=pts, rs=rsR, ok=okR, deg=degR)
    degenerate = degL .or. degR

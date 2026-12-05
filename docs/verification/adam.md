@@ -7,8 +7,13 @@ reference, and ADAM keeps moving, so the reference is a copy of FLUME's sources,
 ## What is frozen
 
 The pointwise physics of FLUME at ADAM commit
-[`3532240738`](https://github.com/szaghi/adam/commit/3532240738920c89ea27e9b6f1c77c3de38ae4e6), directory
-`src/app/flume/common/`, 15 files, byte for byte:
+[`e47afa81`](https://github.com/szaghi/adam/commit/e47afa81c94b94d9193adff3895b02fcbc6bc3b7), directory
+`src/app/flume/common/`, 15 files, byte for byte. The first copies were taken at
+[`3532240738`](https://github.com/szaghi/adam/commit/3532240738920c89ea27e9b6f1c77c3de38ae4e6); the refresh to
+`e47afa81` brings ADAM's mirror-exact MHD arithmetic (`mhd_sum3`, the left eigenvectors of `mhd_eigenvectors_core`,
+`frame_hlld` of the ideal and the barotropic libraries: ADAM #138, #166) and the characteristic face routines, which
+RUTH does not port. `e47afa81` is the last ADAM commit that still holds FLUME's own ideal-gas Euler body (afterwards
+FLUME takes it from RUTH, below); the routines RUTH ports from it are byte-identical to the first copies.
 
 | File | What it holds |
 |---|---|

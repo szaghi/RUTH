@@ -67,6 +67,12 @@ with $\rho^{**} = \rho^*$, $u^{**}_n = S_M$ and $B^{**}_n = B_n$.
 **Flux**: $F^*_a = F_a + S_a (U^*_a - U_a)$ between $S_a$ and $S^*_a$. Between $S^*_a$ and $S_M$ it is
 $F^{**}_a = F^*_a + S^*_a (U^{**}_a - U^*_a)$.
 
+**Ties at zero** (FLUME's since ADAM 337aa512, #138): a face and its mirror image must take mirrored branches, and
+$-0 \ge 0$ would send both to the same side. Where the choice is a tie, the two candidate fluxes agree in exact
+arithmetic and their mean is taken: $\tfrac12(F^*_L + F^*_R)$ when $S^*_L = S^*_R = 0$ ($B_n = 0$ and $S_M = 0$), and
+$\tfrac12(F^{**}_L + F^{**}_R)$ when $S_M = 0$ between the double-star states. $S_M$ adds the total-pressure jump as one
+difference, $(p_{TL} - p_{TR})$, and $p_T^*$ multiplies $d_R d_L$ as one factor, so that the mirror image rounds alike.
+
 **HLL fallback**: HLL is used instead, and `fallback` is set, when a star state has $\rho^* \le 0$ or pressure
 $E^* - \rho^*|\mathbf u^*|^2/2 - |\mathbf B^*|^2/2 \le 0$, or when the speeds are out of order
 ($S_L < S^*_L \le S_M \le S^*_R < S_R$ fails). FLUME measured this on 0.4–1.8 % of random faces, mostly
@@ -96,7 +102,9 @@ $$
 and its flux is $F_\rho^{hll}$, $F_{m_n}^{hll}$, $(\rho \mathbf v_t)^c u^* - B_n \mathbf B^c_t$, and
 $\mathbf B^c_t u^* - B_n (\rho\mathbf v_t)^c/\rho^*$. HLL is used, and `fallback` set, when $\rho^* \le 0$ or
 $S_L < S^*_L$, $S^*_R < S_R$ fails. An isolated rotational discontinuity is resolved exactly, and with $\mathbf B = 0$
-the flux is the isothermal HLLC's.
+the flux is the isothermal HLLC's. As in the ideal gas, a tie at zero ($S^*_L = S^*_R = 0$: $B_n = 0$ and $u^* = 0$)
+takes the mean of the two outer star fluxes, and $\rho^*$, $m^*_n$ add the flux jump as one difference, so that a face
+and its mirror image round alike (ADAM 337aa512).
 
 The construction is Mignone's (2007, J. Comput. Phys. 225, 1427), compiled in the literature wiki as
 [isothermal-hlld-solver](https://szaghi.github.io/llm-wiki/bundles/div-free-amr/methods/isothermal-hlld-solver)
@@ -125,5 +133,6 @@ HLLD, keeps the HLL density across it and resolves only the tangential jumps (Mi
 
 The fallback flags are equal on every pair. A test probe repeats FLUME's branch decisions on FLUME's own frame
 quantities. It shows that every HLLD branch of the ideal gas is taken (per $3 \times 10^6$ faces): outer states
-36,324 / 36,452, HLL fallback 2,797, single star 1,701,639, double star 1,222,788, degenerate star 98,930, and
-$B_n = 0$ 199,172.
+36,324 / 36,452, HLL fallback 2,737, single star 1,701,639, double star 1,222,848, degenerate star 98,990, and
+$B_n = 0$ 199,172 (FLUME's arithmetic of ADAM e47afa81; at 3532240738 the fallback was 2,797, the double star
+1,222,788, the degenerate star 98,930).
