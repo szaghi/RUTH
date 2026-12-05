@@ -128,3 +128,26 @@ RUTH's run-time dispatcher in place of the named instance in the fused HLLC kern
 0.980 (width 5) and 0.989 (width 10) of the named instance, bitwise: in FLUME's kernel the dispatcher costs nothing.
 The jobs and the record are in ADAM's issue and in its
 [performance page](https://szaghi.github.io/adam/applications/flume/performance).
+
+### All of FLUME and PRISM (the remaining wiring)
+
+The second night of [szaghi/adam#167](https://github.com/szaghi/adam/issues/167) moved the rest: FLUME's isothermal and
+barotropic Euler, ideal MHD (no cleaning, GLM, EGLM, the positivity backbones) and isothermal and barotropic MHD, and
+PRISM's two Maxwell solvers. The isothermal and barotropic libraries keep thin bindings that evaluate FLUME's equation of
+state and call RUTH's barotropic kernels (RUTH holds no equation of state, D5): the bindings of `ruth_test_adam_baro` and
+`ruth_test_adam_mhd_baro`. ADAM keeps no Riemann solver in FLUME or PRISM. Before it, RUTH's frozen ADAM copies were
+refreshed to ADAM e47afa81 and RUTH's MHD took ADAM's later arithmetic (`mhd_sum3`, the eigenvector core, the
+mirror-exact HLLD frame), every bitwise test back at 0 differing.
+
+ADAM `develop` 634b1c39 (A) against the same tree on this RUTH (B), medooza, clean builds:
+
+| Check | CPU | FNL (A30) |
+|---|---|---|
+| A against B, the Riemann matrix (44 variants: ideal Euler, barotropic and isothermal Euler, ideal/GLM/EGLM/isothermal/barotropic MHD) | 44 of 44 | 44 of 44 |
+| A against B, every FLUME regression case | 69 of 69 | 69 of 69 |
+| A against B, every PRISM regression case | 29 of 29 (the PIC cases at one rank) | 23 bitwise; the 5 PIC cases differ A against A too, `rmf-weno` refused on FNL by design |
+| FLUME's regression suite with B | 69 PASS | 69 PASS |
+
+Cost on the A30 (B over A, per launch): MHD-GLM splitting 1.0011, isothermal MHD splitting 1.000, barotropic HLLC
+0.972, barotropic GLM HLLD 1.004, **ideal MHD HLLD 1.035**: the same floating-point operations in both executables,
+another instruction schedule; left to ADAM's owner (gate 3 %).
