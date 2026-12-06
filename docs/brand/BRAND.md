@@ -28,7 +28,9 @@ This directory is the source of record. It is not part of the site (`srcExclude:
 
 The accents are not typed by hand: `bundle.py` fits madder (`#b7282e` on washi, `#ff8a7a` at night) to the family's
 targets with `pal.py` (fills at least 4.8:1 and links at least 5.5:1 on washi, 7.0:1 and 8.0:1 at night), as GIDEON's
-palettes were fitted. Fonts: Shippori Mincho 800 (the name), Inter (text), JetBrains Mono (code).
+palettes were fitted. Fonts: the family's `docs/.vitepress/theme/fonts.css` (since 2026-12-06): IBM Plex Sans 560, tracking -0.025em
+(the name and the headings), IBM Plex Sans (text), IBM Plex Mono (code), self-hosted; before, Shippori Mincho 800,
+Inter and JetBrains Mono.
 
 ## Where it is used
 
