@@ -3,18 +3,20 @@
     cd docs/brand/generator && python3 bundle.py
 
 Needs numpy, and rsvg-convert (librsvg) or inkscape for the PNG favicons. Writes out/ruth-identity/ (ignored;
-RUTH_BRAND_OUT moves it): copy what changed into docs/public/ and docs/.vitepress/theme/. Rerun as committed, it
+RUTH_BRAND_OUT moves it): copy what changed into docs/public/ (the feature icons into docs/public/icons/) and
+docs/.vitepress/theme/. Rerun as committed, it
 reproduces every SVG of docs/public byte for byte (the PNGs depend on the rasteriser).
 """
 import os, json, shutil, subprocess
 from marks import mark_aze, mark_small, AMR_OPS
+from icons import icon, ICONS, NAMES
 from pal import cr, fit, shift, WASHI, NIGHT
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(os.environ.get("RUTH_BRAND_OUT", os.path.join(HERE, "out")), "ruth-identity")
 shutil.rmtree(OUT, ignore_errors=True)
 PUB = f"{OUT}/docs/public"; THEME = f"{OUT}/docs/.vitepress/theme"
-os.makedirs(PUB, exist_ok=True); os.makedirs(THEME, exist_ok=True)
+os.makedirs(f"{PUB}/icons", exist_ok=True); os.makedirs(THEME, exist_ok=True)
 
 # akane, madder: the accent fitted to the family's contrast targets (pal.py, as GIDEON's palettes): fills >= 4.8:1 and
 # links >= 5.5:1 on washi; >= 7.0:1 and >= 8.0:1 on the family's silver-ink night ground
@@ -51,6 +53,11 @@ for suf, p in (("", W), ("-dark", N)):
     files[f"logo{suf}.svg"] = svgfile(M, p, "0 0 64 64", "RUTH")
     files[f"logo-nav{suf}.svg"] = svgfile(S, p, NAV_VB, "RUTH")
     files[f"favicon{suf}.svg"] = svgfile(S, p, FAV_VB, "RUTH", rect=(cx - T/2, cy - T/2, T, T * 0.19))
+# the feature icons of the landing page (icons.py), 24x24
+for i, nm in enumerate(NAMES):
+    L = icon(i)
+    for suf, p in (("", W), ("-dark", N)):
+        files[f"icons/{nm}{suf}.svg"] = svgfile(L, p, "0 0 24 24", ICONS[i], prec=2)
 for fn, t in files.items():
     open(f"{PUB}/{fn}", "w").write(t)
 

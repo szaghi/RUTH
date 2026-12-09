@@ -12,7 +12,7 @@ This directory is the source of record. It is not part of the site (`srcExclude:
 | File | What |
 |---|---|
 | `tokens.json` | every colour with its contrast on its ground, the fonts, the AMR levels |
-| `generator/` | the Python that draws every stroke: `bundle.py` writes the marks, the favicons, the theme and the tokens |
+| `generator/` | the Python that draws every stroke: `bundle.py` writes the marks, the favicons, the feature icons, the theme and the tokens |
 
 ## Tokens
 
@@ -39,6 +39,7 @@ Inter and JetBrains Mono.
 | `logo.svg`, `logo-dark.svg` | the landing hero (`docs/index.md`), the README |
 | `logo-nav.svg`, `logo-nav-dark.svg` | the navbar (`config.mts`, `themeConfig.logo`) |
 | `favicon.svg`, `favicon-dark.svg`, `favicon-16.png`, `favicon-32.png`, `apple-touch-icon.png` | `config.mts`, `head` |
+| `icons/<name>.svg`, `icons/<name>-dark.svg` (`exact`, `bitwise`, `loops`, `layers`, `scheme`, `cpu-gpu`) | the landing features (`docs/index.md`) |
 
 The theme is `docs/.vitepress/theme/custom.css` and `index.ts`, both written by the generator.
 
@@ -56,7 +57,9 @@ cd docs/brand/generator
 python3 bundle.py        # needs numpy, and rsvg-convert (librsvg) or inkscape for the PNG favicons
 ```
 
-It writes `out/ruth-identity/` (ignored; `RUTH_BRAND_OUT` moves it): copy what changed into `docs/public/`,
-`docs/.vitepress/theme/` and `docs/brand/tokens.json`. Rerun as committed, it reproduces every SVG of `docs/public`,
-the theme and the tokens byte for byte; the PNGs depend on the rasteriser. `brush.py` and `pal.py` are the family's,
-copied from GIDEON's generator unchanged; `marks.py` draws RUTH's mark with GIDEON's AMR ground and seal construction.
+It writes `out/ruth-identity/` (ignored; `RUTH_BRAND_OUT` moves it): copy what changed into `docs/public/` (and
+`docs/public/icons/`), `docs/.vitepress/theme/` and `docs/brand/tokens.json`. Rerun as committed, it reproduces
+every SVG of `docs/public`, the theme and the tokens byte for byte; the PNGs depend on the rasteriser. `brush.py`
+and `pal.py` are the family's, copied from GIDEON's generator unchanged; `marks.py` draws RUTH's mark with GIDEON's
+AMR ground and seal construction; `icons.py` draws the six feature icons (24×24, ink, madder and mesh) with GIDEON's
+icon construction.
