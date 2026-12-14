@@ -48,9 +48,18 @@ and pass them (gfortran 16.2, 2026-12-04): the vortex at order 5.195 (their erro
 problem along x and y bitwise equal, configuration 3 admissible with diagonal asymmetries 9.4e-15 (HLLEM), 1.2e-14
 (two-shock), 1.7e-14 (Roe), 9.5e-15 (tuned HLLC).
 
-**The two low-Mach HLLC variants are not in the 2D program.** On configuration 3 their asymmetry crosses the gate of
-1e-12 of the field: Chen's 1.07e-12 with gfortran, Thornber's 6.1e-13 with gfortran but 1.11e-12 with nvfortran. Their
-face fluxes are bitwise symmetric under the x-y swap (a probe of $10^6$ pairs): the asymmetry is the scheme's own
-roundoff (HLLC's run: 1.2e-14), and the measured figures suggest it grows further under the less dissipative fluxes, by
-a compiler-dependent amount; that mechanism is not tested. The gate was decided before the first run and is not
-widened; both variants run in the 1D program, where they pass every gate.
+**The two low-Mach HLLC variants have a symmetry tolerance of their own.** On configuration 3 their asymmetry crosses
+the gate of 1e-12 of the field the other fluxes meet. Their face fluxes are bitwise symmetric under the x-y swap (a probe
+of $10^6$ pairs): the asymmetry is the scheme's own roundoff (HLLC's run: 1.2e-14), and the measured figures suggest it
+grows further under the less dissipative fluxes, by a compiler-dependent amount; that mechanism is not tested. They left
+the 2D program on 2026-12-04 and came back on 2026-12-13 (szaghi/adam#167, decision D12 B) with a tolerance of ten
+times the largest asymmetry measured over the compiler matrix, set after the measurement:
+
+| Compiler | Thornber | Chen (APC) | HLLC |
+|---|---|---|---|
+| gfortran 16.2, optimised and debug | 6.13e-13 | 1.07e-12 | 1.23e-14 |
+| nvfortran 26.9 | 1.11e-12 | 1.10e-12 | 1.20e-14 |
+| ifx | 6.13e-13 | 1.07e-12 | 1.23e-14 |
+
+`TOL_SYMMETRY_LOWMACH = 1.11e-11`. Their other gates are the common ones: the vortex at order 5.195 (Thornber) and
+5.187 (Chen), Sod's problem along x and y bitwise equal at first and fifth order (gfortran).

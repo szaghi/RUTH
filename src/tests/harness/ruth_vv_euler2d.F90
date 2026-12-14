@@ -13,29 +13,34 @@ program ruth_vv_euler2d
 !<    and its cyclic tangents tell the two sweeps apart;
 !< 3. Lax & Liu's configuration 3 (four shocks; the quadrant states of Kurganov & Tadmor 2002, centre (0.5, 0.5),
 !<    t = 0.3, 100 by 100 cells, transmissive, fifth order with the limiter): no stage has a cell with rho <= 0 or
-!<    p <= 0, and the solution is symmetric about the diagonal (u and v swapped) to 1e-12 of the field's size.
+!<    p <= 0, and the solution is symmetric about the diagonal (u and v swapped) to 1e-12 of the field's size; the two
+!<    low-Mach HLLC variants to TOL_SYMMETRY_LOWMACH (below).
 !<
 !< With a directory argument, writes `euler2d-config3.dat` (x, y, rho) there, for docs/scripts/make_doc_figures.py.
 !<
 !< Usage: ruth_vv_euler2d [directory]
 use penf,            only : I4P, I8P, R_P
 use ruth,            only : RUTH_EULER_SOLVER_HLL, RUTH_EULER_SOLVER_HLLC, RUTH_EULER_SOLVER_LLF
-use ruth_vv_harness, only : GAMMA, NG, NV, FLUX_EXACT, FLUX_HLLEM, FLUX_TWO_SHOCK, FLUX_ROE_HH, &
-                            FLUX_HLLC_FAST, BC_PERIODIC, BC_TRANSMISSIVE, conservative, dt_2d, step_2d
+use ruth_vv_harness, only : GAMMA, NG, NV, FLUX_EXACT, FLUX_HLLEM, FLUX_TWO_SHOCK, FLUX_ROE_HH, FLUX_THORNBER, &
+                            FLUX_APC, FLUX_HLLC_FAST, BC_PERIODIC, BC_TRANSMISSIVE, conservative, dt_2d, step_2d
 implicit none
 
-! The two low-Mach HLLC variants are not here: on configuration 3 their solutions' diagonal asymmetry crosses the gate
-! (1e-12 of the field, decided before the first run): Chen et al.'s 1.07e-12 with gfortran, Thornber et al.'s 6.1e-13
-! with gfortran but 1.11e-12 with nvfortran (HLLC: 1.2e-14). Their face fluxes are bitwise symmetric under the x-y swap
-! (a probe of 10^6 pairs, 2026-12-04): the scheme's own roundoff asymmetry grows further under the less dissipative
-! fluxes, by a compiler-dependent amount. Night 2026-12-04 leaves the gate's fate for such fluxes to the owner; the 1D
-! program runs them.
-integer(I4P),  parameter :: FLUXES(8) = [FLUX_EXACT, RUTH_EULER_SOLVER_LLF, RUTH_EULER_SOLVER_HLL,          &
-                                         RUTH_EULER_SOLVER_HLLC, FLUX_HLLEM, FLUX_TWO_SHOCK, FLUX_ROE_HH,        &
-                                         FLUX_HLLC_FAST] !< RUTH's solvers under test.
-character(16), parameter :: FLUX_NAMES(8) = ['exact           ', 'llf             ', 'hll             ', &
-                                             'hllc            ', 'hllem           ', 'two-shock       ', &
-                                             'roe-hh          ', 'hllc-fast       '] !< Their names.
+! The two low-Mach HLLC variants have a symmetry tolerance of their own (szaghi/adam#167, decision D12 B): on
+! configuration 3 their solutions' diagonal asymmetry crosses the 1e-12 of the other fluxes (Chen et al.'s 1.07e-12 with
+! gfortran, Thornber et al.'s 1.11e-12 with nvfortran, night 2026-12-04; HLLC 1.2e-14) while their face fluxes are
+! bitwise symmetric under the x-y swap (a probe of 10^6 pairs): the scheme's own roundoff asymmetry, less damped by the
+! less dissipative fluxes, by a compiler-dependent amount. The tolerance is ten times the largest asymmetry measured over
+! the compiler matrix, set after the measurement (night 2026-12-13; Thornber's | Chen's): gfortran 16.2 6.13e-13 |
+! 1.07e-12, its debug mode the same, nvfortran 26.9 1.11e-12 | 1.10e-12, ifx 6.13e-13 | 1.07e-12.
+real(R_P),     parameter :: TOL_SYMMETRY = 1.e-12_R_P         !< Diagonal symmetry, relative to the field's size.
+real(R_P),     parameter :: TOL_SYMMETRY_LOWMACH = 1.11e-11_R_P !< The same, the low-Mach HLLC variants.
+integer(I4P),  parameter :: FLUXES(10) = [FLUX_EXACT, RUTH_EULER_SOLVER_LLF, RUTH_EULER_SOLVER_HLL,         &
+                                          RUTH_EULER_SOLVER_HLLC, FLUX_HLLEM, FLUX_TWO_SHOCK, FLUX_ROE_HH,       &
+                                          FLUX_THORNBER, FLUX_APC, FLUX_HLLC_FAST] !< RUTH's solvers under test.
+character(16), parameter :: FLUX_NAMES(10) = ['exact           ', 'llf             ', 'hll             ', &
+                                              'hllc            ', 'hllem           ', 'two-shock       ', &
+                                              'roe-hh          ', 'hllc-thornber   ', 'hllc-apc        ', &
+                                              'hllc-fast       '] !< Their names.
 real(R_P),     parameter :: PI = acos(-1._R_P)                !< Pi.
 character(512)           :: directory                         !< Output directory of the figure data (empty: none).
 integer(I4P)             :: failures, checks                  !< Gates failed, gates checked.
@@ -232,7 +237,11 @@ contains
    print '(A,A,A,L1,A,ES9.2,A,I0)', '# ', name, ' configuration 3: admissible ', ok, ', asymmetry ', &
                                     asymmetry / size_, ', fallbacks ', nfallback
    call gate(ok, name//': configuration 3, every stage admissible')
-   call gate(asymmetry <= 1.e-12_R_P * size_, name//': configuration 3, symmetric about the diagonal')
+   if (flux_id == FLUX_THORNBER .or. flux_id == FLUX_APC) then
+      call gate(asymmetry <= TOL_SYMMETRY_LOWMACH * size_, name//': configuration 3, symmetric about the diagonal')
+   else
+      call gate(asymmetry <= TOL_SYMMETRY * size_, name//': configuration 3, symmetric about the diagonal')
+   endif
    if (len_trim(directory) > 0 .and. name == 'exact') then
       open(newunit=unit, file=trim(directory)//'/euler2d-config3.dat', action='write', status='replace')
       write(unit, '(A)') '# Lax & Liu configuration 3, t = 0.3, 100 x 100, fifth order: x, y, rho'
