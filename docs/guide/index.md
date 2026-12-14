@@ -26,7 +26,7 @@ The decisions that shape every kernel, taken on 2026-11-30 and recorded with the
 | D3 | Advected components (5, 6, 9 or 10 variables) | One kernel with an `nv` dummy, its locals sized by a named cap; if it costs more than 3 % against a fixed-width instance, per-width kernels generated from one body. |
 | D4 | Run-time selection | A `pure`, device-callable dispatcher per system (Euler, barotropic Euler, MHD), never one across systems, next to the named kernels. |
 | D5 | The equation of state | Three layers: core kernels on each side's state, pressure, sound speed and outer speeds, with no equation of state inside; speed kernels per equation of state; ideal-gas entry points that call the core. No procedure dummies: they are not device code. |
-| D6 | Sums independent of the axis order | Adopted after v0.1.0, as MHD has them, unless they cost more than 3 %. |
+| D6 | Sums independent of the axis order | Adopted after v0.1.0, as MHD has them, unless they cost more than 3 %. Tried at step 6.5 (2026-12-13): rotation-exact, but 1.08–1.32 of FLUME's kernels on a core and up to 1.09 on an A30, so not adopted ([the record](https://github.com/szaghi/RUTH/blob/main/notes/axis-order-sums-6.5.md)). |
 | D7 | The mark | *Aze*, two paddies and the ridge between them, water crossing it in madder (*akane*). |
 
 What ADAM holds today, and what is wrong with it, is in the

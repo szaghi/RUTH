@@ -13,7 +13,7 @@ are deterministic on every compiler: no `random_number`.
 | gfortran, single precision | 3.1e-6 | 1e-4 |
 
 **A golden file is never edited.** `ruth_test_golden --write` refuses to overwrite an existing file; a change of the
-arithmetic that moves the values (the order-independent sums of step 6.5, say) writes `ruth_golden_v2.txt` in a commit
+arithmetic that moves the values (the order-independent sums step 6.5 tried, say) writes `ruth_golden_v2.txt` in a commit
 that says why, and the test moves to it.
 
 ## Phase 5 (G5)

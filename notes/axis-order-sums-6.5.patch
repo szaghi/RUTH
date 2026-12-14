@@ -1,0 +1,580 @@
+diff -ruN '--exclude=third_party' '--exclude=node_modules' '--exclude=.vitepress' /tmp/tmp.4GV0gGmHEa/src/lib/ruth_euler_exact.F90 src/lib/ruth_euler_exact.F90
+--- a/src/lib/ruth_euler_exact.F90	2026-12-09 13:28:49.000000000 +0100
++++ b/src/lib/ruth_euler_exact.F90	2026-12-13 21:55:18.095870295 +0100
+@@ -215,7 +215,7 @@
+       ut1 = qR(RUTH_IQ_RU+d1-1) / qR(RUTH_IQ_R)
+       ut2 = qR(RUTH_IQ_RU+d2-1) / qR(RUTH_IQ_R)
+    endif
+-   e = p / (gamma - 1._R_P) + 0.5_R_P * r * (un**2 + ut1**2 + ut2**2)
++   e = p / (gamma - 1._R_P) + 0.5_R_P * r * ruth_euler_sum3(un**2, ut1**2, ut2**2)
+    f(RUTH_IQ_R)        = r * un
+    f(RUTH_IQ_RU+d-1)   = r * un * un + p
+    f(RUTH_IQ_RU+d1-1)  = r * un * ut1
+@@ -354,6 +354,9 @@
+    if (.not.(q(RUTH_IQ_R) > 0._R_P)) return
+    r = q(RUTH_IQ_R)
+    un = q(RUTH_IQ_RU+d-1) / r
+-   p = (gamma - 1._R_P) * (q(RUTH_IQ_RE) - 0.5_R_P * (q(RUTH_IQ_RU)**2 + q(RUTH_IQ_RU+1)**2 + q(RUTH_IQ_RU+2)**2) / r)
++   p = (gamma - 1._R_P) * (q(RUTH_IQ_RE) - 0.5_R_P *                                                      &
++       ruth_euler_sum3(q(RUTH_IQ_RU)**2, q(RUTH_IQ_RU+1)**2, q(RUTH_IQ_RU+2)**2) / r)
+    endsubroutine primitive_1d
++#include "ruth_euler_sum3.INC"
++
+ endmodule ruth_euler_exact
+diff -ruN '--exclude=third_party' '--exclude=node_modules' '--exclude=.vitepress' /tmp/tmp.4GV0gGmHEa/src/lib/ruth_euler.F90 src/lib/ruth_euler.F90
+--- a/src/lib/ruth_euler.F90	2026-12-09 13:28:49.000000000 +0100
++++ b/src/lib/ruth_euler.F90	2026-12-13 21:54:00.100031525 +0100
+@@ -38,4 +38,6 @@
+ #include "ruth_euler_any.INC"
+ #include "ruth_euler_system.INC"
+ 
++#include "ruth_euler_sum3.INC"
++
+ endmodule ruth_euler
+diff -ruN '--exclude=third_party' '--exclude=node_modules' '--exclude=.vitepress' /tmp/tmp.4GV0gGmHEa/src/lib/ruth_euler_hllc_fast.INC src/lib/ruth_euler_hllc_fast.INC
+--- a/src/lib/ruth_euler_hllc_fast.INC	2026-12-09 13:28:49.000000000 +0100
++++ b/src/lib/ruth_euler_hllc_fast.INC	2026-12-13 21:54:00.099449727 +0100
+@@ -36,8 +36,8 @@
+    riR = 1._R_P / qR(RUTH_IQ_R)
+    uL(1) = qL(RUTH_IQ_RU) * riL ; uL(2) = qL(RUTH_IQ_RV) * riL ; uL(3) = qL(RUTH_IQ_RW) * riL
+    uR(1) = qR(RUTH_IQ_RU) * riR ; uR(2) = qR(RUTH_IQ_RV) * riR ; uR(3) = qR(RUTH_IQ_RW) * riR
+-   pL = (gamma - 1._R_P) * (qL(RUTH_IQ_RE) - 0.5_R_P * qL(RUTH_IQ_R) * (uL(1)**2 + uL(2)**2 + uL(3)**2))
+-   pR = (gamma - 1._R_P) * (qR(RUTH_IQ_RE) - 0.5_R_P * qR(RUTH_IQ_R) * (uR(1)**2 + uR(2)**2 + uR(3)**2))
++   pL = (gamma - 1._R_P) * (qL(RUTH_IQ_RE) - 0.5_R_P * qL(RUTH_IQ_R) * ruth_euler_sum3(uL(1)**2, uL(2)**2, uL(3)**2))
++   pR = (gamma - 1._R_P) * (qR(RUTH_IQ_RE) - 0.5_R_P * qR(RUTH_IQ_R) * ruth_euler_sum3(uR(1)**2, uR(2)**2, uR(3)**2))
+    aL = sqrt(gamma * pL * riL)
+    aR = sqrt(gamma * pR * riR)
+    hL = (qL(RUTH_IQ_RE) + pL) * riL
+@@ -50,7 +50,7 @@
+    ua(2) = (wL * uL(2) + wR * uR(2)) * w
+    ua(3) = (wL * uL(3) + wR * uR(3)) * w
+    ha = (wL * hL + wR * hR) * w
+-   aa = sqrt((gamma - 1._R_P) * (ha - 0.5_R_P * (ua(1)**2 + ua(2)**2 + ua(3)**2)))
++   aa = sqrt((gamma - 1._R_P) * (ha - 0.5_R_P * ruth_euler_sum3(ua(1)**2, ua(2)**2, ua(3)**2)))
+    sL = min(uL(d) - aL, ua(d) - aa)
+    sR = max(uR(d) + aR, ua(d) + aa)
+    ! Batten's contact speed
+diff -ruN '--exclude=third_party' '--exclude=node_modules' '--exclude=.vitepress' /tmp/tmp.4GV0gGmHEa/src/lib/ruth_euler_hllc_lowmach.F90 src/lib/ruth_euler_hllc_lowmach.F90
+--- a/src/lib/ruth_euler_hllc_lowmach.F90	2026-12-09 13:28:49.000000000 +0100
++++ b/src/lib/ruth_euler_hllc_lowmach.F90	2026-12-13 21:55:18.095921873 +0100
+@@ -61,10 +61,10 @@
+       mL(RUTH_IQ_RU+c) = qL(RUTH_IQ_R) * (vm + vd)
+       mR(RUTH_IQ_RU+c) = qR(RUTH_IQ_R) * (vm - vd)
+    enddo
+-   mL(RUTH_IQ_RE) = qaL(RUTH_IA_P) / (gamma - 1._R_P) + 0.5_R_P * (mL(RUTH_IQ_RU)**2 + mL(RUTH_IQ_RU+1)**2 + &
+-                                                                    mL(RUTH_IQ_RU+2)**2) / qL(RUTH_IQ_R)
+-   mR(RUTH_IQ_RE) = qaR(RUTH_IA_P) / (gamma - 1._R_P) + 0.5_R_P * (mR(RUTH_IQ_RU)**2 + mR(RUTH_IQ_RU+1)**2 + &
+-                                                                    mR(RUTH_IQ_RU+2)**2) / qR(RUTH_IQ_R)
++   mL(RUTH_IQ_RE) = qaL(RUTH_IA_P) / (gamma - 1._R_P) + 0.5_R_P *                                         &
++                    ruth_euler_sum3(mL(RUTH_IQ_RU)**2, mL(RUTH_IQ_RU+1)**2, mL(RUTH_IQ_RU+2)**2) / qL(RUTH_IQ_R)
++   mR(RUTH_IQ_RE) = qaR(RUTH_IA_P) / (gamma - 1._R_P) + 0.5_R_P *                                         &
++                    ruth_euler_sum3(mR(RUTH_IQ_RU)**2, mR(RUTH_IQ_RU+1)**2, mR(RUTH_IQ_RU+2)**2) / qR(RUTH_IQ_R)
+    call ruth_euler_hllc(nv=nv, gamma=gamma, d=d, qL=mL(1:nv), qR=mR(1:nv), f=f)
+    endsubroutine ruth_euler_hllc_thornber
+ 
+@@ -105,7 +105,11 @@
+    !$acc routine seq
+    !$omp declare target
+ 
+-   z = min(1._R_P, max(sqrt(qaL(RUTH_IA_U)**2 + qaL(RUTH_IA_U+1)**2 + qaL(RUTH_IA_U+2)**2) / qaL(RUTH_IA_A), &
+-                       sqrt(qaR(RUTH_IA_U)**2 + qaR(RUTH_IA_U+1)**2 + qaR(RUTH_IA_U+2)**2) / qaR(RUTH_IA_A)))
++   z = min(1._R_P, max(sqrt(ruth_euler_sum3(qaL(RUTH_IA_U)**2, qaL(RUTH_IA_U+1)**2, qaL(RUTH_IA_U+2)**2)) &
++                            / qaL(RUTH_IA_A),                                                                  &
++                       sqrt(ruth_euler_sum3(qaR(RUTH_IA_U)**2, qaR(RUTH_IA_U+1)**2, qaR(RUTH_IA_U+2)**2)) &
++                            / qaR(RUTH_IA_A)))
+    endfunction local_mach
++#include "ruth_euler_sum3.INC"
++
+ endmodule ruth_euler_hllc_lowmach
+diff -ruN '--exclude=third_party' '--exclude=node_modules' '--exclude=.vitepress' /tmp/tmp.4GV0gGmHEa/src/lib/ruth_euler_solver_roe.F90 src/lib/ruth_euler_solver_roe.F90
+--- a/src/lib/ruth_euler_solver_roe.F90	2026-12-09 13:28:49.000000000 +0100
++++ b/src/lib/ruth_euler_solver_roe.F90	2026-12-13 21:55:18.095719156 +0100
+@@ -151,8 +151,11 @@
+    ok = rs > 0._R_P
+    if (.not.ok) return
+    us = qs(RUTH_IQ_RU+d-1) / rs
+-   ps = (gamma - 1._R_P) * (qs(RUTH_IQ_RE) - 0.5_R_P * (qs(RUTH_IQ_RU)**2 + qs(RUTH_IQ_RU+1)**2 + qs(RUTH_IQ_RU+2)**2) / rs)
++   ps = (gamma - 1._R_P) * (qs(RUTH_IQ_RE) - 0.5_R_P *                                                    &
++        ruth_euler_sum3(qs(RUTH_IQ_RU)**2, qs(RUTH_IQ_RU+1)**2, qs(RUTH_IQ_RU+2)**2) / rs)
+    ok = ps > 0._R_P
+    if (ok) as = sqrt(gamma * ps / rs)
+    endsubroutine star
++#include "ruth_euler_sum3.INC"
++
+ endmodule ruth_euler_solver_roe
+diff -ruN '--exclude=third_party' '--exclude=node_modules' '--exclude=.vitepress' /tmp/tmp.4GV0gGmHEa/src/lib/ruth_euler_solvers_any.F90 src/lib/ruth_euler_solvers_any.F90
+--- a/src/lib/ruth_euler_solvers_any.F90	2026-12-09 13:28:49.000000000 +0100
++++ b/src/lib/ruth_euler_solvers_any.F90	2026-12-13 21:54:00.100271989 +0100
+@@ -21,4 +21,6 @@
+ #include "ruth_euler_any.INC"
+ #include "ruth_euler_solvers.INC"
+ #include "ruth_euler_hllc_fast.INC"
++#include "ruth_euler_sum3.INC"
++
+ endmodule ruth_euler_solvers_any
+diff -ruN '--exclude=third_party' '--exclude=node_modules' '--exclude=.vitepress' /tmp/tmp.4GV0gGmHEa/src/lib/ruth_euler_solvers_nv10.F90 src/lib/ruth_euler_solvers_nv10.F90
+--- a/src/lib/ruth_euler_solvers_nv10.F90	2026-12-09 13:28:49.000000000 +0100
++++ b/src/lib/ruth_euler_solvers_nv10.F90	2026-12-13 21:54:00.100223219 +0100
+@@ -55,4 +55,6 @@
+ #include "ruth_euler_speeds.INC"
+ #include "ruth_euler_solvers.INC"
+ #include "ruth_euler_hllc_fast.INC"
++#include "ruth_euler_sum3.INC"
++
+ endmodule ruth_euler_solvers_nv10
+diff -ruN '--exclude=third_party' '--exclude=node_modules' '--exclude=.vitepress' /tmp/tmp.4GV0gGmHEa/src/lib/ruth_euler_solvers_nv5.F90 src/lib/ruth_euler_solvers_nv5.F90
+--- a/src/lib/ruth_euler_solvers_nv5.F90	2026-12-09 13:28:49.000000000 +0100
++++ b/src/lib/ruth_euler_solvers_nv5.F90	2026-12-13 21:54:00.100077091 +0100
+@@ -67,4 +67,6 @@
+ #include "ruth_euler_speeds.INC"
+ #include "ruth_euler_solvers.INC"
+ #include "ruth_euler_hllc_fast.INC"
++#include "ruth_euler_sum3.INC"
++
+ endmodule ruth_euler_solvers_nv5
+diff -ruN '--exclude=third_party' '--exclude=node_modules' '--exclude=.vitepress' /tmp/tmp.4GV0gGmHEa/src/lib/ruth_euler_solvers_nv6.F90 src/lib/ruth_euler_solvers_nv6.F90
+--- a/src/lib/ruth_euler_solvers_nv6.F90	2026-12-09 13:28:49.000000000 +0100
++++ b/src/lib/ruth_euler_solvers_nv6.F90	2026-12-13 21:54:00.100129450 +0100
+@@ -55,4 +55,6 @@
+ #include "ruth_euler_speeds.INC"
+ #include "ruth_euler_solvers.INC"
+ #include "ruth_euler_hllc_fast.INC"
++#include "ruth_euler_sum3.INC"
++
+ endmodule ruth_euler_solvers_nv6
+diff -ruN '--exclude=third_party' '--exclude=node_modules' '--exclude=.vitepress' /tmp/tmp.4GV0gGmHEa/src/lib/ruth_euler_solvers_nv9.F90 src/lib/ruth_euler_solvers_nv9.F90
+--- a/src/lib/ruth_euler_solvers_nv9.F90	2026-12-09 13:28:49.000000000 +0100
++++ b/src/lib/ruth_euler_solvers_nv9.F90	2026-12-13 21:54:00.100173669 +0100
+@@ -55,4 +55,6 @@
+ #include "ruth_euler_speeds.INC"
+ #include "ruth_euler_solvers.INC"
+ #include "ruth_euler_hllc_fast.INC"
++#include "ruth_euler_sum3.INC"
++
+ endmodule ruth_euler_solvers_nv9
+diff -ruN '--exclude=third_party' '--exclude=node_modules' '--exclude=.vitepress' /tmp/tmp.4GV0gGmHEa/src/lib/ruth_euler_solver_two_shock.F90 src/lib/ruth_euler_solver_two_shock.F90
+--- a/src/lib/ruth_euler_solver_two_shock.F90	2026-12-09 13:28:49.000000000 +0100
++++ b/src/lib/ruth_euler_solver_two_shock.F90	2026-12-13 21:55:18.095807259 +0100
+@@ -99,7 +99,7 @@
+       ut1 = qR(RUTH_IQ_RU+d1-1) / qR(RUTH_IQ_R)
+       ut2 = qR(RUTH_IQ_RU+d2-1) / qR(RUTH_IQ_R)
+    endif
+-   e = p / (gamma - 1._R_P) + 0.5_R_P * r * (un**2 + ut1**2 + ut2**2)
++   e = p / (gamma - 1._R_P) + 0.5_R_P * r * ruth_euler_sum3(un**2, ut1**2, ut2**2)
+    f(RUTH_IQ_R)        = r * un
+    f(RUTH_IQ_RU+d-1)   = r * un * un + p
+    f(RUTH_IQ_RU+d1-1)  = r * un * ut1
+@@ -145,6 +145,9 @@
+    if (.not.(q(RUTH_IQ_R) > 0._R_P)) return
+    r = q(RUTH_IQ_R)
+    un = q(RUTH_IQ_RU+d-1) / r
+-   p = (gamma - 1._R_P) * (q(RUTH_IQ_RE) - 0.5_R_P * (q(RUTH_IQ_RU)**2 + q(RUTH_IQ_RU+1)**2 + q(RUTH_IQ_RU+2)**2) / r)
++   p = (gamma - 1._R_P) * (q(RUTH_IQ_RE) - 0.5_R_P *                                                      &
++       ruth_euler_sum3(q(RUTH_IQ_RU)**2, q(RUTH_IQ_RU+1)**2, q(RUTH_IQ_RU+2)**2) / r)
+    endsubroutine primitive_1d
++#include "ruth_euler_sum3.INC"
++
+ endmodule ruth_euler_solver_two_shock
+diff -ruN '--exclude=third_party' '--exclude=node_modules' '--exclude=.vitepress' /tmp/tmp.4GV0gGmHEa/src/lib/ruth_euler_sum3.INC src/lib/ruth_euler_sum3.INC
+--- a/src/lib/ruth_euler_sum3.INC	1970-01-01 01:00:00.000000000 +0100
++++ b/src/lib/ruth_euler_sum3.INC	2026-12-13 21:54:00.085944739 +0100
+@@ -0,0 +1,14 @@
++   pure function ruth_euler_sum3(a, b, c) result(s)
++   !< Return `a + b + c` summed as (smallest + largest) + median, as `ruth_mhd_sum3`: the result does not depend on the
++   !< order of the arguments and is odd under negation, both bit for bit.
++   !<
++   !< Why: `|u|^2` summed in the fixed x, y, z order rounds differently when the components are permuted, so a problem
++   !< rotated from x to y or z (cyclic tangents) drifts at round-off (ADAM issue #41, MV-4; plan step 6.5). Each Euler
++   !< module that sums three terms includes this body privately, so the call inlines without link-time optimisation.
++   real(R_P), intent(in) :: a, b, c !< Terms.
++   real(R_P)             :: s       !< Sum.
++   !$acc routine seq
++   !$omp declare target
++
++   s = (min(a, b, c) + max(a, b, c)) + max(min(a, b), min(max(a, b), c))
++   endfunction ruth_euler_sum3
+diff -ruN '--exclude=third_party' '--exclude=node_modules' '--exclude=.vitepress' /tmp/tmp.4GV0gGmHEa/src/lib/ruth_euler_system.INC src/lib/ruth_euler_system.INC
+--- a/src/lib/ruth_euler_system.INC	2026-12-09 13:28:49.000000000 +0100
++++ b/src/lib/ruth_euler_system.INC	2026-12-13 21:54:00.099346604 +0100
+@@ -22,7 +22,7 @@
+    qa(RUTH_IA_V) = q(RUTH_IQ_RV) / q(RUTH_IQ_R)
+    qa(RUTH_IA_W) = q(RUTH_IQ_RW) / q(RUTH_IQ_R)
+    qa(RUTH_IA_P) = (gamma - 1._R_P) * (q(RUTH_IQ_RE) - 0.5_R_P * q(RUTH_IQ_R) * &
+-                   (qa(RUTH_IA_U)**2 + qa(RUTH_IA_V)**2 + qa(RUTH_IA_W)**2))
++                   ruth_euler_sum3(qa(RUTH_IA_U)**2, qa(RUTH_IA_V)**2, qa(RUTH_IA_W)**2))
+    qa(RUTH_IA_T) = qa(RUTH_IA_P) / (q(RUTH_IQ_R) * R)
+    qa(RUTH_IA_H) = (q(RUTH_IQ_RE) + qa(RUTH_IA_P)) / q(RUTH_IQ_R)
+    qa(RUTH_IA_A) = sqrt(gamma * qa(RUTH_IA_P) / q(RUTH_IQ_R))
+@@ -90,7 +90,7 @@
+    roe(RUTH_IA_W) = cL * qaL(RUTH_IA_W) + cR * qaR(RUTH_IA_W)
+    roe(RUTH_IA_H) = cL * qaL(RUTH_IA_H) + cR * qaR(RUTH_IA_H)
+    roe(RUTH_IA_A) = sqrt((gamma - 1._R_P) * (roe(RUTH_IA_H) - 0.5_R_P * &
+-                    (roe(RUTH_IA_U)**2 + roe(RUTH_IA_V)**2 + roe(RUTH_IA_W)**2)))
++                    ruth_euler_sum3(roe(RUTH_IA_U)**2, roe(RUTH_IA_V)**2, roe(RUTH_IA_W)**2)))
+    roe(RUTH_IA_P) = roe(RUTH_IA_R) * roe(RUTH_IA_A)**2 / gamma
+    roe(RUTH_IA_T) = 0._R_P
+ #if RK_SCALARS
+@@ -154,7 +154,7 @@
+    a  = qa(RUTH_IA_A)
+    H  = qa(RUTH_IA_H)
+    b2 = (gamma - 1._R_P) / (a * a)
+-   b1 = 0.5_R_P * b2 * (u(1)**2 + u(2)**2 + u(3)**2)
++   b1 = 0.5_R_P * b2 * ruth_euler_sum3(u(1)**2, u(2)**2, u(3)**2)
+    er = 0._R_P
+    el = 0._R_P
+    ! right eigenvectors (columns)
+@@ -171,7 +171,7 @@
+    er(1+d1,3) = 1._R_P
+    er(1+d2,4) = 1._R_P
+    er(5,1)    = H - a * u(d)
+-   er(5,2)    = 0.5_R_P * (u(1)**2 + u(2)**2 + u(3)**2)
++   er(5,2)    = 0.5_R_P * ruth_euler_sum3(u(1)**2, u(2)**2, u(3)**2)
+    er(5,3)    = u(d1)
+    er(5,4)    = u(d2)
+    er(5,5)    = H + a * u(d)
+@@ -222,5 +222,5 @@
+    q(RUTH_IQ_RU) = r * u
+    q(RUTH_IQ_RV) = r * v
+    q(RUTH_IQ_RW) = r * w
+-   q(RUTH_IQ_RE) = p / (gamma - 1._R_P) + 0.5_R_P * r * (u**2 + v**2 + w**2)
++   q(RUTH_IQ_RE) = p / (gamma - 1._R_P) + 0.5_R_P * r * ruth_euler_sum3(u**2, v**2, w**2)
+    endsubroutine RK_P2C
+diff -ruN '--exclude=third_party' '--exclude=node_modules' '--exclude=.vitepress' /tmp/tmp.4GV0gGmHEa/src/tests/ruth_test_adam_euler_system.F90 src/tests/ruth_test_adam_euler_system.F90
+--- a/src/tests/ruth_test_adam_euler_system.F90	2026-12-09 13:28:49.000000000 +0100
++++ b/src/tests/ruth_test_adam_euler_system.F90	2026-12-13 22:13:53.642606039 +0100
+@@ -1,6 +1,6 @@
+-!< RUTH test: the Euler system layer is FLUME's, bit for bit (plan #1, step 2.2; decision D2).
++!< RUTH test: the Euler system layer is FLUME's to round-off (plan #1, steps 2.2 and 6.5; decision D2).
+ program ruth_test_adam_euler_system
+-!< RUTH test: the Euler system layer is FLUME's, bit for bit (plan #1, step 2.2; decision D2).
++!< RUTH test: the Euler system layer is FLUME's to round-off (plan #1, steps 2.2 and 6.5; decision D2).
+ !<
+ !< On 10,000 random pairs of admissible states, for each width FLUME instantiates (5, 6, 9, 10) and in the three
+ !< directions, every value RUTH's routines return is compared bit for bit with the frozen FLUME routine of that width:
+@@ -9,6 +9,10 @@
+ !< the width (`ruth_euler_<routine>_nv<width>`, szaghi/adam#167 step 0.1), the latter called with FLUME's keywords, as
+ !< FLUME calls them once it imports them under its own names.
+ !< Uses the frozen copies: FoBiS-only, R8P modes only.
++!< Since plan step 6.5 RUTH sums three terms independently of their order and FLUME's frozen kernels sum x, y, z:
++!< the values differ by round-off, amplified where the pressure cancels (kinetic energy >> p). The check is the
++!< largest difference relative to the compared array's size, at most TOL_ADAM_REL = 1e-12 (szaghi/adam#167 3.2,
++!< the owner's amendment of the 4-ulp clause, pending); the bitwise count is printed as the record.
+ use adam_flume_euler_library,       only : f5_c2a=>conservative_to_auxiliary, f5_p2c=>primitive_to_conservative,      &
+                                            f5_flux=>compute_flux, f5_eval=>compute_eigenvalues,                     &
+                                            f5_evec=>compute_eigenvectors, f5_roe=>compute_roe_average
+@@ -45,19 +49,23 @@
+ real(R8P),    parameter :: R_GAS = 287.05_R8P   !< Gas constant (the temperature).
+ integer(I8P)            :: compared             !< Values compared.
+ integer(I8P)            :: differing            !< Values that differ bitwise.
++real(R8P)               :: worst                !< Largest difference relative to the compared array's size.
++real(R8P),    parameter :: TOL_ADAM_REL = 1.e-12_R8P !< Its bound.
+ 
+ call ruth_test_seed('ruth_test_adam_euler_system')
+ compared = 0_I8P
+ differing = 0_I8P
++worst = 0._R8P
+ call width_5
+ call width_6
+ call width_9
+ call width_10
+-if (differing > 0_I8P) then
+-   print '(A,I0,A,I0,A)', 'ruth_test_adam_euler_system: ', differing, ' of ', compared, ' values differ bitwise'
++print '(A,I0,A,I0,A,ES10.2)', '# ', differing, ' of ', compared, ' values differ bitwise, largest relative ', worst
++if (worst > TOL_ADAM_REL) then
++   print '(A,ES10.2)', 'ruth_test_adam_euler_system: above the bound ', TOL_ADAM_REL
+    error stop 1
+ endif
+-print '(A,I0,A)', 'ruth_test_adam_euler_system: ok (0 of ', compared, ' values differ bitwise)'
++print '(A,I0,A)', 'ruth_test_adam_euler_system: ok (', compared, ' values)'
+ 
+ contains
+    subroutine compare(label, a, b)
+@@ -72,6 +80,7 @@
+    do i=1, size(a)
+       compared = compared + 1_I8P
+       if (transfer(a(i), 0_I8P) /= transfer(b(i), 0_I8P)) differing = differing + 1_I8P
++      worst = max(worst, abs(a(i) - b(i)) / max(maxval(abs(b)), tiny(1._R8P)))
+    enddo
+    if (differing > before .and. before < 10_I8P) print '(A,A,I0,A)', label, ': ', differing - before, ' values differ'
+    endsubroutine compare
+diff -ruN '--exclude=third_party' '--exclude=node_modules' '--exclude=.vitepress' /tmp/tmp.4GV0gGmHEa/src/tests/ruth_test_adam.F90 src/tests/ruth_test_adam.F90
+--- a/src/tests/ruth_test_adam.F90	2026-12-09 13:28:49.000000000 +0100
++++ b/src/tests/ruth_test_adam.F90	2026-12-13 22:13:53.641171500 +0100
+@@ -1,6 +1,6 @@
+-!< RUTH test: LLF, HLL and HLLC are FLUME's, bit for bit (plan #1, step 3.2; decision D2).
++!< RUTH test: LLF, HLL and HLLC are FLUME's to round-off (plan #1, steps 3.2 and 6.5; decision D2).
+ program ruth_test_adam
+-!< RUTH test: LLF, HLL and HLLC are FLUME's, bit for bit (plan #1, step 3.2; decision D2).
++!< RUTH test: LLF, HLL and HLLC are FLUME's to round-off (plan #1, steps 3.2 and 6.5; decision D2).
+ !<
+ !< On 10^6 random pairs of admissible states for each width FLUME instantiates (5, 6, 9, 10) and in the three
+ !< directions, each of RUTH's entry points against the frozen FLUME kernel of that width, and its `_waves` twin and its
+@@ -9,6 +9,10 @@
+ !< too, so both builds of the one body are held to it. States: density and pressure log-uniform in
+ !< [0.1, 10], velocities in [-2, 2] (subsonic and supersonic faces, every branch). R8P, FoBiS-only. With nvfortran
+ !< `-fast` and ifx, FMA contraction may make values differ by roundoff: the plan's envelope there is 1e-13 relative.
++!< Since plan step 6.5 RUTH sums three terms independently of their order and FLUME's frozen kernels sum x, y, z:
++!< the values differ by round-off, amplified where the pressure cancels (kinetic energy >> p). The check is the
++!< largest difference relative to the compared array's size, at most TOL_ADAM_REL = 1e-12 (szaghi/adam#167 3.2,
++!< the owner's amendment of the 4-ulp clause, pending); the bitwise count is printed as the record.
+ use adam_flume_euler_library,       only : f5_llf=>compute_riemann_llf, f5_hll=>compute_riemann_hll,                 &
+                                            f5_hllc=>compute_riemann_hllc
+ use adam_flume_euler_de_library,    only : f6_llf=>compute_riemann_llf, f6_hll=>compute_riemann_hll,                 &
+@@ -31,21 +35,21 @@
+ integer(I4P), parameter :: WIDTHS(4) = [5_I4P, 6_I4P, 9_I4P, 10_I4P] !< FLUME's widths.
+ integer(I8P)            :: compared, differing   !< Values compared, differing bitwise.
+ real(R8P)               :: worst                 !< Largest relative difference (envelope of FMA compilers).
++real(R8P)               :: ulp_size              !< Largest difference in ulps of the flux size.
++real(R8P),    parameter :: TOL_ADAM_REL = 1.e-12_R8P !< Largest difference from FLUME, relative to the flux size.
+ integer(I4P)            :: w                     !< Counter.
+ 
+ call ruth_test_seed('ruth_test_adam')
+-compared = 0_I8P ; differing = 0_I8P ; worst = 0._R8P
++compared = 0_I8P ; differing = 0_I8P ; worst = 0._R8P ; ulp_size = 0._R8P
+ do w=1, size(WIDTHS)
+    call width(WIDTHS(w))
+ enddo
+ print '(A,ES10.2)', '# largest relative difference: ', worst
+-if (differing > 0_I8P) then
+-   print '(A,I0,A,I0,A)', 'ruth_test_adam: ', differing, ' of ', compared, ' values differ bitwise'
+-#if defined __GFORTRAN__
++print '(A,ES10.2)', '# largest difference in ulps of the flux size: ', ulp_size
++print '(A,I0,A,I0,A)', '# ', differing, ' of ', compared, ' values differ bitwise'
++if (worst > TOL_ADAM_REL) then
++   print '(A,ES10.2,A,ES10.2)', 'ruth_test_adam: largest relative difference ', worst, ' above ', TOL_ADAM_REL
+    error stop 1
+-#else
+-   if (worst > 1.e-13_R8P) error stop 1 ! FMA contraction: the envelope of the plan
+-#endif
+ endif
+ print '(A,I0,A)', 'ruth_test_adam: ok (', compared, ' values)'
+ 
+@@ -60,6 +64,7 @@
+       if (transfer(a(i), 0_I8P) /= transfer(b(i), 0_I8P)) then
+          differing = differing + 1_I8P
+          worst = max(worst, abs(a(i) - b(i)) / max(maxval(abs(b)), tiny(1._R8P)))
++         ulp_size = max(ulp_size, abs(a(i) - b(i)) / spacing(max(maxval(abs(b)), tiny(1._R8P))))
+       endif
+    enddo
+    endsubroutine compare
+diff -ruN '--exclude=third_party' '--exclude=node_modules' '--exclude=.vitepress' /tmp/tmp.4GV0gGmHEa/src/tests/ruth_test_adam_speeds.F90 src/tests/ruth_test_adam_speeds.F90
+--- a/src/tests/ruth_test_adam_speeds.F90	2026-12-09 13:28:49.000000000 +0100
++++ b/src/tests/ruth_test_adam_speeds.F90	2026-12-13 22:13:53.641629158 +0100
+@@ -1,10 +1,14 @@
+-!< RUTH test: Einfeldt's speeds are FLUME's, bit for bit (plan #1, step 3.1).
++!< RUTH test: Einfeldt's speeds are FLUME's to round-off (plan #1, steps 3.1 and 6.5).
+ program ruth_test_adam_speeds
+-!< RUTH test: Einfeldt's speeds are FLUME's, bit for bit (plan #1, step 3.1).
++!< RUTH test: Einfeldt's speeds are FLUME's to round-off (plan #1, steps 3.1 and 6.5).
+ !<
+ !< On 10^6 random pairs of admissible states, widths 5 and 10, three directions, `ruth_euler_speeds_einfeldt` against
+ !< FLUME's private `compute_einfeldt_speeds`, opened by `ruth_test_flume_open5`/`10` around the frozen body. R8P,
+ !< FoBiS-only.
++!< Since plan step 6.5 RUTH sums three terms independently of their order and FLUME's frozen kernels sum x, y, z:
++!< the values differ by round-off, amplified where the pressure cancels (kinetic energy >> p). The check is the
++!< largest difference relative to the compared array's size, at most TOL_ADAM_REL = 1e-12 (szaghi/adam#167 3.2,
++!< the owner's amendment of the 4-ulp clause, pending); the bitwise count is printed as the record.
+ use penf,                   only : I4P, I8P, R8P
+ use ruth,                   only : ruth_euler_conservative_to_auxiliary, ruth_euler_speeds_einfeldt
+ use ruth_test_flume_open5,  only : f5_speeds=>compute_einfeldt_speeds
+@@ -16,11 +20,14 @@
+ integer(I4P), parameter :: N_PAIRS = 1000000_I4P !< Random pairs per width.
+ real(R8P)               :: x(20), qL(10), qR(10), qaL(13), qaR(13), sL, sR, fL, fR !< Deviates, states, speeds.
+ integer(I8P)            :: compared, differing !< Values compared, differing bitwise.
++real(R8P)               :: worst               !< Largest difference relative to the speeds' size.
++real(R8P),    parameter :: TOL_ADAM_REL = 1.e-12_R8P !< Its bound.
+ integer(I4P)            :: n, d, w, nv         !< Counters, width.
+ 
+ call ruth_test_seed('ruth_test_adam_speeds')
+ compared = 0_I8P
+ differing = 0_I8P
++worst = 0._R8P
+ do w=1, 2
+    nv = merge(5_I4P, 10_I4P, w == 1)
+    do n=1, N_PAIRS
+@@ -39,14 +46,16 @@
+          compared = compared + 2_I8P
+          if (transfer(sL, 0_I8P) /= transfer(fL, 0_I8P)) differing = differing + 1_I8P
+          if (transfer(sR, 0_I8P) /= transfer(fR, 0_I8P)) differing = differing + 1_I8P
++         worst = max(worst, max(abs(sL - fL), abs(sR - fR)) / max(abs(fL), abs(fR), tiny(1._R8P)))
+       enddo
+    enddo
+ enddo
+-if (differing > 0_I8P) then
+-   print '(A,I0,A,I0,A)', 'ruth_test_adam_speeds: ', differing, ' of ', compared, ' values differ bitwise'
++print '(A,I0,A,I0,A,ES10.2)', '# ', differing, ' of ', compared, ' values differ bitwise, largest relative ', worst
++if (worst > TOL_ADAM_REL) then
++   print '(A,ES10.2)', 'ruth_test_adam_speeds: above the bound ', TOL_ADAM_REL
+    error stop 1
+ endif
+-print '(A,I0,A)', 'ruth_test_adam_speeds: ok (0 of ', compared, ' values differ bitwise)'
++print '(A,I0,A)', 'ruth_test_adam_speeds: ok (', compared, ' values)'
+ 
+ contains
+    subroutine state(x, q, nv)
+diff -ruN '--exclude=third_party' '--exclude=node_modules' '--exclude=.vitepress' /tmp/tmp.4GV0gGmHEa/src/tests/ruth_test_euler_rotation.F90 src/tests/ruth_test_euler_rotation.F90
+--- a/src/tests/ruth_test_euler_rotation.F90	1970-01-01 01:00:00.000000000 +0100
++++ b/src/tests/ruth_test_euler_rotation.F90	2026-12-13 22:13:53.642662417 +0100
+@@ -0,0 +1,121 @@
++!< RUTH test: the Euler fluxes of a rotated pair are the rotated fluxes, bit for bit (plan #1, step 6.5).
++program ruth_test_euler_rotation
++!< RUTH test: the Euler fluxes of a rotated pair are the rotated fluxes, bit for bit (plan #1, step 6.5).
++!<
++!< On 10^6 random pairs of admissible states per width (5, 6, 9, 10): each pair is solved along x, then rotated
++!< cyclically (x -> y -> z, the tangents following, as RUTH's frames do) and solved along y and along z; the y and z
++!< fluxes, rotated back, must equal the x flux bit for bit (signed zeros equal), for LLF, HLL and HLLC. With the sums in
++!< the fixed x, y, z order the pressure of a rotated state rounds differently (ADAM issue #41, MV-4).
++use penf,             only : I4P, I8P, R8P
++use ruth,             only : ruth_euler_hll, ruth_euler_hllc, ruth_euler_llf
++use ruth_test_random, only : ruth_test_seed
++implicit none
++
++real(R8P),    parameter :: GAMMA = 1.4_R8P       !< Specific heats ratio.
++integer(I4P), parameter :: N_PAIRS = 1000000_I4P !< Random pairs per width.
++integer(I4P), parameter :: WIDTHS(4) = [5_I4P, 6_I4P, 9_I4P, 10_I4P] !< FLUME's widths.
++integer(I8P)            :: compared, differing(3) !< Values compared; differing per solver (llf, hll, hllc).
++integer(I4P)            :: w                      !< Counter.
++
++call ruth_test_seed('ruth_test_euler_rotation')
++compared = 0_I8P ; differing = 0_I8P
++do w=1, size(WIDTHS)
++   call width(WIDTHS(w))
++enddo
++print '(A,3I10,A,I0)', '# values differing bitwise (llf, hll, hllc): ', differing, ' of ', compared
++if (any(differing > 0_I8P)) then
++   print '(A)', 'ruth_test_euler_rotation: FAILED'
++   error stop 1
++endif
++print '(A,I0,A)', 'ruth_test_euler_rotation: ok (', compared, ' values)'
++
++contains
++   subroutine width(nv)
++   !< All pairs of one width.
++   integer(I4P), intent(in) :: nv                                  !< Width.
++   real(R8P)                :: x(10), qL(nv), qR(nv), f(nv), g(nv) !< Deviates, states, fluxes.
++   real(R8P)                :: rL(nv), rR(nv)                      !< Rotated states.
++   integer(I4P)             :: k, s, d                             !< Counters.
++
++   do k=1, N_PAIRS
++      call random_number(x)
++      call state(x(1:5), nv, qL)
++      call random_number(x)
++      call state(x(1:5), nv, qR)
++      do s=1, 3
++         call flux(s, 1_I4P, qL, qR, f)
++         rL = qL ; rR = qR
++         do d=2, 3
++            call rotate(rL) ; call rotate(rR)
++            call flux(s, d, rL, rR, g)
++            call unrotate(g, d)
++            call count(s, f, g)
++         enddo
++      enddo
++   enddo
++   endsubroutine width
++
++   subroutine flux(s, d, qL, qR, f)
++   !< The solver s along d.
++   integer(I4P), intent(in)  :: s, d          !< Solver, direction.
++   real(R8P),    intent(in)  :: qL(:), qR(:)  !< States.
++   real(R8P),    intent(out) :: f(:)          !< Flux.
++
++   select case(s)
++   case(1) ; call ruth_euler_llf(nv=size(qL), gamma=GAMMA, d=d, qL=qL, qR=qR, f=f)
++   case(2) ; call ruth_euler_hll(nv=size(qL), gamma=GAMMA, d=d, qL=qL, qR=qR, f=f)
++   case(3) ; call ruth_euler_hllc(nv=size(qL), gamma=GAMMA, d=d, qL=qL, qR=qR, f=f)
++   endselect
++   endsubroutine flux
++
++   subroutine rotate(q)
++   !< One cyclic turn, x -> y -> z: the momentum (a, b, c) becomes (c, a, b).
++   real(R8P), intent(inout) :: q(:) !< State.
++
++   q(2:4) = [q(4), q(2), q(3)]
++   endsubroutine rotate
++
++   subroutine unrotate(f, d)
++   !< Undo d - 1 cyclic turns of a flux.
++   real(R8P),    intent(inout) :: f(:) !< Flux.
++   integer(I4P), intent(in)    :: d    !< Direction it was computed along.
++   integer(I4P)                :: t    !< Counter.
++
++   do t=1, d - 1
++      f(2:4) = [f(3), f(4), f(2)]
++   enddo
++   endsubroutine unrotate
++
++   subroutine count(s, a, b)
++   !< Count the values of a differing bitwise from b (signed zeros equal).
++   integer(I4P), intent(in) :: s          !< Solver.
++   real(R8P),    intent(in) :: a(:), b(:) !< Fluxes.
++   integer(I4P)             :: i          !< Counter.
++
++   do i=1, size(a)
++      compared = compared + 1_I8P
++      if (a(i) /= b(i)) differing(s) = differing(s) + 1_I8P
++   enddo
++   endsubroutine count
++
++   subroutine state(x, nv, q)
++   !< A random admissible state from deviates: density and pressure log-uniform in [0.1, 10], velocities in [-2, 2],
++   !< advected components in [0, 1] (as ruth_test_adam).
++   real(R8P),    intent(in)  :: x(:)  !< Deviates.
++   integer(I4P), intent(in)  :: nv    !< Conservative variables.
++   real(R8P),    intent(out) :: q(nv) !< Conservative variables.
++   real(R8P)                 :: r, p, u(3) !< Density, pressure, velocity.
++   real(R8P)                 :: y(5)  !< More deviates.
++
++   r = 10._R8P**(2._R8P * x(1) - 1._R8P)
++   p = 10._R8P**(2._R8P * x(2) - 1._R8P)
++   u = 4._R8P * x(3:5) - 2._R8P
++   q(1) = r
++   q(2:4) = r * u
++   q(5) = p / (GAMMA - 1._R8P) + 0.5_R8P * r * (u(1)**2 + u(2)**2 + u(3)**2)
++   if (nv > 5) then
++      call random_number(y)
++      q(6:nv) = r * y(1:nv-5)
++   endif
++   endsubroutine state
++endprogram ruth_test_euler_rotation
+diff -ruN '--exclude=third_party' '--exclude=node_modules' '--exclude=.vitepress' /tmp/tmp.4GV0gGmHEa/docs/guide/conventions.md docs/guide/conventions.md
+--- a/docs/guide/conventions.md	2026-12-09 13:28:49.000000000 +0100
++++ b/docs/guide/conventions.md	2026-12-13 22:19:47.931696819 +0100
+@@ -38,6 +38,12 @@
+ `mod(d + 1, 3) + 1`, so (y, z) for x, (z, x) for y, (x, y) for z. The normal velocity is `qa(RUTH_IA_U + d - 1)`, the
+ normal momentum `q(RUTH_IQ_RU + d - 1)`.
+ 
++Every sum of three components, $|\mathbf u|^2$ in the Euler kernels as $|\mathbf B|^2$ and $\mathbf u\cdot\mathbf B$ in the
++MHD ones, is taken as (smallest + largest) + median (`ruth_euler_sum3`, `ruth_mhd_sum3`), so its value depends on the
++set of terms, not on their order: a problem rotated from x to y or z runs the same arithmetic, and its fluxes are the
++rotated fluxes bit for bit (`ruth_test_euler_rotation`, plan step 6.5). The sum in the fixed x, y, z order is not
++invariant: on 10^6 random pairs per width it moved 1.4 % to 1.9 % of the flux values of a rotated pair.
++
+ **Left** is the side of smaller coordinate, the state reconstructed from cell $i$ at the face $i + 1/2$; **right** is
+ the side of cell $i + 1$. A positive flux goes from left to right. Arguments come in the order left, right: `qL`,
+ `qR`.
+diff -ruN '--exclude=third_party' '--exclude=node_modules' '--exclude=.vitepress' /tmp/tmp.4GV0gGmHEa/docs/verification/adam.md docs/verification/adam.md
+--- a/docs/verification/adam.md	2026-12-09 13:28:49.000000000 +0100
++++ b/docs/verification/adam.md	2026-12-13 22:19:47.932275417 +0100
+@@ -81,13 +81,17 @@
+ ## The equivalence, kernel by kernel
+ 
+ What RUTH has ported so far, and how each port is held to its frozen original (gfortran, double precision; nvfortran
+-`-fast` and ifx give the same counts):
++`-fast` and ifx give the same counts). Since plan step 6.5 the Euler kernels sum three terms independently of their
++order, and FLUME's frozen ones in the x, y, z order: those three rows differ by round-off, checked against a bound of
++1e-12 of the compared values' size (the largest relative difference in the last column). The fluxes reach 7.0e-13
++(6,144 ulp of the flux's size) where the pressure $(\gamma - 1)(E - \rho|\mathbf u|^2/2)$ cancels, on states whose
++kinetic energy dwarfs the pressure; no order of the sum keeps them within a few ulp there.
+ 
+ | RUTH | FLUME (frozen) | Program | Values compared | Differing bitwise |
+ |---|---|---|---|---|
+-| `ruth_euler_conservative_to_auxiliary`, `_primitive_to_conservative`, `_flux`, `_eigenvalues`, `_eigenvectors`, `_roe_average`, and their instances `_nv5`, `_nv6`, `_nv9`, `_nv10` | the same routines of the Euler body, widths 5, 6, 9, 10 | `ruth_test_adam_euler_system` | 63,760,000 | 0 |
+-| `ruth_euler_speeds_einfeldt` | `compute_einfeldt_speeds` (private: opened by a test wrapper around the unchanged body), widths 5 and 10 | `ruth_test_adam_speeds` | 12,000,000 | 0 |
+-| `ruth_euler_llf`, `_hll`, `_hllc`, their `_waves` twins and `_speeds` cores | `compute_riemann_llf`, `_hll`, `_hllc`, widths 5, 6, 9, 10 | `ruth_test_adam` | 822,000,000 | 0 |
++| `ruth_euler_conservative_to_auxiliary`, `_primitive_to_conservative`, `_flux`, `_eigenvalues`, `_eigenvectors`, `_roe_average`, and their instances `_nv5`, `_nv6`, `_nv9`, `_nv10` | the same routines of the Euler body, widths 5, 6, 9, 10 | `ruth_test_adam_euler_system` | 63,760,000 | 192,364 (6.5e-16) |
++| `ruth_euler_speeds_einfeldt` | `compute_einfeldt_speeds` (private: opened by a test wrapper around the unchanged body), widths 5 and 10 | `ruth_test_adam_speeds` | 12,000,000 | 122,571 (8.4e-16) |
++| `ruth_euler_llf`, `_hll`, `_hllc`, their `_waves` twins and `_speeds` cores | `compute_riemann_llf`, `_hll`, `_hllc`, widths 5, 6, 9, 10 | `ruth_test_adam` | 1,092,000,000 | 16,967,724 (7.0e-13) |
+ | `ruth_euler_iso_*`, `ruth_euler_baro_*` (system layer, LLF, HLL, HLLC, cores, dispatchers) | `adam_flume_euler_iso_library`, `adam_flume_euler_baro_library` (a three-segment table) | `ruth_test_adam_baro` | 514,000,000 | 0 |
+ | `ruth_mhd_*` system layer (conversions, fluxes, fast speed, eigensystems, face average, frame) | `adam_flume_mhd_library` | `ruth_test_mhd_system` | 1,949,000,000 | 0 |
+ | `ruth_mhd_llf`, `_hll`, `_hlld`, `ruth_mhd_riemann` | `mhd_riemann_llf`, `_hll`, `_hlld` (fallback flags equal, every HLLD branch taken) | `ruth_test_adam_mhd` | 144,000,000 | 0 |
