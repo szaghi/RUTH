@@ -5,8 +5,8 @@
 # with --legacy-array-sections (the Roe and HLLEM solvers pass el(1) to an explicit-shape dummy: sequence association,
 # F2023 15.5.2.12, which LFortran accepts only with that flag), but the test harness does not: it uses SETH, whose
 # seth.F90 loses the plain names of the kernels it also renames (a name in an ONLY list and renamed, with the module also
-# used without ONLY: a new LFortran issue, drafted in SETH's night). CI reports the build failure.
+# used without ONLY: lfortran/lfortran#20750). CI reports the build failure.
 #
 # Measured behind it, in a scratch copy with SETH's two bare USE statements narrowed to ONLY lists: the first 30 tests
-# pass, of 35 (gfortran: 35/35); the 2D verification programs were still running, unoptimized (LFortran ignores -O),
-# so this list is empty.
+# pass, of 35, none fails (gfortran: 35/35); the run was stopped in ruth_vv_euler2d, slow unoptimized (LFortran ignores
+# -O: 55 min against 280 s with gfortran), so this list is empty.
