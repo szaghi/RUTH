@@ -19,7 +19,8 @@ program ruth_test_roe
 !<    flux on the first pair only (-0.59; +0.16, +0.27 on the wider two): a wider straddle needs a wider width. The
 !<    pre-registered measure, `sonic_error` against BUDGET_ROE_SONIC, is printed and not checked: measured, Harten and
 !<    Hyman's flux misses it on every pair (1.06, 1.04, 0.91) by construction (see ruth_test_roe_cases), so it cannot be
-!<    plan step 6.2's gate; the amendment is the owner's;
+!<    plan step 6.2's gate. Step 6.2's gate is amended to the entropy check above (owner, 2026-12-13, szaghi/adam#167
+!<    D8 A); the budget stays printed as the record;
 !< 4. the fallback: on Einfeldt et al.'s low-density pair (two strong rarefactions, `u = -+3`, `rho = 1`, `p = 0.4`), the
 !<    linearisation's star state has a negative density, `fallback` is set and the flux is HLL's (to TOL_EXACT_FLUX);
 !<    on 10,000 random pairs of weak waves (density and pressure within 10 %, velocity jumps within 0.1 of the sound

@@ -59,8 +59,10 @@ measure is the entropy property itself, Osher's E-flux condition ($F \le f(u_{so
 the system along the sonic wave's left eigenvector: the test's reduction, not a theorem of the sources. Harten and
 Hyman's flux meets it on every pair; Roe's unfixed flux on none (`ruth_xfail_roe_nofix`); Harten's where the straddle
 fits its band, $\theta a_s \le 2\delta$, the scalar condition (the parabola's flux $\theta^2/2 - \delta\theta$ is below
-0 iff $\theta \le 2\delta$). A wider straddle needs a wider width. The amendment of step 6.2's gate to the second
-measure is the owner's.
+0 iff $\theta \le 2\delta$). A wider straddle needs a wider width. Step 6.2's gate is the second measure (amended by
+the owner, 2026-12-13, [adam#167](https://github.com/szaghi/adam/issues/167) D8 A): Harten and Hyman's flux an entropy
+flux on the sonic wave on the three pairs and their mirrors, Harten's on the pairs inside its band, the unfixed flux
+failing. The first measure stays printed, unchecked, as the record.
 
 ## Verification
 
