@@ -68,3 +68,18 @@ transverse field and one in sixteen at the triple umbilic. It compares every rou
 **0 of 1,949,000,000 values differ**. It also checks MV-4 on the left state rotated to y and z: the auxiliary state,
 flux, fast speed, eigenvalues and eigenvectors in frame order differ in **0 of 300,000,000 values** (gfortran 16.2,
 R8P).
+
+`ruth_test_mhd_properties` checks that the layer is an eigensystem of the flux it computes, with FLUME's states and
+tolerances (FLUME's MV-0, moved here by szaghi/adam#176): `L R = I` with and without GLM (1e-11), the 7x7 core against
+a central-difference Jacobian of the flux with $B_n$ and $\psi$ held fixed (1e-6 of the largest eigenvalue), the GLM
+$(B_n, \psi)$ block, the round trip of the conversions, the face average of a state with itself, the GLM flux and
+eigenvectors under a cyclic rotation, the degenerate states ($\mathbf B = 0$, the field along a normal, the triple
+umbilic, the transverse field one ulp either side of `RUTH_MHD_EPS_BT`), the EGLM conversion, eigenvectors and flux,
+and the relative accuracy of $\alpha_f$, $\alpha_s$ at high and low $\beta$ near the normal against a quadruple-precision
+reference (1e-11; skipped by a compiler without quadruple precision, nvfortran). `ruth_test_mhd_mirror` checks the
+solvers' mirror symmetry bit for bit, the property the sum and the grouped density entries above exist for: four
+mirrors, MHD, GLM, EGLM and isothermal LLF, HLL and HLLD, 2-D and 3-D states. Bit for bit where FMA contraction is off
+(gfortran; nvfortran's OpenACC modes with `--varset nofma`, the only modes it acts on), as `ruth_test_euler_fluxes`'s mirror check: with contraction on (nvfortran's
+default, and its CPU modes always) a fused `a*b - c*d` rounds a face and its mirror image differently, and the test requires `TOL_MIRROR_HLLC`
+(1e-12 relative to the pair's largest flux component; measured with nvfortran 26.9: LLF 0, HLL at most 3.4e-15, HLLD
+at most 2.3e-13, the isothermal HLLD the largest; `tests-nvf-oac-lto --varset "cc89 nofma"`: 0 differences).

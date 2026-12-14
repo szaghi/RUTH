@@ -1,0 +1,58 @@
+# RUTH mutation run, szaghi/adam#176 step 4.1 (the MHD properties FLUME's unit tests checked), 2026-12-14
+# python3 scripts/mutation_test.py, gfortran 16.2, tests-gnu, --force-compile per mutant, 13 new mutants with
+# --programs ruth_test_mhd_properties,ruth_test_mhd_solver_properties,ruth_test_mhd_mirror; then the survivor with the
+# bitwise programs (--programs ruth_test_adam_mhd,ruth_test_adam_glm,ruth_test_golden_phase5).
+## run 1: the new programs
+baseline green in ruth41-mut; 13 mutants
+eigvec-alfven-left-sign      killed by ruth_test_mhd_properties
+eigvec-alpha-branch          killed by ruth_test_mhd_properties
+eigvec-bt-direction          killed by ruth_test_mhd_properties
+glm-eigvec-left-psi          killed by ruth_test_mhd_properties
+glm-eigvec-normal-index      killed by ruth_test_mhd_properties
+eglm-eigvec-coupling         killed by ruth_test_mhd_properties
+sum3-increasing              killed by ruth_test_mhd_mirror
+star-energy-bn-term          SURVIVED
+star-energy-pressure-work    killed by ruth_test_mhd_solver_properties
+hlld-sM-grouping             killed by ruth_test_mhd_mirror
+llf-dissipation-half         killed by ruth_test_mhd_solver_properties
+eglm-scatter-psi             killed by ruth_test_mhd_solver_properties
+glm-scatter-normal           killed by ruth_test_mhd_mirror, ruth_test_mhd_solver_properties
+12 of 13 mutants killed
+survivors: star-energy-bn-term
+## run 2: the survivor with the bitwise programs
+baseline green in ruth41-mut; 1 mutants
+star-energy-bn-term          killed by ruth_test_adam_glm, ruth_test_adam_mhd, ruth_test_golden_phase5
+1 of 1 mutants killed
+## the checks that kill each mutant (incremental rebuild, the new programs' FAIL lines; mirror: nonzero counts per mirror)
+eigvec-alfven-left-sign: ruth_test_mhd_properties: L R = I (8x8, 9x9) (+0.57085166952633575E+001); L7 A7_fd R7 = Lambda7 (7x7 core, fin. diff.) (+0.57085166958301610E+001); degenerate states (checks 1-3 at degeneracies) (+0.10000000000000000E+001); EGLM: eigenvectors, flux, conversion (+0.57085166952633575E+001)
+eigvec-alpha-branch: ruth_test_mhd_properties: L R = I (8x8, 9x9) (+0.14516405478076362E-005); degenerate states (checks 1-3 at degeneracies) (+0.53999999999999995E+001); EGLM: eigenvectors, flux, conversion (+0.14516405478076362E-005); alpha_f, alpha_s relative accuracy (adam #79) (+0.12909936731393514E+010)
+eigvec-bt-direction: ruth_test_mhd_properties: degenerate states (checks 1-3 at degeneracies) (+0.10000000000000000E+001)
+glm-eigvec-left-psi: ruth_test_mhd_properties: L R = I (8x8, 9x9) (+0.11985782685360672E+002); GLM (B_n, psi) block, B_n flux without cleaning (+0.11985782685360672E+002); degenerate states (checks 1-3 at degeneracies) (+0.15000000000000000E+001)
+glm-eigvec-normal-index: ruth_test_mhd_properties: L R = I (8x8, 9x9) (+0.52799393435191718E+002); GLM (B_n, psi) block, B_n flux without cleaning (+0.10000000000000000E+001); cyclic invariance of GLM fluxes, eigenvectors (+0.10000000000000000E+001); degenerate states (checks 1-3 at degeneracies) (+0.12000000000000000E+001)
+eglm-eigvec-coupling: ruth_test_mhd_properties: EGLM: eigenvectors, flux, conversion (+0.51074421458889731E+002)
+sum3-increasing: ruth_test_mhd_mirror: 3-D mhd LLF 5706 5706 0 0; 3-D mhd HLL 5343 5343 0 0; 3-D mhd HLLD 9931 9931 0 0; 3-D glm LLF 3646 3646 0 0; 3-D glm HLL 3531 3531 0 0; 3-D glm HLLD 10159 10159 0 0; 3-D eglm LLF 3521 3521 0 0; 3-D eglm HLL 3459 3459 0 0; 3-D eglm HLLD 9964 9964 0 0
+star-energy-bn-term: no new test fails
+star-energy-pressure-work: ruth_test_mhd_solver_properties: RS(q, q) = f(q), 9 solvers (+0.23836792172678914E+000); HLLD exact on an isolated contact (+0.76913025804418975E+001); HLLD exact on a tangential discontinuity (+0.48674138635564814E+001); HLLD exact on a rotational discontinuity (+0.87443705989984311E+000)
+hlld-sM-grouping: ruth_test_mhd_mirror: 2-D mhd HLLD 45822 45822 45822 45822; 2-D glm HLLD 45859 45859 45859 45859; 2-D eglm HLLD 45879 45879 45879 45879; 3-D mhd HLLD 47836 47836 47836 47836; 3-D glm HLLD 48133 48133 48133 48133; 3-D eglm HLLD 48407 48407 48407 48407
+llf-dissipation-half: ruth_test_mhd_solver_properties: 1-D update positive, LLF + HLL (count) (+0.10680000000000000E+004)
+eglm-scatter-psi: ruth_test_mhd_solver_properties: RS(q, q) = f(q), 9 solvers (+0.50000000000000000E+000); EGLM = GLM at psi = 0, one B_n, bitwise (+0.61188540562151012E+002)
+glm-scatter-normal: ruth_test_mhd_solver_properties: RS(q, q) = f(q), 9 solvers (+0.10840926982678605E+001); HLLD exact on an isolated contact (+0.87729415679203304E+000); HLLD exact on a tangential discontinuity (+0.66726643022711762E+000); HLLD exact on a rotational discontinuity (+0.10000000000000000E+001); cyclic invariance, bitwise, 9 solvers (+0.12981978337172748E+005); EGLM = GLM at psi = 0, one B_n, bitwise (+0.11163430100687128E+005) | ruth_test_mhd_mirror: 2-D glm LLF 0 100005 0 100005; 2-D glm HLL 0 100005 0 100005; 2-D glm HLLD 0 100005 0 100005; 3-D glm LLF 0 133429 0 133429; 3-D glm HLL 0 133429 0 133429; 3-D glm HLLD 0 133429 0 133429
+## run 3 (2026-12-14, after the HLLD fan: ruth_mhd_hlld_fan and checks 10-11 of ruth_test_mhd_solver_properties)
+# python3 scripts/mutation_test.py --mode tests-gnu --names <the 13> --programs ruth_test_mhd_properties,ruth_test_mhd_solver_properties,ruth_test_mhd_mirror
+baseline green; 13 mutants
+eigvec-alfven-left-sign      killed by ruth_test_mhd_properties
+eigvec-alpha-branch          killed by ruth_test_mhd_properties
+eigvec-bt-direction          killed by ruth_test_mhd_properties
+glm-eigvec-left-psi          killed by ruth_test_mhd_properties
+glm-eigvec-normal-index      killed by ruth_test_mhd_properties
+eglm-eigvec-coupling         killed by ruth_test_mhd_properties
+sum3-increasing              killed by ruth_test_mhd_mirror
+star-energy-bn-term          killed by ruth_test_mhd_solver_properties
+star-energy-pressure-work    killed by ruth_test_mhd_solver_properties
+hlld-sM-grouping             killed by ruth_test_mhd_mirror
+llf-dissipation-half         killed by ruth_test_mhd_solver_properties
+eglm-scatter-psi             killed by ruth_test_mhd_solver_properties
+glm-scatter-normal           killed by ruth_test_mhd_mirror, ruth_test_mhd_solver_properties
+13 of 13 mutants killed
+star-energy-bn-term: ruth_test_mhd_solver_properties: HLLD fan integral = HLL integral (+0.32318051098542294E+000); the
+fan still rebuilds the (mutated) HLLD flux (+0.41674757266983338E-015)

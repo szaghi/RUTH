@@ -55,6 +55,7 @@ public :: ruth_mhd_llf, ruth_mhd_hll, ruth_mhd_hlld
 public :: ruth_mhd_glm_llf, ruth_mhd_glm_hll, ruth_mhd_glm_hlld
 public :: ruth_mhd_eglm_llf, ruth_mhd_eglm_hll, ruth_mhd_eglm_hlld
 public :: ruth_mhd_backbone_flux, ruth_mhd_eglm_backbone_flux, ruth_mhd_speed_wu
+public :: ruth_mhd_hlld_fan
 
 contains
    pure subroutine ruth_mhd_llf(gamma, d, qL, qR, f)
@@ -138,6 +139,81 @@ contains
       f(pv(k)) = fr(k)
    enddo
    endsubroutine ruth_mhd_hlld
+
+   pure subroutine ruth_mhd_hlld_fan(gamma, d, qL, qR, s, us, fallback)
+   !< Return the HLLD wave fan of two states in direction `d` (MHD without divergence control, `B_n` the average of the
+   !< two states, as `ruth_mhd_hlld`): the five wave speeds `s = (S_L, S*_L, S_M, S*_R, S_R)` and the four intermediate
+   !< states `us(:,1:4) = (U*_L, U**_L, U**_R, U*_R)`, in the state layout of `qL`. `fallback` is set when
+   !< `ruth_mhd_hlld` falls back to HLL (an inadmissible star state, the speeds out of order): `s` and `us` are then
+   !< undefined.
+   !<
+   !< A diagnostic, for tests: the fan's jump conditions and its integral, `sum_k (s(k+1) - s(k)) us(:,k) =
+   !< S_R U_R - S_L U_L - (F_R - F_L)` (Miyoshi & Kusano 2005), which the flux alone cannot show (adam#176: a star energy
+   !< that drops its `B_n (u.B - u*.B*)` term still gives an exact flux on every isolated discontinuity). The states come
+   !< from the pieces `ruth_mhd_hlld` uses (`frame_speeds`, `hlld_star`, `double_star`); the speeds, the contact and the
+   !< double-star states repeat `frame_hlld`'s formulas, and RUTH's tests check that the flux rebuilt from this fan
+   !< equals `ruth_mhd_hlld`'s. Not called by any solver, no device directive.
+   real(R_P),    intent(in)  :: gamma               !< Specific heats ratio.
+   integer(I4P), intent(in)  :: d                   !< Direction, 1=x, 2=y, 3=z.
+   real(R_P),    intent(in)  :: qL(RUTH_NV_MHD)     !< Left state.
+   real(R_P),    intent(in)  :: qR(RUTH_NV_MHD)     !< Right state.
+   real(R_P),    intent(out) :: s(5)                !< Wave speeds S_L, S*_L, S_M, S*_R, S_R.
+   real(R_P),    intent(out) :: us(RUTH_NV_MHD,4)   !< Intermediate states U*_L, U**_L, U**_R, U*_R.
+   logical,      intent(out) :: fallback            !< HLL used instead of HLLD: s and us undefined.
+   real(R_P)                 :: wL(RUTH_NV_MHD), wR(RUTH_NV_MHD) !< Frame primitive variables.
+   real(R_P)                 :: uL(RUTH_NV_MHD), uR(RUTH_NV_MHD) !< Frame conservative variables.
+   real(R_P)                 :: fus(RUTH_NV_MHD,4)  !< Intermediate states in the frame order.
+   real(R_P)                 :: bn                  !< Face normal field.
+   real(R_P)                 :: ptL, ptR, pts       !< Total pressures: sides and star.
+   real(R_P)                 :: dL, dR, den         !< S - u_n of the sides, the denominator of S_M and p*_T.
+   real(R_P)                 :: sqL, sqR, sg        !< Square roots of the star densities, sign(B_n).
+   real(R_P)                 :: vss(2), bss(2)      !< Double-star tangential velocity and field.
+   real(R_P)                 :: ubs, ubss           !< u.B of a star and of the double-star state.
+   logical                   :: okL, okR            !< Admissible star states.
+   integer(I4P)              :: pv(RUTH_NV_MHD)     !< State in the frame order of direction `d`.
+   integer(I4P)              :: j, k                !< Counters.
+
+   call ruth_mhd_frame_indexes(d=d, pv=pv)
+   bn = 0.5_R_P * (qL(pv(6)) + qR(pv(6)))
+   call frame_state(gamma=gamma, pv=pv, q=qL, bn=bn, w=wL, u=uL)
+   call frame_state(gamma=gamma, pv=pv, q=qR, bn=bn, w=wR, u=uR)
+   call frame_speeds(gamma=gamma, wL=wL, wR=wR, sL=s(1), sR=s(5))
+   s(2:4) = 0._R_P
+   us = 0._R_P
+   ptL = wL(5) + 0.5_R_P * ruth_mhd_sum3(wL(6)**2, wL(7)**2, wL(8)**2)
+   ptR = wR(5) + 0.5_R_P * ruth_mhd_sum3(wR(6)**2, wR(7)**2, wR(8)**2)
+   dL  = s(1) - wL(2)
+   dR  = s(5) - wR(2)
+   den = dR * wR(1) - dL * wL(1)
+   s(3) = (dR * wR(1) * wR(2) - dL * wL(1) * wL(2) + (ptL - ptR)) / den
+   pts  = (dR * wR(1) * ptL - dL * wL(1) * ptR + wL(1) * wR(1) * (dR * dL) * (wR(2) - wL(2))) / den
+   call hlld_star(s=s(1), sM=s(3), pts=pts, w=wL, u=uL, us=fus(:,1), ok=okL)
+   call hlld_star(s=s(5), sM=s(3), pts=pts, w=wR, u=uR, us=fus(:,4), ok=okR)
+   fallback = .not.(okL .and. okR)
+   if (fallback) return
+   s(2) = s(3) - abs(wL(6)) / sqrt(fus(1,1))
+   s(4) = s(3) + abs(wL(6)) / sqrt(fus(1,4))
+   fallback = .not.(s(1) < s(2) .and. s(2) <= s(3) .and. s(3) <= s(4) .and. s(4) < s(5))
+   if (fallback) return
+   sqL = sqrt(fus(1,1))
+   sqR = sqrt(fus(1,4))
+   sg  = sign(1._R_P, wL(6))
+   do k=1, 2
+      vss(k) = (sqL * fus(2+k,1) / fus(1,1) + sqR * fus(2+k,4) / fus(1,4) + (fus(6+k,4) - fus(6+k,1)) * sg) / (sqL + sqR)
+      bss(k) = (sqL * fus(6+k,4) + sqR * fus(6+k,1) + sqL * sqR * (fus(2+k,4) / fus(1,4) - fus(2+k,1) / fus(1,1)) * sg) / &
+               (sqL + sqR)
+   enddo
+   ubss = ruth_mhd_sum3(s(3) * wL(6), vss(1) * bss(1), vss(2) * bss(2))
+   ubs = ruth_mhd_sum3(s(3) * wL(6), fus(3,1) / fus(1,1) * fus(7,1), fus(4,1) / fus(1,1) * fus(8,1))
+   call double_star(us=fus(:,1), vss=vss, bss=bss, e=fus(5,1) - sqL * (ubs - ubss) * sg, uss=fus(:,2))
+   ubs = ruth_mhd_sum3(s(3) * wL(6), fus(3,4) / fus(1,4) * fus(7,4), fus(4,4) / fus(1,4) * fus(8,4))
+   call double_star(us=fus(:,4), vss=vss, bss=bss, e=fus(5,4) + sqR * (ubs - ubss) * sg, uss=fus(:,3))
+   do j=1, 4
+      do k=1, RUTH_NV_MHD
+         us(pv(k),j) = fus(k,j)
+      enddo
+   enddo
+   endsubroutine ruth_mhd_hlld_fan
 
    pure subroutine frame_state(gamma, pv, q, bn, w, u)
    !< Compute the frame primitive and conservative variables of a state whose normal field is set to `bn`: the pressure

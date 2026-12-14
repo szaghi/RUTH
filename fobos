@@ -326,7 +326,8 @@ output    = libruth.so
 preproc = -D_R_P_IS_R4P
 
 # the frozen FLUME kernels are R8P by construction (ADAM's own kinds): the R4P test modes leave them out, with the test
-# wrappers that open them (src/tests/adam_open/: a directory of its own, which fpm does not search)
+# wrappers that open them (src/tests/adam_open/: a directory of its own, which fpm does not search), and the MHD
+# property tests FLUME's unit tests moved here (szaghi/adam#176 step 4.1), whose tolerances are FLUME's R8P ones
 [template-r4-tests]
 template     = template-r4
 build_dir    = exe-r4/
@@ -336,6 +337,8 @@ exclude      = src/tests/ruth_test_adam_reference.F90 src/tests/ruth_test_layout
                src/tests/ruth_test_adam.F90 src/tests/ruth_test_adam_baro.F90 src/tests/ruth_test_mhd_system.F90
                src/tests/ruth_test_adam_mhd.F90 src/tests/ruth_test_adam_glm.F90
                src/tests/ruth_test_adam_mhd_baro.F90 src/tests/ruth_test_adam_maxwell.F90
+               src/tests/ruth_test_mhd_properties.F90 src/tests/ruth_test_mhd_solver_properties.F90
+               src/tests/ruth_test_mhd_mirror.F90
 
 [template-tests]
 src       = src/lib/ src/tests/

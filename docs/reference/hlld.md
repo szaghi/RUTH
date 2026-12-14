@@ -16,6 +16,12 @@ $p_T = p + |\mathbf B|^2/2$.
 The ids are `RUTH_MHD_SOLVER_LLF`, `_HLL` and `_HLLD`. Every dispatcher carries HLLD's `fallback` flag, which LLF and
 HLL return as `.false.`.
 
+`ruth_mhd_hlld_fan(gamma, d, qL, qR, s, us, fallback)` returns the HLLD wave fan of the ideal solver without divergence
+control: the speeds $s = (S_L, S^*_L, S_M, S^*_R, S_R)$ and the states $U^*_L, U^{**}_L, U^{**}_R, U^*_R$ in the layout
+of `qL` (`fallback` as `ruth_mhd_hlld`'s, the fan then undefined). A diagnostic for tests, not called by any solver and
+with no device directive: the flux alone cannot show a wrong intermediate state that leaves every isolated
+discontinuity exact (szaghi/adam#176), the fan's integral can.
+
 ## Wave speeds
 
 The outer speeds are Miyoshi & Kusano's (2005, eq. 67):
@@ -136,3 +142,15 @@ quantities. It shows that every HLLD branch of the ideal gas is taken (per $3 \t
 36,324 / 36,452, HLL fallback 2,737, single star 1,701,639, double star 1,222,848, degenerate star 98,990, and
 $B_n = 0$ 199,172 (FLUME's arithmetic of ADAM e47afa81; at 3532240738 the fallback was 2,797, the double star
 1,222,788, the degenerate star 98,930).
+
+`ruth_test_mhd_solver_properties` checks the solvers' properties with FLUME's states and tolerances (FLUME's RV-0, moved
+here by szaghi/adam#176), for LLF, HLL and HLLD without divergence control, with GLM and with EGLM: consistency
+$F(q, q) = f(q)$, HLLD exact on an isolated contact, tangential and rotational discontinuity (1e-12 of the round-off
+scale $\max(1, |f|, s |q|)$), cyclic invariance bit for bit, the first-order update of LLF and HLL positive at
+$\Delta t / \Delta x = 1 / (2 s)$, and EGLM equal to GLM bit for bit at $\psi = 0$ with one $B_n$. On random pairs with
+one $B_n$ it checks the HLLD fan (`ruth_mhd_hlld_fan`): the flux rebuilt from its states at the face equals
+`ruth_mhd_hlld`'s (1e-12; measured 3.5e-16), and its integral equals HLL's,
+$\sum_k (s_{k+1} - s_k) U_k = S_R U_R - S_L U_L - (F_R - F_L)$ (1e-12 of $\max(1, |F|, (S_R - S_L) |U|)$; measured
+4.3e-15), the jump conditions of every wave together. On isolated discontinuities the star states equal the outer ones;
+on random pairs they do not, and a star energy without its $B_n(\mathbf u \cdot \mathbf B - \mathbf u^* \cdot
+\mathbf B^*)$ term misses the integral by 0.32 (the mutant `star-energy-bn-term`).

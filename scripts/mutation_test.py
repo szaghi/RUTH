@@ -240,6 +240,21 @@ MUTANTS = [
     ('mhdbaro', 'iso-star-degenerate', MHD_BARO, 'if (abs(den) * rs <= RUTH_MHD_EPS_HLLD', 'if (abs(den) * rs <=', 'if (abs(den) * rs < 0._R_P *'),
     ('mhdbaro', 'baro-face-average-sound', MHD_BARO, 'avg(RUTH_IA_A)  = a', 'avg(RUTH_IA_A)  = a', 'avg(RUTH_IA_A)  = 0.99_R_P * a'),
     ('mhdbaro', 'iso-backbone-side', MHD_BARO, 'pure subroutine ruth_mhd_iso_backbone_flux(', 'q=qR, qa=qaR', 'q=qL, qa=qaR'),
+    # szaghi/adam#176 step 4.1: the properties FLUME's unit tests checked of RUTH's MHD kernels, now RUTH's
+    # (ruth_test_mhd_properties, ruth_test_mhd_solver_properties, ruth_test_mhd_mirror): one family each at least
+    ('mhd', 'eigvec-alfven-left-sign', MHD, 'l7(2,6) = -0.5_R_P * sqrtd', '-0.5_R_P * sqrtd', '0.5_R_P * sqrtd'),
+    ('mhd', 'eigvec-alpha-branch', MHD, 'if (tdif >= 0._R_P) then', 'tdif >= 0._R_P', 'tdif < 0._R_P'),
+    ('mhd', 'eigvec-bt-direction', MHD, 'if (bt <= RUTH_MHD_EPS_BT', 'bet2 = 1._R_P', 'bet2 = 0._R_P'),
+    ('mhd', 'glm-eigvec-left-psi', MHD, 'el(8,RUTH_IQ_PSI)    = -0.5_R_P / ch', '/ ch', '* ch'),
+    ('mhd', 'glm-eigvec-normal-index', MHD, 'pure subroutine ruth_mhd_glm_eigenvectors(', 'er(RUTH_IQ_BX+d-1,8) = 1._R_P', 'er(RUTH_IQ_BX,8) = 1._R_P'),
+    ('mhd', 'eglm-eigvec-coupling', MHD, 'el(k,RUTH_IQ_PSI) = -psi * el(k,RUTH_IQ_RE)', '= -psi *', '= psi *'),
+    ('mhd', 'sum3-increasing', MHD, 's = (min(a, b, c) + max(', 's = (min(a, b, c) + max(a, b, c)) + max(min(a, b), min(max(a, b), c))', 's = (min(a, b, c) + max(min(a, b), min(max(a, b), c))) + max(a, b, c)'),
+    ('mhdsolvers', 'star-energy-bn-term', MHD_SOLVERS, 'us(5) = (d * u(5) - pt * w(2) + pts * sM', ' + w(6) * (ub - ubs)', ''),
+    ('mhdsolvers', 'star-energy-pressure-work', MHD_SOLVERS, 'us(5) = (d * u(5) - pt * w(2) + pts * sM', '- pt * w(2)', '+ pt * w(2)'),
+    ('mhdsolvers', 'hlld-sM-grouping', MHD_SOLVERS, 'sM  = (dR * wR(1) * wR(2)', '+ (ptL - ptR)) / den', '+ ptL - ptR) / den'),
+    ('mhdsolvers', 'llf-dissipation-half', MHD_SOLVERS, 'f(k) = 0.5_R_P * (fL(k) + fR(k)) - 0.5_R_P * alpha', '- 0.5_R_P * alpha', '- 0.25_R_P * alpha'),
+    ('mhdsolvers', 'eglm-scatter-psi', MHD_SOLVERS, 'f(RUTH_IQ_PSI) = ch * bn', 'ch * bn', 'bn'),
+    ('mhdsolvers', 'glm-scatter-normal', MHD_SOLVERS, 'f(pv(6))  = psi', 'f(pv(6))  = psi', 'f(6)  = psi'),
     # phase 6 (G6): HLLEM and the two-shock solver (6.1), Roe (6.2), low-Mach HLLC (6.3), the tuned HLLC (6.4)
     ('hllem', 'hllem-clip-left', HLLEM, 'bL = min(sL, 0._R_P)', 'bL = min(sL, 0._R_P)', 'bL = sL'),
     ('hllem', 'hllem-hll-dissipation', HLLEM, 'f(v) = (bR * fL(v) - bL * fR(v)) / (bR - bL)', '+ c * dq(v)', '- c * dq(v)'),

@@ -133,3 +133,32 @@ flux jump in place of the state jump (ADAM's HLL defect), the upwind branch and 
 dispatcher defects. The property test `ruth_test_maxwell` kills all 15 on its own: the eigensystem and Godunov's flux
 catch the system layer, consistency and HLL against LLF catch the solvers, the bitwise branch and dispatcher checks the
 rest. The bitwise comparison with ADAM (`ruth_test_adam_maxwell`) kills the 8 that change the flux or LLF.
+
+## szaghi/adam#176: the MHD properties FLUME's unit tests checked
+
+FLUME's MHD unit tests checked properties of RUTH's kernels (`test_flume_mhd_library`, `test_flume_mhd_riemann`,
+`test_flume_mirror_riemann`); szaghi/adam#176 step 4.1 moved them here as `ruth_test_mhd_properties`,
+`ruth_test_mhd_solver_properties` and `ruth_test_mhd_mirror`. 13 mutants, one property family each at least, gfortran
+16.2, 2026-12-14, run with the three programs (`--programs`); the record is `notes/mutation-run-2026-12-14-adam176.txt`.
+**12 of 13** were killed by the new programs; the HLLD wave fan (below) killed the thirteenth:
+
+| Mutant | The defect | Killed by (the checks that fail) |
+|---|---|---|
+| `eigvec-alfven-left-sign` | a sign of the Alfvén left eigenvector's field entry | `L R = I`, the finite-difference Jacobian, the degenerate states, EGLM |
+| `eigvec-alpha-branch` | the cancellation-prone form of $\alpha_f$, $\alpha_s$ (szaghi/adam#79) | the quadruple-precision accuracy of $\alpha$ (relative error 1.3e9); `L R = I` moves only to 1.5e-6 |
+| `eigvec-bt-direction` | the transverse direction of a field along the normal, $(0, 0)$ instead of $(1, 0)$ | the degenerate states only |
+| `glm-eigvec-left-psi` | GLM's left $\psi$ entry $-1/(2c_h)$ becomes $-c_h/2$ | `L R = I`, the GLM block |
+| `glm-eigvec-normal-index` | GLM's $B_n$ eigenvector always on $B_x$ | `L R = I`, the GLM block, cyclic invariance |
+| `eglm-eigvec-coupling` | the sign of EGLM's energy coupling $l_k(\psi) = -\psi\, l_k(E)$ | EGLM |
+| `sum3-increasing` | `ruth_mhd_sum3` in increasing order, (smallest + median) + largest: not odd | the mirror test, 3-D states only (2-D sums have a zero term) |
+| `hlld-sM-grouping` | HLLD's contact speed without the pressure jump grouped (szaghi/adam#138) | the mirror test, HLLD of the three ideal models |
+| `star-energy-pressure-work` | the sign of the pressure work in HLLD's star energy | consistency, HLLD exact on contact, tangential and rotational discontinuities |
+| `llf-dissipation-half` | LLF's dissipation halved | the first-order positivity of LLF and HLL only |
+| `eglm-scatter-psi` | EGLM's $\psi$ flux $c_h B_n$ becomes $B_n$ | consistency, EGLM = GLM |
+| `glm-scatter-normal` | GLM's $B_n$ flux always written to $B_x$ | consistency, HLLD exactness, cyclic invariance, EGLM = GLM, the mirror test |
+| `star-energy-bn-term` | HLLD's star energy loses $B_n(\mathbf u \cdot \mathbf B - \mathbf u^* \cdot \mathbf B^*)$ | first **survived** the three programs: on every state they built (equal states, isolated contact, tangential and rotational discontinuities) the star velocity and field equal the outer ones, so the term is zero, and FLUME's checks had the same gap (the bitwise comparison with FLUME and the golden values killed it). Now killed by the HLLD fan's integral (`ruth_test_mhd_solver_properties`, check 11): off by 0.32 against 1e-12, while the fan still rebuilds the mutated flux (check 10) |
+
+The HLLD wave fan (`ruth_mhd_hlld_fan`, szaghi/RUTH#5) returns the speeds and intermediate states of `ruth_mhd_hlld`;
+on random pairs the star states differ from the outer ones, and the fan's integral must equal HLL's,
+$\sum_k (s_{k+1} - s_k) U_k = S_R U_R - S_L U_L - (F_R - F_L)$: the jump conditions of every wave together. The second
+run (record, run 3) kills **13 of 13** with the three programs.

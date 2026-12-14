@@ -119,3 +119,19 @@ main = "ruth_test_maxwell.F90"
 name = "ruth_test_device_maxwell"
 source-dir = "src/tests"
 main = "ruth_test_device_maxwell.F90"
+
+# szaghi/adam#176 step 4.1: the MHD properties FLUME's unit tests checked (R8P: FLUME's tolerances)
+[[test]]
+name = "ruth_test_mhd_properties"
+source-dir = "src/tests"
+main = "ruth_test_mhd_properties.F90"
+
+[[test]]
+name = "ruth_test_mhd_solver_properties"
+source-dir = "src/tests"
+main = "ruth_test_mhd_solver_properties.F90"
+
+[[test]]
+name = "ruth_test_mhd_mirror"
+source-dir = "src/tests"
+main = "ruth_test_mhd_mirror.F90"
