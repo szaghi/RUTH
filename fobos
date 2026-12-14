@@ -9,10 +9,11 @@ year       = 2026
 authors    = Stefano Zaghi
 
 # fobis scaffold: the CI runs in the fortran-toolchains images; the matrix builds tests-$TOOLCHAIN_FAMILY
-# (gnu, nvf, intel) on every Linux vendor and runs scripts/run_tests.sh
+# (gnu, nvf, intel, lfortran) on every Linux vendor and runs scripts/run_tests.sh; linux-lfortran: LFortran, mode
+# tests-lfortran (the LFortran CI of the ecosystem, ~/fortran/lfortran-ci.md)
 [scaffold]
 toolchain = linux-gnu
-matrix    = linux-gnu linux-nvhpc linux-oneapi
+matrix    = linux-gnu linux-nvhpc linux-oneapi linux-lfortran
 fpm       = true
 
 # fobis ecosystem check: what proves this project still works against a dependency's working copy
@@ -41,6 +42,7 @@ modes = static-gnu shared-gnu
         tests-gnu tests-gnu-debug tests-gnu-coverage
         tests-nvf tests-nvf-debug tests-nvf-oac tests-nvf-oac-lto
         tests-intel tests-intel-debug
+        tests-lfortran
         static-gnu-r4 shared-gnu-r4 static-nvf-r4 shared-nvf-r4 static-intel-r4 shared-intel-r4
         tests-gnu-r4 tests-gnu-debug-r4 tests-nvf-r4 tests-nvf-oac-r4 tests-intel-r4
         bench-gnu bench-gnu-lto bench-nvf bench-nvf-oac bench-nvf-oac-lto
@@ -165,6 +167,10 @@ cflags    = -c -O3 $STD_INT -fp-model=precise
 help      = Tests, ifx, all checks on
 template  = template-tests template-intel template-debug
 
+[tests-lfortran]
+help      = Tests, LFortran, optimised (fortran-toolchains matrix: family lfortran)
+template  = template-tests template-lfortran template-release
+
 # ── single precision (R4P): PENF's R_P chosen by -D_R_P_IS_R4P for RUTH and PENF alike ──
 # Own build directories and library name, so that an R4P build never mixes with the R8P one.
 [static-gnu-r4]
@@ -283,6 +289,15 @@ cflags   = -c
 template = template-base
 compiler = intel_nextgen
 cflags   = -c $STD_INT
+
+# LFortran does not preprocess .F90 by itself: --cpp is mandatory; it reallocates an allocatable array on assignment
+# only with --realloc-lhs-arrays, and accepts an array element as the actual argument of an explicit-shape dummy (the
+# sequence association of F2023 15.5.2.12: the eigenvector calls of the Roe and HLLEM solvers) only with
+# --legacy-array-sections
+[template-lfortran]
+template = template-base
+compiler = lfortran
+cflags   = -c --cpp --realloc-lhs-arrays --legacy-array-sections
 
 [template-release]
 build_profile = release

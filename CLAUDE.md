@@ -103,7 +103,8 @@ regression and the performance gate (3 % per kernel) also apply.
   `ruth_vv_mhd1d` and `ruth_vv_mhd2d`.
 - **Files `fobis scaffold` manages:** `.github/workflows/ci.yml` and `matrix.yml`. Change them through the
   `fobos` `[scaffold]` section and then `fobis scaffold sync`, not by hand. `scripts/ci/matrix.sh` belongs to
-  the project and may be edited; it builds `tests-$TOOLCHAIN_FAMILY` on gnu, nvf and intel.
+  the project and may be edited; it builds `tests-$TOOLCHAIN_FAMILY` on gnu, nvf and intel, and evaluates LFortran
+  (`tests-lfortran`, non-blocking: `scripts/ci/evaluate.sh` against `scripts/ci/lfortran-known-failures.txt`, exit 0).
 - **Docs:** VitePress in `docs/`. `docs/ford.md` is only the project file for the `formal` API generator,
   which writes `docs/api/`; it is not a page of the site. Per the plan, a step updates its docs pages in the
   same commit.
