@@ -57,6 +57,7 @@ because SETH, SELAH and GIDEON are test-only dependencies. `fpm test` runs the p
 | `ruth_vv_baro1d` | isothermal shear wave orders 1 and 5; isothermal shock tube | [Barotropic Euler, MHD](./phase5-harness) |
 | `ruth_vv_mhd1d` | circularly polarised Alfvén wave orders 1 and 5; Brio & Wu | [Barotropic Euler, MHD](./phase5-harness) |
 | `ruth_vv_mhd2d` | Orszag–Tang: admissibility, conservation, GLM lowers div B | [Barotropic Euler, MHD](./phase5-harness) |
+| `ruth_vv_amos3d` | 3D fifth-order convergence across all 10 Euler fluxes, 8-wave MHD, 9-wave non-solenoidal GLM telegraph, and oblique 3D Maxwell against AMOS; SELAH `st%stage_time(k)` third-order temporal forcing | [3D fifth-order with AMOS](./amos3d) |
 | `ruth_vv_riemann` | samples the exact solution of Toro's tests for the figures (no gate) | [The exact solver](./exact) |
 
 Support modules: `ruth_test_parameters` (tolerances and budgets per kind) and `ruth_test_random` (seeded random

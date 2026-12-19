@@ -17,22 +17,27 @@ module ruth_vv_harness_sys
 !< constants of the run are module variables set by the program (`gamma`, `c02`, `ch`). Test harness: R8P, host memory.
 use gideon, only : gideon_fd_face_d2_c4, gideon_fd_face_d4_c2
 use penf,   only : I4P, R_P
-use ruth,   only : RUTH_IA_U, ruth_euler_baro_eigenvectors, ruth_euler_baro_flux, ruth_euler_iso_conservative_to_auxiliary, &
-                   ruth_euler_iso_hll, ruth_euler_iso_hllc, ruth_euler_iso_llf, ruth_euler_iso_roe_average,              &
-                   ruth_mhd_conservative_to_auxiliary, ruth_mhd_eigenvectors, ruth_mhd_face_average,                     &
-                   ruth_mhd_fast_speed, ruth_mhd_flux, ruth_mhd_glm_eigenvectors, ruth_mhd_glm_flux,                    &
+use ruth,   only : RUTH_IA_U, RUTH_NV_MAXWELL, ruth_euler_baro_eigenvectors, ruth_euler_baro_flux,                     &
+                   ruth_euler_iso_conservative_to_auxiliary, ruth_euler_iso_hll, ruth_euler_iso_hllc,                  &
+                   ruth_euler_iso_llf, ruth_euler_iso_roe_average,                                                     &
+                   ruth_maxwell_eigenvectors, ruth_maxwell_flux, ruth_maxwell_hll, ruth_maxwell_light_speed,           &
+                   ruth_maxwell_llf,                                                                                   &
+                   ruth_mhd_conservative_to_auxiliary, ruth_mhd_eigenvectors, ruth_mhd_face_average,                   &
+                   ruth_mhd_fast_speed, ruth_mhd_flux, ruth_mhd_glm_eigenvectors, ruth_mhd_glm_flux,                   &
                    ruth_mhd_glm_hll, ruth_mhd_glm_hlld, ruth_mhd_glm_llf, ruth_mhd_hll, ruth_mhd_hlld, ruth_mhd_llf
 use selah,  only : box, box_interior, stepper, FORM_SHU_OSHER_2R, SCHEME_SSP_33
 use seth,   only : SETH_WENO_JS_EPS, seth_weno5_js_interp
 implicit none
 private
-public :: SYS_ISO, SYS_MHD, NG, NVMAX, BC_PERIODIC, BC_TRANSMISSIVE
+public :: SYS_ISO, SYS_MHD, SYS_MAXWELL, NG, NVMAX, BC_PERIODIC, BC_TRANSMISSIVE
 public :: FLUX_LLF, FLUX_HLL, FLUX_HLLC_D, FLUX_GLM_LLF, FLUX_GLM_HLL, FLUX_GLM_HLLD
-public :: gamma, c02, ch
-public :: admissible, dt_1d, dt_2d, nv_of, step_1d, step_2d
+public :: gamma, c02, ch, eps_em, mu_em
+public :: sys_source_3d_i
+public :: admissible, dt_1d, dt_2d, dt_3d, nv_of, step_1d, step_2d, step_3d
 
 integer(I4P), parameter :: SYS_ISO = 1_I4P          !< The isothermal gas.
 integer(I4P), parameter :: SYS_MHD = 2_I4P          !< Ideal MHD (psi the ninth component).
+integer(I4P), parameter :: SYS_MAXWELL = 3_I4P      !< 3-D linear Maxwell equations (D, B).
 integer(I4P), parameter :: NG = 3_I4P               !< Ghost cells: WENO5 reads cells -2..3 around a face.
 integer(I4P), parameter :: NVMAX = 9_I4P            !< Widest state.
 integer(I4P), parameter :: BC_PERIODIC = 1_I4P      !< Periodic boundaries.
@@ -47,6 +52,17 @@ real(R_P),    parameter :: C_R = 0.18_R_P           !< Dedner's damping constant
 real(R_P)               :: gamma = 5._R_P / 3._R_P  !< Specific heats ratio (MHD).
 real(R_P)               :: c02 = 1._R_P             !< Isothermal sound speed squared.
 real(R_P)               :: ch = 0._R_P              !< GLM cleaning speed (set by the program for GLM runs).
+real(R_P)               :: eps_em = 1._R_P          !< Electric permittivity for SYS_MAXWELL.
+real(R_P)               :: mu_em = 1._R_P           !< Magnetic permeability for SYS_MAXWELL.
+
+abstract interface
+   pure subroutine sys_source_3d_i(x, y, z, t, s)
+   !< Pointwise 3-D conservative source term evaluated at `(x, y, z)` and stage time `t`.
+   import :: R_P, NVMAX
+   real(R_P), intent(in)  :: x, y, z, t !< Cell-centre coordinates and stage evaluation time.
+   real(R_P), intent(out) :: s(NVMAX)   !< Conservative source vector (leading `nv_of(sys)` entries used).
+   endsubroutine sys_source_3d_i
+endinterface
 
 contains
    pure function nv_of(sys) result(nv)
@@ -54,16 +70,24 @@ contains
    integer(I4P), intent(in) :: sys !< System.
    integer(I4P)             :: nv  !< Width.
 
-   nv = merge(5_I4P, NVMAX, sys == SYS_ISO)
+   select case (sys)
+   case (SYS_ISO)     ; nv = 5_I4P
+   case (SYS_MAXWELL) ; nv = RUTH_NV_MAXWELL
+   case default       ; nv = NVMAX
+   endselect
    endfunction nv_of
 
    function admissible(sys, q) result(ok)
-   !< rho > 0, and p > 0 for MHD (false for NaN too).
+   !< rho > 0, and p > 0 for MHD; finite fields for Maxwell (false for NaN too).
    integer(I4P), intent(in) :: sys      !< System.
    real(R_P),    intent(in) :: q(:)     !< State.
    logical                  :: ok       !< Admissible.
    real(R_P)                :: qa(11)   !< Auxiliary state.
 
+   if (sys == SYS_MAXWELL) then
+      ok = all(abs(q(1:RUTH_NV_MAXWELL)) < huge(1._R_P))
+      return
+   endif
    ok = q(1) > 0._R_P
    if (ok .and. sys == SYS_MHD) then
       call ruth_mhd_conservative_to_auxiliary(gamma, 1._R_P, q(1:8), qa)
@@ -76,6 +100,7 @@ contains
    integer(I4P), intent(in)  :: sys, flux_id, d !< System, solver, direction.
    real(R_P),    intent(in)  :: qL(:), qR(:)    !< States.
    real(R_P),    intent(out) :: f(:)            !< Flux.
+   real(R_P)                 :: c_em            !< Maxwell light speed.
    logical                   :: fb              !< HLLD's fallback flag (unused).
 
    f = 0._R_P
@@ -84,6 +109,12 @@ contains
       case(FLUX_LLF) ; call ruth_euler_iso_llf(c02, d, qL(1:5), qR(1:5), f(1:5))
       case(FLUX_HLL) ; call ruth_euler_iso_hll(c02, d, qL(1:5), qR(1:5), f(1:5))
       case default   ; call ruth_euler_iso_hllc(c02, d, qL(1:5), qR(1:5), f(1:5))
+      endselect
+   elseif (sys == SYS_MAXWELL) then
+      c_em = ruth_maxwell_light_speed(eps=eps_em, mu=mu_em)
+      select case(flux_id)
+      case(FLUX_LLF) ; call ruth_maxwell_llf(eps=eps_em, mu=mu_em, c=c_em, d=d, qL=qL(1:6), qR=qR(1:6), f=f(1:6))
+      case default   ; call ruth_maxwell_hll(eps=eps_em, mu=mu_em, c=c_em, d=d, qL=qL(1:6), qR=qR(1:6), f=f(1:6))
       endselect
    else
       select case(flux_id)
@@ -109,6 +140,8 @@ contains
    if (sys == SYS_ISO) then
       call ruth_euler_iso_conservative_to_auxiliary(c02, 1._R_P, q(1:5), qa(1:8))
       call ruth_euler_baro_flux(d, q(1:5), qa(1:8), f(1:5))
+   elseif (sys == SYS_MAXWELL) then
+      call ruth_maxwell_flux(eps=eps_em, mu=mu_em, d=d, q=q(1:6), f=f(1:6))
    else
       call ruth_mhd_conservative_to_auxiliary(gamma, 1._R_P, q(1:8), qa)
       if (glm) then
@@ -132,6 +165,8 @@ contains
       call ruth_euler_iso_conservative_to_auxiliary(c02, 1._R_P, qR(1:5), qaR(1:8))
       call ruth_euler_iso_roe_average(c02, qaL(1:8), qaR(1:8), avg(1:8))
       call ruth_euler_baro_eigenvectors(d, avg(1:8), el, er)
+   elseif (sys == SYS_MAXWELL) then
+      call ruth_maxwell_eigenvectors(eps=eps_em, mu=mu_em, d=d, el=el, er=er)
    else
       call ruth_mhd_conservative_to_auxiliary(gamma, 1._R_P, qL(1:8), qaL)
       call ruth_mhd_conservative_to_auxiliary(gamma, 1._R_P, qR(1:8), qaR)
@@ -210,6 +245,8 @@ contains
 
    if (sys == SYS_ISO) then
       s = abs(q(1+d) / q(1)) + sqrt(c02)
+   elseif (sys == SYS_MAXWELL) then
+      s = ruth_maxwell_light_speed(eps=eps_em, mu=mu_em)
    else
       call ruth_mhd_conservative_to_auxiliary(gamma, 1._R_P, q(1:8), qa)
       s = abs(qa(RUTH_IA_U+d-1)) + ruth_mhd_fast_speed(d, qa)
@@ -394,4 +431,138 @@ contains
    enddo
    call ghosts_2d(q, nx, ny, bc)
    endsubroutine step_2d
+
+   ! 3D
+   subroutine ghosts_3d(q, nx, ny, nz, bc)
+   !< Fill the ghost cells of a 3-D grid along x, y and z.
+   integer(I4P), intent(in)    :: nx, ny, nz, bc        !< Interior cells, boundary condition.
+   real(R_P),    intent(inout) :: q(:,1-NG:,1-NG:,1-NG:) !< States.
+   integer(I4P)                :: g                     !< Counter.
+
+   do g=1, NG
+      if (bc == BC_PERIODIC) then
+         q(:,1-g,1:ny,1:nz)  = q(:,nx+1-g,1:ny,1:nz)
+         q(:,nx+g,1:ny,1:nz) = q(:,g,1:ny,1:nz)
+         q(:,1:nx,1-g,1:nz)  = q(:,1:nx,ny+1-g,1:nz)
+         q(:,1:nx,ny+g,1:nz) = q(:,1:nx,g,1:nz)
+         q(:,1:nx,1:ny,1-g)  = q(:,1:nx,1:ny,nz+1-g)
+         q(:,1:nx,1:ny,nz+g) = q(:,1:nx,1:ny,g)
+      else
+         q(:,1-g,1:ny,1:nz)  = q(:,1,1:ny,1:nz)
+         q(:,nx+g,1:ny,1:nz) = q(:,nx,1:ny,1:nz)
+         q(:,1:nx,1-g,1:nz)  = q(:,1:nx,1,1:nz)
+         q(:,1:nx,ny+g,1:nz) = q(:,1:nx,ny,1:nz)
+         q(:,1:nx,1:ny,1-g)  = q(:,1:nx,1:ny,1)
+         q(:,1:nx,1:ny,nz+g) = q(:,1:nx,1:ny,nz)
+      endif
+   enddo
+   endsubroutine ghosts_3d
+
+   function dt_3d(sys, flux_id, q, nx, ny, nz, h, cfl) result(dt)
+   !< The time step of a 3-D grid.
+   integer(I4P), intent(in) :: sys, flux_id, nx, ny, nz !< System, solver, interior cells.
+   real(R_P),    intent(in) :: q(:,1-NG:,1-NG:,1-NG:)   !< States.
+   real(R_P),    intent(in) :: h, cfl                   !< Grid step, CFL number.
+   real(R_P)                :: dt                       !< Time step.
+   real(R_P)                :: s                        !< Largest rate.
+   integer(I4P)             :: i, j, k                  !< Counters.
+
+   s = 0._R_P
+   do k=1, nz
+      do j=1, ny
+         do i=1, nx
+            s = max(s, (speed(sys, flux_id, 1_I4P, q(:,i,j,k)) + speed(sys, flux_id, 2_I4P, q(:,i,j,k)) + &
+                        speed(sys, flux_id, 3_I4P, q(:,i,j,k))) / h)
+         enddo
+      enddo
+   enddo
+   dt = cfl / s
+   endfunction dt_3d
+
+   subroutine step_3d(sys, order, flux_id, q, nx, ny, nz, h, t, dt, bc, ok, nfallback, source)
+   !< One SSP-RK(3,3) step of a 3-D grid with optional unsplit stage-time source `t + st%stage_time(s) * dt`.
+   integer(I4P),                 intent(in)    :: sys, order, flux_id, nx, ny, nz, bc !< System, order, solver, cells, BC.
+   real(R_P),                    intent(inout) :: q(:,1-NG:,1-NG:,1-NG:)              !< States.
+   real(R_P),                    intent(in)    :: h, t, dt                            !< Grid step, start time, time step.
+   logical,                      intent(out)   :: ok                                  !< Every stage admissible.
+   integer(I4P),                 intent(inout) :: nfallback                           !< Fallen-back faces.
+   procedure(sys_source_3d_i),   optional      :: source                              !< Optional pointwise 3-D source.
+   type(stepper)                               :: st                                  !< Time integrator.
+   type(box)                                   :: bx                                  !< Interior box.
+   real(R_P), pointer                          :: r(:,:,:,:)                          !< Residual register.
+   real(R_P), allocatable                      :: fx(:,:,:,:), fy(:,:,:,:), fz(:,:,:,:) !< Face fluxes.
+   real(R_P)                                   :: line(NVMAX,1-NG:max(nx,ny,nz)+NG)   !< One line of states.
+   real(R_P)                                   :: fline(NVMAX,0:max(nx,ny,nz))        !< Its face fluxes.
+   real(R_P)                                   :: s_src(NVMAX), t_stage, xc, yc, zc   !< Source vector, stage time, point.
+   integer(I4P)                                :: i, j, k, stg, nv                    !< Counters, width.
+
+   nv = nv_of(sys)
+   allocate(fx(nv,0:nx,1:ny,1:nz), fy(nv,0:ny,1:nx,1:nz), fz(nv,0:nz,1:nx,1:ny))
+   bx = box_interior(lb=[1_I4P, 1-NG, 1-NG, 1-NG], ub=[nv, nx+NG, ny+NG, nz+NG], ngc=NG, components=.true.)
+   call st%initialize(SCHEME_SSP_33, FORM_SHU_OSHER_2R, lb=[1_I4P, 1-NG, 1-NG, 1-NG], ub=[nv, nx+NG, ny+NG, nz+NG], &
+                      components=.true.)
+   call st%begin_step(bx, q)
+   ok = .true.
+   do stg=1, st%stages()
+      call st%begin_stage(stg, bx, dt, q)
+      call st%rhs_register_view(r)
+      call ghosts_3d(q, nx, ny, nz, bc)
+      do k=1, nz
+         do j=1, ny
+            line(1:nv,1-NG:nx+NG) = q(1:nv,1-NG:nx+NG,j,k)
+            call line_fluxes(sys, order, flux_id, 1_I4P, nx, h, line(1:nv,1-NG:nx+NG), fline(1:nv,0:nx), nfallback)
+            fx(:,:,j,k) = fline(1:nv,0:nx)
+         enddo
+      enddo
+      do k=1, nz
+         do i=1, nx
+            line(1:nv,1-NG:ny+NG) = q(1:nv,i,1-NG:ny+NG,k)
+            call line_fluxes(sys, order, flux_id, 2_I4P, ny, h, line(1:nv,1-NG:ny+NG), fline(1:nv,0:ny), nfallback)
+            fy(:,:,i,k) = fline(1:nv,0:ny)
+         enddo
+      enddo
+      do j=1, ny
+         do i=1, nx
+            line(1:nv,1-NG:nz+NG) = q(1:nv,i,j,1-NG:nz+NG)
+            call line_fluxes(sys, order, flux_id, 3_I4P, nz, h, line(1:nv,1-NG:nz+NG), fline(1:nv,0:nz), nfallback)
+            fz(:,:,i,j) = fline(1:nv,0:nz)
+         enddo
+      enddo
+      t_stage = t + st%stage_time(stg) * dt
+      do k=1, nz
+         zc = (real(k, R_P) - 0.5_R_P) * h
+         do j=1, ny
+            yc = (real(j, R_P) - 0.5_R_P) * h
+            do i=1, nx
+               r(:,i,j,k) = -(fx(:,i,j,k) - fx(:,i-1,j,k)) / h - (fy(:,j,i,k) - fy(:,j-1,i,k)) / h - &
+                             (fz(:,k,i,j) - fz(:,k-1,i,j)) / h
+               if (present(source)) then
+                  xc = (real(i, R_P) - 0.5_R_P) * h
+                  call source(xc, yc, zc, t_stage, s_src)
+                  r(:,i,j,k) = r(:,i,j,k) + s_src(1:nv)
+               endif
+            enddo
+         enddo
+      enddo
+      call st%end_stage(stg, bx, dt, q)
+      do k=1, nz
+         do j=1, ny
+            do i=1, nx
+               ok = ok .and. admissible(sys, q(:,i,j,k))
+            enddo
+         enddo
+      enddo
+      if (.not.ok) exit
+   enddo
+   if (ok) call st%finish_step(bx, dt, q)
+   call st%destroy
+   if (.not.present(source)) then
+      do k=1, nz
+         do j=1, ny
+            call damp(sys, flux_id, q(:,1:nx,j,k), dt)
+         enddo
+      enddo
+   endif
+   call ghosts_3d(q, nx, ny, nz, bc)
+   endsubroutine step_3d
 endmodule ruth_vv_harness_sys

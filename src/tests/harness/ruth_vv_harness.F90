@@ -35,7 +35,8 @@ implicit none
 private
 public :: GAMMA, NG, NV, FLUX_EXACT, BC_PERIODIC, BC_TRANSMISSIVE
 public :: FLUX_HLLEM, FLUX_TWO_SHOCK, FLUX_ROE_HH, FLUX_THORNBER, FLUX_APC, FLUX_HLLC_FAST
-public :: admissible, conservative, dt_1d, dt_2d, step_1d, step_2d
+public :: euler_source_3d_i
+public :: admissible, conservative, dt_1d, dt_2d, dt_3d, step_1d, step_2d, step_3d
 
 real(R_P),    parameter :: GAMMA = 1.4_R_P           !< Specific heats ratio.
 integer(I4P), parameter :: NG = 3_I4P                !< Ghost cells: WENO5 reads cells -2..3 around a face.
@@ -50,6 +51,15 @@ integer(I4P), parameter :: FLUX_HLLC_FAST = 16_I4P   !< The tuned HLLC (step 6.4
 integer(I4P), parameter :: BC_PERIODIC = 1_I4P       !< Periodic boundaries.
 integer(I4P), parameter :: BC_TRANSMISSIVE = 2_I4P   !< Zero-gradient boundaries.
 real(R_P),    parameter :: EPS_FLOOR = 1.e-13_R_P    !< Floors of density and pressure of the positivity limiter.
+
+abstract interface
+   pure subroutine euler_source_3d_i(x, y, z, t, s)
+   !< Pointwise 3-D Euler source term evaluated at `(x, y, z)` and stage time `t`.
+   import :: R_P, NV
+   real(R_P), intent(in)  :: x, y, z, t !< Cell-centre coordinates and stage evaluation time.
+   real(R_P), intent(out) :: s(NV)      !< Conservative source vector.
+   endsubroutine euler_source_3d_i
+endinterface
 
 contains
    pure function conservative(r, u, v, w, p) result(q)
@@ -345,4 +355,140 @@ contains
    call st%destroy
    call ghosts_2d(q, nx, ny, bc)
    endsubroutine step_2d
+
+   ! 3D
+   subroutine ghosts_3d(q, nx, ny, nz, bc)
+   !< Fill the ghost cells of a 3-D grid along x, y and z (edges and corners are not read by dimension-by-dimension lines).
+   integer(I4P), intent(in)    :: nx, ny, nz, bc                          !< Interior cells, boundary condition.
+   real(R_P),    intent(inout) :: q(NV,1-NG:nx+NG,1-NG:ny+NG,1-NG:nz+NG)  !< States.
+   integer(I4P)                :: g                                       !< Counter.
+
+   do g=1, NG
+      if (bc == BC_PERIODIC) then
+         q(:,1-g,1:ny,1:nz)  = q(:,nx+1-g,1:ny,1:nz)
+         q(:,nx+g,1:ny,1:nz) = q(:,g,1:ny,1:nz)
+         q(:,1:nx,1-g,1:nz)  = q(:,1:nx,ny+1-g,1:nz)
+         q(:,1:nx,ny+g,1:nz) = q(:,1:nx,g,1:nz)
+         q(:,1:nx,1:ny,1-g)  = q(:,1:nx,1:ny,nz+1-g)
+         q(:,1:nx,1:ny,nz+g) = q(:,1:nx,1:ny,g)
+      else
+         q(:,1-g,1:ny,1:nz)  = q(:,1,1:ny,1:nz)
+         q(:,nx+g,1:ny,1:nz) = q(:,nx,1:ny,1:nz)
+         q(:,1:nx,1-g,1:nz)  = q(:,1:nx,1,1:nz)
+         q(:,1:nx,ny+g,1:nz) = q(:,1:nx,ny,1:nz)
+         q(:,1:nx,1:ny,1-g)  = q(:,1:nx,1:ny,1)
+         q(:,1:nx,1:ny,nz+g) = q(:,1:nx,1:ny,nz)
+      endif
+   enddo
+   endsubroutine ghosts_3d
+
+   function dt_3d(q, nx, ny, nz, h, cfl) result(dt)
+   !< The time step of the CFL number `cfl` on a 3-D grid of step h.
+   integer(I4P), intent(in) :: nx, ny, nz                             !< Interior cells.
+   real(R_P),    intent(in) :: q(NV,1-NG:nx+NG,1-NG:ny+NG,1-NG:nz+NG) !< States.
+   real(R_P),    intent(in) :: h, cfl                                 !< Grid step, CFL number.
+   real(R_P)                :: dt                                     !< Time step.
+   real(R_P)                :: qa(NV+3), s                            !< Auxiliary state, largest rate.
+   integer(I4P)             :: i, j, k                                !< Counters.
+
+   s = 0._R_P
+   do k=1, nz
+      do j=1, ny
+         do i=1, nx
+            call ruth_euler_conservative_to_auxiliary(nv=NV, gamma=GAMMA, R=1._R_P, q=q(:,i,j,k), qa=qa)
+            s = max(s, (abs(qa(RUTH_IA_U)) + qa(RUTH_IA_A) + abs(qa(RUTH_IA_U+1)) + qa(RUTH_IA_A) + &
+                        abs(qa(RUTH_IA_U+2)) + qa(RUTH_IA_A)) / h)
+         enddo
+      enddo
+   enddo
+   dt = cfl / s
+   endfunction dt_3d
+
+   subroutine step_3d(order, flux_id, limiter, q, nx, ny, nz, h, t, dt, bc, ok, nfallback, source, freeze_source_time)
+   !< One SSP-RK(3,3) step of a 3-D grid with optional stage-time source `t + st%stage_time(s) * dt`.
+   integer(I4P),                   intent(in)    :: order, flux_id                !< Order, solver.
+   logical,                        intent(in)    :: limiter                       !< Positivity limiter on.
+   integer(I4P),                   intent(in)    :: nx, ny, nz, bc                !< Interior cells, boundary condition.
+   real(R_P),                      intent(inout) :: q(NV,1-NG:nx+NG,1-NG:ny+NG,1-NG:nz+NG) !< States.
+   real(R_P),                      intent(in)    :: h, t, dt                      !< Grid step, step start time, time step.
+   logical,                        intent(out)   :: ok                            !< Every stage admissible.
+   integer(I4P),                   intent(inout) :: nfallback                     !< Fallen-back faces.
+   procedure(euler_source_3d_i),   optional      :: source                        !< Optional pointwise 3-D source.
+   logical,              optional, intent(in)    :: freeze_source_time            !< Evaluate `source` at `t` when `.true.`.
+   type(stepper)                                 :: st                            !< Time integrator.
+   type(box)                                     :: bx                            !< Interior box.
+   real(R_P), pointer                            :: r(:,:,:,:)                    !< Residual register.
+   real(R_P), allocatable                        :: fx(:,:,:,:), fy(:,:,:,:), fz(:,:,:,:) !< Face fluxes.
+   real(R_P)                                     :: line(NV,1-NG:max(nx,ny,nz)+NG) !< One line of states.
+   real(R_P)                                     :: fline(NV,0:max(nx,ny,nz))      !< Its face fluxes.
+   real(R_P)                                     :: s_src(NV), t_stage, xc, yc, zc !< Source vector, stage time, point.
+   logical                                       :: frozen                         !< Frozen stage time flag.
+   integer(I4P)                                  :: i, j, k, stg                   !< Counters.
+
+   frozen = .false.
+   if (present(freeze_source_time)) frozen = freeze_source_time
+   allocate(fx(NV,0:nx,1:ny,1:nz), fy(NV,0:ny,1:nx,1:nz), fz(NV,0:nz,1:nx,1:ny))
+   bx = box_interior(lb=[1_I4P, 1-NG, 1-NG, 1-NG], ub=[NV, nx+NG, ny+NG, nz+NG], ngc=NG, components=.true.)
+   call st%initialize(SCHEME_SSP_33, FORM_SHU_OSHER_2R, lb=[1_I4P, 1-NG, 1-NG, 1-NG], ub=[NV, nx+NG, ny+NG, nz+NG], &
+                      components=.true.)
+   call st%begin_step(bx, q)
+   ok = .true.
+   do stg=1, st%stages()
+      call st%begin_stage(stg, bx, dt, q)
+      call st%rhs_register_view(r)
+      call ghosts_3d(q, nx, ny, nz, bc)
+      do k=1, nz
+         do j=1, ny
+            line(:,1-NG:nx+NG) = q(:,:,j,k)
+            call line_fluxes(order, flux_id, limiter, 1_I4P, nx, h, 6._R_P * dt / h, line(:,1-NG:nx+NG), &
+                             fline(:,0:nx), nfallback)
+            fx(:,:,j,k) = fline(:,0:nx)
+         enddo
+      enddo
+      do k=1, nz
+         do i=1, nx
+            line(:,1-NG:ny+NG) = q(:,i,:,k)
+            call line_fluxes(order, flux_id, limiter, 2_I4P, ny, h, 6._R_P * dt / h, line(:,1-NG:ny+NG), &
+                             fline(:,0:ny), nfallback)
+            fy(:,:,i,k) = fline(:,0:ny)
+         enddo
+      enddo
+      do j=1, ny
+         do i=1, nx
+            line(:,1-NG:nz+NG) = q(:,i,j,:)
+            call line_fluxes(order, flux_id, limiter, 3_I4P, nz, h, 6._R_P * dt / h, line(:,1-NG:nz+NG), &
+                             fline(:,0:nz), nfallback)
+            fz(:,:,i,j) = fline(:,0:nz)
+         enddo
+      enddo
+      t_stage = merge(t, t + st%stage_time(stg) * dt, frozen)
+      do k=1, nz
+         zc = (real(k, R_P) - 0.5_R_P) * h
+         do j=1, ny
+            yc = (real(j, R_P) - 0.5_R_P) * h
+            do i=1, nx
+               r(:,i,j,k) = -(fx(:,i,j,k) - fx(:,i-1,j,k)) / h - (fy(:,j,i,k) - fy(:,j-1,i,k)) / h - &
+                             (fz(:,k,i,j) - fz(:,k-1,i,j)) / h
+               if (present(source)) then
+                  xc = (real(i, R_P) - 0.5_R_P) * h
+                  call source(xc, yc, zc, t_stage, s_src)
+                  r(:,i,j,k) = r(:,i,j,k) + s_src
+               endif
+            enddo
+         enddo
+      enddo
+      call st%end_stage(stg, bx, dt, q)
+      do k=1, nz
+         do j=1, ny
+            do i=1, nx
+               ok = ok .and. admissible(q(:,i,j,k))
+            enddo
+         enddo
+      enddo
+      if (.not.ok) exit
+   enddo
+   if (ok) call st%finish_step(bx, dt, q)
+   call st%destroy
+   call ghosts_3d(q, nx, ny, nz, bc)
+   endsubroutine step_3d
 endmodule ruth_vv_harness

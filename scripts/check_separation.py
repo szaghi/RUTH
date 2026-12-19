@@ -62,12 +62,12 @@ WAIVERS: dict[str, list[tuple[str, str]]] = {
                                                  'the tableau, to check the install: i is a stage index, not a neighbour')],
     'ruth_vv_harness.F90': [(r'sum\(el\(k,:\)', 'the characteristic projection of the stencil window, the caller\'s '
                                                   'job by RUTH\'s decision D1: a gather for SETH\'s interpolation'),
-                            (r'fhat\(:,i-1\)|fx\(:,i-1,j\)', 'the conservative difference of the face fluxes, the '
+                            (r'fhat\(:,i-1\)|fx\(:,i-1,j(?:,k)?\)', 'the conservative difference of the face fluxes, the '
                                                             'residual every finite-difference scheme assembles; no '
                                                             'library of the family has a kernel for it')],
     'ruth_vv_harness_sys.F90': [(r'sum\(el\(k,1:nv\)', 'the characteristic projection of the stencil window, as in '
                                                            'ruth_vv_harness.F90 (D1): a gather for SETH\'s interpolation'),
-                                (r'fhat\(1:nv,i-1\)|fx\(:,i-1,j\)', 'the conservative difference of the face fluxes, as '
+                                (r'fhat\(1:nv,i-1\)|fx\(:,i-1,j(?:,k)?\)', 'the conservative difference of the face fluxes, as '
                                                                     'in ruth_vv_harness.F90: no library of the family '
                                                                     'has a kernel for it')],
     'ruth_vv_baro1d.F90': [(r'ref\(\(i-1\)\*r\+1:i\*r\)', 'the reference density averaged onto the coarse cell i '

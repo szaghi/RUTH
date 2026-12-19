@@ -102,6 +102,7 @@ export default withMermaid({
             { text: 'Euler 1D',               link: '/verification/euler1d' },
             { text: 'Euler 2D',               link: '/verification/euler2d' },
             { text: 'Barotropic Euler, MHD',  link: '/verification/phase5-harness' },
+            { text: '3D fifth-order (AMOS)',  link: '/verification/amos3d' },
             { text: 'Host against device',    link: '/verification/device' },
             { text: 'Golden values',          link: '/verification/golden' },
             { text: 'Mutation testing',       link: '/verification/mutation' },
