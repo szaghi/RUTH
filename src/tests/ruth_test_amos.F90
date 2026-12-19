@@ -433,12 +433,13 @@ contains
    enddo
    endsubroutine check_becker_shocks
 
-   subroutine fused_algebraic_pair(d_dir, idx, p_bl, p_sh, out)
-   !< Fused device kernel calling AMOS algebraic Clenshaw routines + RUTH solvers (bitwise under nofma).
+   subroutine fused_algebraic_pair(d_dir, idx, p_bl_in, p_sh_in, out)
+   !< Fused device kernel calling AMOS algebraic Clenshaw routines + RUTH solvers (tests both copyin and local params).
    !$acc routine seq
    integer(I4P),        intent(in)  :: d_dir, idx
-   type(amos_params_t), intent(in)  :: p_bl, p_sh
+   type(amos_params_t), intent(in)  :: p_bl_in, p_sh_in
    real(R_P),           intent(out) :: out(NOUT_ALG, NK_ALG)
+   type(amos_params_t)              :: p_loc
    real(R_P)                        :: q5L(5), q5R(5), q9L(9), q9R(9), x9L(9), x9R(9)
    real(R_P)                        :: s_coord, xi_l, xi_r
    logical                          :: fb
@@ -450,9 +451,12 @@ contains
       enddo
    enddo
 
+   p_loc = amos_default_params()
+   p_loc%gamma = p_bl_in%gamma ; p_loc%mode_id = p_bl_in%mode_id
+   p_loc%alpha_rot = p_bl_in%alpha_rot ; p_loc%beta_rot = p_bl_in%beta_rot
    s_coord = 0.05_R_P + 0.85_R_P * (real(idx - 1_I4P, R_P) / real(N_ALG, R_P))
-   call amos_ode_bl_state(0.5_R_P, 4.0_R_P * s_coord, 0.0_R_P, p_bl, q5L)
-   call amos_ode_bl_state(0.5_R_P, 4.0_R_P * s_coord + 0.15_R_P, 0.0_R_P, p_bl, q5R)
+   call amos_ode_bl_state(0.5_R_P, 4.0_R_P * s_coord, 0.0_R_P, p_loc, q5L)
+   call amos_ode_bl_state(0.5_R_P, 4.0_R_P * s_coord + 0.15_R_P, 0.0_R_P, p_bl_in, q5R)
 
    call ruth_euler_hllc(5_I4P, 1.4_R_P, d_dir, q5L, q5R, out(1:5, 1))
    call ruth_euler_hllc_fast_nv5(1.4_R_P, d_dir, q5L, q5R, out(1:5, 2))
@@ -460,8 +464,8 @@ contains
 
    xi_l = -6.0_R_P + 12.0_R_P * s_coord
    xi_r = xi_l + 0.35_R_P
-   call amos_ode_mhd_state(xi_l, 0.0_R_P, 0.0_R_P, 0.0_R_P, p_sh, q9L)
-   call amos_ode_mhd_state(xi_r, 0.0_R_P, 0.0_R_P, 0.0_R_P, p_sh, q9R)
+   call amos_ode_mhd_state(xi_l, 0.0_R_P, 0.0_R_P, 0.0_R_P, p_sh_in, q9L)
+   call amos_ode_mhd_state(xi_r, 0.0_R_P, 0.0_R_P, 0.0_R_P, p_sh_in, q9R)
    q9L(9) = 0.12_R_P * s_coord
    q9R(9) = -0.08_R_P * s_coord
 
@@ -477,12 +481,13 @@ contains
    out(10, 6) = merge(1.0_R_P, 0.0_R_P, fb)
    endsubroutine fused_algebraic_pair
 
-   subroutine fused_transcendental_pair(d_dir, idx, p_eu, p_mg, p_em, out)
+   subroutine fused_transcendental_pair(d_dir, idx, p_eu_in, p_mg, p_em, out)
    !< Fused device kernel calling AMOS 3-D symbolic MMS and PEC-cavity EM routines + RUTH solvers.
    !$acc routine seq
    integer(I4P),        intent(in)  :: d_dir, idx
-   type(amos_params_t), intent(in)  :: p_eu, p_mg, p_em
+   type(amos_params_t), intent(in)  :: p_eu_in, p_mg, p_em
    real(R_P),           intent(out) :: out(NOUT_TRN, NK_TRN)
+   type(amos_params_t)              :: p_eu_loc
    real(R_P)                        :: q5L(5), q5R(5), q9L(9), q9R(9), q6L(6), q6R(6)
    real(R_P)                        :: x, y, z, c_em
    logical                          :: fb
@@ -498,8 +503,10 @@ contains
    y = 0.10_R_P + 0.75_R_P * (real(mod(idx * 7_I4P, N_TRN), R_P) / real(N_TRN, R_P))
    z = 0.12_R_P + 0.72_R_P * (real(mod(idx * 11_I4P, N_TRN), R_P) / real(N_TRN, R_P))
 
-   call amos_mms_ns_periodic_state(x, y, z, 0.05_R_P, p_eu, q5L)
-   call amos_mms_ns_periodic_state(x + 0.04_R_P, y - 0.03_R_P, z + 0.02_R_P, 0.05_R_P, p_eu, q5R)
+   p_eu_loc = amos_default_params()
+   p_eu_loc%gamma = p_eu_in%gamma ; p_eu_loc%amp = p_eu_in%amp
+   call amos_mms_ns_periodic_state(x, y, z, 0.05_R_P, p_eu_loc, q5L)
+   call amos_mms_ns_periodic_state(x + 0.04_R_P, y - 0.03_R_P, z + 0.02_R_P, 0.05_R_P, p_eu_in, q5R)
    call ruth_euler_hllc(5_I4P, 1.4_R_P, d_dir, q5L, q5R, out(1:5, 1))
    call ruth_euler_roe(5_I4P, 1.4_R_P, d_dir, RUTH_ROE_FIX_HARTEN_HYMAN, 0.1_R_P, q5L, q5R, out(1:5, 2), fb)
    out(6, 2) = merge(1.0_R_P, 0.0_R_P, fb)
