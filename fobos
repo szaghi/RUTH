@@ -33,6 +33,7 @@ FUNDAL   = https://github.com/szaghi/FUNDAL :: branch=main
 SELAH    = https://github.com/szaghi/SELAH :: branch=main
 GIDEON   = https://github.com/szaghi/GIDEON :: branch=main
 SETH     = https://github.com/szaghi/SETH :: branch=main
+AMOS     = https://github.com/szaghi/AMOS :: branch=main
 
 [modes]
 # the first mode is the default (fobis build, scripts/install.sh): the library any gfortran can build
@@ -54,6 +55,7 @@ $EXDIRS = PENF/src/tests/ PENF/src/third_party/ PENF/scripts/ PENF/docs/
           GIDEON/src/tests/ GIDEON/src/bench/ GIDEON/src/third_party/ GIDEON/docs/ GIDEON/scripts/ GIDEON/notes/
           SETH/src/tests/ SETH/src/bench/ SETH/src/third_party/ SETH/docs/ SETH/scripts/ SETH/notes/
           SETH/src/examples/ GIDEON/src/examples/ SELAH/src/examples/
+          AMOS/src/tests/ AMOS/src/third_party/ AMOS/docs/ AMOS/scripts/ AMOS/python/
 # the test-only dependencies, and the harness programs that use them (step 2.4): host-side, R8P verification, left
 # out of the R4P modes (a fifth order is not measurable within single precision on these grids), of the OpenACC modes
 # (SELAH's directives need its device build, and the harness's fields are host memory) and of the bench modes

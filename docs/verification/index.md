@@ -44,6 +44,7 @@ because SETH, SELAH and GIDEON are test-only dependencies. `fpm test` runs the p
 | `ruth_test_device_phase5` | the 25 kernels of phase 5: host against device | [Host against device](./device) |
 | `ruth_test_device_phase6` | the phase-6 kernels: host against device (`--varset nofma`: bitwise but HLLEM and the two-shock solver) | [Host against device](./device) |
 | `ruth_test_device_maxwell` | the Maxwell kernels and their dispatcher: host against device (`--varset nofma`: bitwise) | [Host against device](./device) |
+| `ruth_test_amos` | Euler, 8-wave MHD, 9-wave GLM/EGLM and Maxwell consistency against [AMOS](https://github.com/szaghi/AMOS) 3-D states; rotated Becker fast-MHD shock Rankine-Hugoniot jumps and HLLD wave-fan integral; fused cross-library OpenACC LTO host against device (`R8P` and `R4P`, Clenshaw bitwise under `--varset nofma`) | [Host against device](./device) |
 | `ruth_test_golden` | Euler fluxes against `golden/ruth_golden_v1.txt` | [Golden values](./golden) |
 | `ruth_test_golden_phase5` | phase-5 fluxes and HLLD's flag against `golden/ruth_golden_phase5_v1.txt` | [Golden values](./golden) |
 

@@ -88,3 +88,12 @@ and an unknown one whose NaN is compared as bits) on 100,000 random pairs, each 
 | RTX 4070 (cc89, GPU 1) | `tests-nvf-oac-lto --varset nofma` | **bitwise**, 7 of 7 kernels; the suite 30/30 |
 | RTX 4070 (cc89, GPU 1) | `tests-nvf-oac-lto` (FMA on) | **bitwise**, 7 of 7 kernels (the gate allows $10^{-13}$); the suite 30/30 |
 | host builds (gnu, gnu-r4, nvf, intel) | | bitwise (the loop runs on the host) |
+
+## Cross-library inlining with AMOS (`ruth_test_amos`)
+
+`src/tests/ruth_test_amos.F90` calls [AMOS](https://github.com/szaghi/AMOS)'s `pure` `!$acc routine seq` reference kernels directly inside the same `!$acc parallel loop` as RUTH's Euler, 8-wave MHD, 9-wave GLM/EGLM, and Maxwell solvers (`R8P` and `R4P`, `fpm test` via `[dev-dependencies]`, and FoBiS OpenACC LTO modes while `libruth.{a,so}` remains pure `PENF`):
+
+- **Algebraic Clenshaw + RUTH path (`1,024` pairs $\times$ `3` directions):** `amos_ode_bl_state` and `amos_ode_mhd_state` fused with `ruth_euler_hllc`, `ruth_euler_hllc_fast_nv5`, `ruth_euler_riemann`, `ruth_mhd_hlld`, `ruth_mhd_glm_hlld`, and `ruth_mhd_eglm_hlld` match **bitwise** (`0` differing bits, RTX 4070 `cc89`) under `tests-nvf-oac-lto --varset nofma`, and within `1.97e-15` (`2,593` values differing by FMA contraction) with FMA on.
+- **Transcendental MMS/EM + RUTH path (`256` 3-D points $\times$ `3` directions):** `amos_mms_ns_periodic_state`, `amos_mms_mhd_state` (`AMOS_MHD_MMS_GLM_TELEGRAPH`), and `amos_em_pec_cavity_coil_state` fused with RUTH's solvers agree within `1.48e-15` (`--varset nofma`) and `1.31e-15` (FMA on) on the RTX 4070, well inside the $60\,\epsilon$ gate across `R8P` and `R4P` (reflecting 1–2 ULP differences between host `libm` and CUDA device `sin`/`cos`).
+
+**A compiler pitfall `ruth_test_amos` caught (`nvfortran 26.9`).** Declaring local `type(amos_params_t)` variables (a derived type with default component initializers) inside two distinct `!$acc routine seq` procedures of the same translation unit makes `nvfortran -acc -gpu=cc89,lto` emit two global static-initializer definitions with the same LLVM symbol (`@_st_<hash>__amos_parameters_12`), failing `nvnvvmd` (`parse forward reference and definition of global have different types`). Initializing `amos_params_t` on the host and passing it as an `intent(in)` dummy (`copyin` on the enclosing `!$acc parallel loop`, as solver loops do) compiles cleanly and runs bitwise.

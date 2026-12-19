@@ -10,6 +10,9 @@ description = "Riemann solvers and Upwind fluxes for Two-state Hyperbolic proble
 [dependencies]
 PENF = { git="https://github.com/szaghi/PENF.git", branch="master" }
 
+[dev-dependencies]
+AMOS = { git="https://github.com/szaghi/AMOS.git", branch="main" }
+
 [library]
 source-dir = "src/lib"
 
@@ -135,3 +138,8 @@ main = "ruth_test_mhd_solver_properties.F90"
 name = "ruth_test_mhd_mirror"
 source-dir = "src/tests"
 main = "ruth_test_mhd_mirror.F90"
+
+[[test]]
+name = "ruth_test_amos"
+source-dir = "src/tests"
+main = "ruth_test_amos.F90"
