@@ -56,9 +56,11 @@ $EXDIRS = PENF/src/tests/ PENF/src/third_party/ PENF/scripts/ PENF/docs/
           SETH/src/tests/ SETH/src/bench/ SETH/src/third_party/ SETH/docs/ SETH/scripts/ SETH/notes/
           SETH/src/examples/ GIDEON/src/examples/ SELAH/src/examples/
           AMOS/src/tests/ AMOS/src/third_party/ AMOS/docs/ AMOS/scripts/ AMOS/python/
-# the test-only dependencies, and the harness programs that use them (step 2.4): host-side, R8P verification, left
-# out of the R4P modes (a fifth order is not measurable within single precision on these grids), of the OpenACC modes
-# (SELAH's directives need its device build, and the harness's fields are host memory) and of the bench modes
+# the test-only dependencies, and the harness programs that use them (step 2.4): host-side, R8P verification, run on
+# gnu, nvf and intel at release optimisation (scripts/ci/matrix.sh) and left out of the R4P modes (a fifth order is
+# not measurable within single precision on these grids), of the OpenACC modes (SELAH's directives need its device
+# build, and the harness's fields are host memory), of the unoptimised coverage and LFortran modes (2D 200^2 and 3D
+# 64^3 WENO5 sweeps take an hour at -O0 while the unit suite covers src/lib/ in seconds), and of the bench modes
 # (src/tests/harness/: a directory of its own, which fpm does not search, so fpm test builds without them)
 $DEPS_TESTONLY = src/third_party/FUNDAL/ src/third_party/SELAH/ src/third_party/GIDEON/ src/third_party/SETH/
                  src/tests/harness/
@@ -135,6 +137,7 @@ template  = template-tests template-gnu template-debug
 help      = Tests, gfortran, coverage instrumentation (rule makecoverage)
 template  = template-tests template-gnu
 build_profile = coverage
+exclude_dirs = $EXDIRS $DEPS_TESTONLY
 
 [tests-nvf]
 help      = Tests, nvfortran, optimised, CPU (fortran-toolchains matrix: family nvf)
@@ -172,6 +175,7 @@ template  = template-tests template-intel template-debug
 [tests-lfortran]
 help      = Tests, LFortran, optimised (fortran-toolchains matrix: family lfortran)
 template  = template-tests template-lfortran template-release
+exclude_dirs = $EXDIRS $DEPS_TESTONLY
 
 # ── single precision (R4P): PENF's R_P chosen by -D_R_P_IS_R4P for RUTH and PENF alike ──
 # Own build directories and library name, so that an R4P build never mixes with the R8P one.
@@ -356,10 +360,11 @@ exclude_dirs = $EXDIRS $DEPS_TESTONLY
 
 # ── rules ────────────────────────────────────────────────────────────────────
 [rule-makecoverage]
-help   = Build the tests with coverage instrumentation and run them
+help   = Build the tests with coverage instrumentation and run them (keeping only RUTH src/lib gcda objects)
 rule_1 = fobis clean --mode tests-gnu-coverage
 rule_2 = fobis build --mode tests-gnu-coverage
 rule_3 = bash scripts/run_tests.sh
+rule_4 = rm -f exe/obj/penf*.gc* exe/obj/amos*.gc* exe/obj/adam_*.gc* exe/obj/ruth_test_*.gc* exe/obj/ruth_vv_*.gc* exe/obj/ruth_xfail_*.gc*
 
 [rule-makecoverage-analysis]
 help   = Coverage analysis: the badge JSON in docs/public/coverage.json (what CI runs)

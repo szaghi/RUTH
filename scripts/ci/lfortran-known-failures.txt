@@ -1,12 +1,8 @@
 # The RUTH tests that fail with LFortran, read by scripts/ci/evaluate.sh: `name  category  note`.
 # A test that fails and is not listed is a regression; a listed one that passes is fixed: remove it.
 #
-# With LFortran's main at 0.69.0-1421-g4c7b34fa2 (ghcr.io/szaghi/fortran-toolchains:lfortran-0.69) the library builds
-# with --legacy-array-sections (the Roe and HLLEM solvers pass el(1) to an explicit-shape dummy: sequence association,
-# F2023 15.5.2.12, which LFortran accepts only with that flag), but the test harness does not: it uses SETH, whose
-# seth.F90 loses the plain names of the kernels it also renames (a name in an ONLY list and renamed, with the module also
-# used without ONLY: lfortran/lfortran#20750). CI reports the build failure.
-#
-# Measured behind it, in a scratch copy with SETH's two bare USE statements narrowed to ONLY lists: the first 30 tests
-# pass, of 35, none fails (gfortran: 35/35); the run was stopped in ruth_vv_euler2d, slow unoptimized (LFortran ignores
-# -O: 55 min against 280 s with gfortran), so this list is empty.
+# tests-lfortran leaves out $DEPS_TESTONLY (the 1D/2D/3D multi-grid WENO5 integration harnesses in src/tests/harness/,
+# which run at release optimisation on gnu, nvf and intel; LFortran ignores -O so 2D 200^2 and 3D 64^3 sweeps take over
+# an hour unoptimised). With LFortran 0.71.0-165-g5bce0e36a (ghcr.io/szaghi/fortran-toolchains:lfortran-0.71) and
+# --legacy-array-sections, all 34 RUTH + AMOS unit, property, golden and ADAM-parity tests build and pass (34/34), so
+# this list is empty.
